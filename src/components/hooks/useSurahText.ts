@@ -1,25 +1,28 @@
 import { useEffect, useState } from "react";
-import { textPath, type AyahText, type TextVariant } from "../quranText";
+import { textPath, translationPath, type AyahText, type TextVariant } from "../quranText";
 
-// Arabic text ships with the app (public/quran-text), so it works offline on
-// web, iOS and Android. One small file per surah and text style.
-const cache = new Map<string, AyahText[]>();
+// Arabic text and translations ship with the app (public/quran-text), so they
+// work offline on web, iOS and Android. One small file per surah and text.
+const cache = new Map<string, unknown[]>();
 
-/** Returns the ayat text of a surah (index 0 = ayat 1), or null while loading. */
-export function useSurahText(surahNumber: number, variant: TextVariant = "naskh"): AyahText[] | null {
-  const path = textPath(variant, surahNumber);
-  const [text, setText] = useState<AyahText[] | null>(cache.get(path) ?? null);
+/** Loads one per-surah file (index 0 = ayah 1). Null while loading, or when there is no path. */
+function useSurahFile<T>(path: string | null): T[] | null {
+  const [text, setText] = useState<T[] | null>(() => (path ? (cache.get(path) as T[]) ?? null : null));
 
   useEffect(() => {
+    if (!path) {
+      setText(null);
+      return;
+    }
     const cached = cache.get(path);
     if (cached) {
-      setText(cached);
+      setText(cached as T[]);
       return;
     }
     setText(null);
     let cancelled = false;
     fetch(`${import.meta.env.BASE_URL}${path}`)
-      .then((res) => (res.ok ? (res.json() as Promise<AyahText[]>) : Promise.reject(new Error(String(res.status)))))
+      .then((res) => (res.ok ? (res.json() as Promise<T[]>) : Promise.reject(new Error(String(res.status)))))
       .then((verses) => {
         cache.set(path, verses);
         if (!cancelled) setText(verses);
@@ -34,3 +37,11 @@ export function useSurahText(surahNumber: number, variant: TextVariant = "naskh"
 
   return text;
 }
+
+/** Returns the ayat text of a surah (index 0 = ayat 1), or null while loading. */
+export const useSurahText = (surahNumber: number, variant: TextVariant = "naskh") =>
+  useSurahFile<AyahText>(textPath(variant, surahNumber));
+
+/** Returns one translation of a surah, or null while loading or when translations are off. */
+export const useSurahTranslation = (surahNumber: number, translationId: number | null) =>
+  useSurahFile<string>(translationId === null ? null : translationPath(translationId, surahNumber));

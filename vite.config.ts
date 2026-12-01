@@ -60,7 +60,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /\/quran-text\/(?:[a-z]+\/)?\d+\.json$/,
+            urlPattern: /\/quran-text\/(?:[a-z0-9]+\/)*\d+\.json$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'quran-text-cache',

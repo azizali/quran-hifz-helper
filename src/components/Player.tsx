@@ -7,7 +7,7 @@ import ControlsRail from "./controls/ControlsRail";
 import { describeProgress, describeRepeat } from "./hooks/quranPlayer/repeatSettings";
 import { ChevronLeftIcon, TextStyleIcon } from "./icons/ControlIcons";
 import TextSettingsSheet from "./controls/TextSettingsSheet";
-import { textVariantFor, type QuranScript } from "./quranText";
+import { findTranslation, textVariantFor, type QuranScript } from "./quranText";
 import { scrollTrackIntoView } from "./utils";
 import LeaveRangeSheet from "./controls/LeaveRangeSheet";
 import LibraryPanel from "./controls/LibraryPanel";
@@ -76,6 +76,9 @@ const QuranApp = () => {
   const [tajweed, setTajweed] = useLocalStorage<boolean>("tajweedColours", false);
   const [showTextSettings, setShowTextSettings] = useState(false);
   const [textScale, setTextScale] = useLocalStorage<number>("ayahTextScale", 1);
+  // Null = Arabic only. An id no longer bundled falls back to none.
+  const [translationId, setTranslationId] = useLocalStorage<number | null>("translationId", null);
+  const translation = findTranslation(translationId);
 
   // Hiding or showing the drawer changes the list's width, so the text reflows and
   // the scroll offset no longer matches. Bring the current ayah back once the slide ends.
@@ -219,7 +222,7 @@ const QuranApp = () => {
           <button
             type="button"
             onClick={() => setShowTextSettings(true)}
-            aria-label="Quran text: script, size and tajweed colours"
+            aria-label="Quran text: size, script, tajweed and translation"
             title="Quran text"
             className="grid min-h-11 w-10 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-50 hover:text-primary"
           >
@@ -273,7 +276,7 @@ const QuranApp = () => {
         <button
           type="button"
           onClick={() => setShowTextSettings(true)}
-          aria-label="Quran text: script, size and tajweed colours"
+          aria-label="Quran text: size, script, tajweed and translation"
           className="grid min-h-11 w-10 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-50 hover:text-primary"
         >
           <TextStyleIcon />
@@ -298,6 +301,7 @@ const QuranApp = () => {
         onCancelPick={() => setPendingStart(null)}
         script={quranScript}
         textVariant={textVariantFor(quranScript, tajweed)}
+        translation={translation}
         onPlayOutsideRange={setLeaveRangeFor}
       />
       {controlsHidden && (
@@ -399,6 +403,8 @@ const QuranApp = () => {
         onTajweedChange={setTajweed}
         textScale={textScale}
         onTextScaleChange={setTextScale}
+        translationId={translation?.id ?? null}
+        onTranslationChange={setTranslationId}
       />
       <RepeatSheet
         repeat={repeat}

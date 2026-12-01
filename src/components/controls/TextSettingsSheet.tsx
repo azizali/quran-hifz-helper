@@ -1,4 +1,6 @@
-import { QURAN_SCRIPTS, TAJWEED_LEGEND, type QuranScript } from "../quranText";
+import ChevronDownIcon from "../icons/ChevronDownIcon";
+import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, type QuranScript, type Translation } from "../quranText";
+import { selectFieldChevronClass, selectFieldClass } from "./selectStyles";
 
 type TextSettingsSheetProps = {
   open: boolean;
@@ -9,7 +11,16 @@ type TextSettingsSheetProps = {
   onTajweedChange: (tajweed: boolean) => void;
   textScale: number;
   onTextScaleChange: (scale: number) => void;
+  /** Translation id, or null for Arabic only. */
+  translationId: number | null;
+  onTranslationChange: (id: number | null) => void;
 };
+
+/** The bundled translations, grouped by language in list order. */
+const TRANSLATION_GROUPS = TRANSLATIONS.reduce<Map<string, Translation[]>>(
+  (groups, t) => groups.set(t.language, [...(groups.get(t.language) ?? []), t]),
+  new Map()
+);
 
 /** Text sizes, as a multiple of the default. */
 const TEXT_SCALES = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.4];
@@ -17,7 +28,7 @@ const TEXT_SCALES = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.4];
 const nearestScaleIndex = (scale: number) =>
   TEXT_SCALES.reduce((best, s, i) => (Math.abs(s - scale) < Math.abs(TEXT_SCALES[best] - scale) ? i : best), 1);
 
-/** Bottom sheet for how the Quran text looks: the script, and tajweed colours. */
+/** Bottom sheet for how the Quran text looks: size, script, tajweed colours and translation. */
 export const TextSettingsSheet = ({
   open,
   onOpenChange,
@@ -27,6 +38,8 @@ export const TextSettingsSheet = ({
   onTajweedChange,
   textScale,
   onTextScaleChange,
+  translationId,
+  onTranslationChange,
 }: TextSettingsSheetProps) => {
   if (!open) return null;
   const tajweedAvailable = script === "uthmani";
@@ -167,6 +180,35 @@ export const TextSettingsSheet = ({
                 ))}
               </ul>
             )}
+          </div>
+
+          <div className="mt-5 border-t border-slate-200 pt-4">
+            <label htmlFor="translation" className="flex flex-col gap-2">
+              <span>
+                <span className="block text-sm font-semibold text-slate-900">Translation</span>
+                <span className="block text-xs text-slate-500">Shown under each ayah</span>
+              </span>
+              <span className="relative flex items-center">
+                <select
+                  id="translation"
+                  className={selectFieldClass}
+                  value={translationId ?? ""}
+                  onChange={(e) => onTranslationChange(e.target.value ? Number(e.target.value) : null)}
+                >
+                  <option value="">Off (Arabic only)</option>
+                  {[...TRANSLATION_GROUPS].map(([language, options]) => (
+                    <optgroup key={language} label={language}>
+                      {options.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {language}: {t.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <ChevronDownIcon className={selectFieldChevronClass} />
+              </span>
+            </label>
           </div>
         </div>
       </div>

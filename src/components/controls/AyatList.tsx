@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import { useLocalStorage } from "usehooks-ts";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import { nextStatusLabel, statusLabel, type MemorizationStatus } from "../hooks/useMemorization";
-import { useSurahText } from "../hooks/useSurahText";
-import type { AyahText, QuranScript, TextVariant } from "../quranText";
+import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
+import type { AyahText, QuranScript, TextVariant, Translation } from "../quranText";
 import type { PlayerMode } from "./RangeBar";
 
 interface AyatListProps {
@@ -26,6 +26,8 @@ interface AyatListProps {
   onPlayOutsideRange: (ayatNumber: number) => void;
   script: QuranScript;
   textVariant: TextVariant;
+  /** Translation shown under each ayah, or null for Arabic only. */
+  translation: Translation | null;
   /** Reader's text size, 1 = default. */
   textScale: number;
 }
@@ -79,9 +81,11 @@ export const AyatList: React.FC<AyatListProps> = ({
   onPlayOutsideRange,
   script,
   textVariant,
+  translation,
   textScale,
 }) => {
   const surahText = useSurahText(surahNumber, textVariant);
+  const surahTranslation = useSurahTranslation(surahNumber, translation?.id ?? null);
   const listRef = useRef<HTMLOListElement | null>(null);
   const [start, end] = ayatRange;
   const memorizing = mode === "memorize";
@@ -153,6 +157,7 @@ export const AyatList: React.FC<AyatListProps> = ({
         const hidden = memorizing && !revealed[n];
         const status = statuses[n] ?? "new";
         const arabic = surahText?.[index];
+        const meaning = translation ? surahTranslation?.[index] : undefined;
 
         const isFrom = picking ? isPending : inRange && n === start;
         const isTo = !picking && inRange && n === end;
@@ -179,14 +184,28 @@ export const AyatList: React.FC<AyatListProps> = ({
         const play = () =>
           picking ? pick(n) : track ? handleAyatClick(track.trackUrl) : onPlayOutsideRange(n);
 
+        // A hidden ayah hides its translation too, so it can't prompt the recitation.
         const text = hidden ? (
           <div className={`ayat-hidden-line ${inRange || picking ? "" : "opacity-50"}`} aria-label="Hidden ayah" />
-        ) : arabic ? (
-          <p className={`ayat-arabic ${textClass}`} data-script={script} lang="ar">
-            <AyahWords text={arabic} />
-          </p>
         ) : (
-          <p className="py-2 text-sm text-slate-500">Ayah {n}</p>
+          <>
+            {arabic ? (
+              <p className={`ayat-arabic ${textClass}`} data-script={script} lang="ar">
+                <AyahWords text={arabic} />
+              </p>
+            ) : (
+              <p className="py-2 text-sm text-slate-500">Ayah {n}</p>
+            )}
+            {meaning && translation && (
+              <p
+                className={`ayat-translation ${isActive ? "text-indigo-900" : inRange || picking ? "text-slate-600" : "text-slate-400"}`}
+                lang={translation.lang}
+                dir={translation.dir}
+              >
+                {meaning}
+              </p>
+            )}
+          </>
         );
 
         return (

@@ -2,6 +2,7 @@
  * The Quran text styles the reader can choose, and the tajweed colour rules.
  * Text files live in public/quran-text (see scripts/fetch-quran-text.mjs).
  */
+import translations from "./translations.json";
 
 export type QuranScript = "uthmani" | "indopak" | "naskh";
 
@@ -40,6 +41,23 @@ export const textVariantFor = (script: QuranScript, tajweed: boolean): TextVaria
 /** The file for one surah. Naskh keeps its original location. */
 export const textPath = (variant: TextVariant, surahNumber: number) =>
   variant === "naskh" ? `quran-text/${surahNumber}.json` : `quran-text/${variant}/${surahNumber}.json`;
+
+export type Translation = {
+  /** Quran.com translation resource id; also the folder in public/quran-text/translations. */
+  id: number;
+  language: string;
+  /** BCP 47 tag, so the browser picks the right font and line breaking. */
+  lang: string;
+  dir: "ltr" | "rtl";
+  name: string;
+};
+
+/** Translations bundled with the app (see scripts/fetch-translations.mjs), grouped by language. */
+export const TRANSLATIONS = translations as Translation[];
+
+export const findTranslation = (id: number | null) => TRANSLATIONS.find((t) => t.id === id) ?? null;
+
+export const translationPath = (id: number, surahNumber: number) => `quran-text/translations/${id}/${surahNumber}.json`;
 
 /** Legend for the colours in global.css (.tj-<rule>), in the order a reader learns them. */
 export const TAJWEED_LEGEND: { label: string; rules: string[] }[] = [

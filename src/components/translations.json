@@ -1,0 +1,16 @@
+[
+  { "id": 20, "language": "English", "lang": "en", "dir": "ltr", "name": "Saheeh International" },
+  { "id": 203, "language": "English", "lang": "en", "dir": "ltr", "name": "Al-Hilali & Khan" },
+  { "id": 22, "language": "English", "lang": "en", "dir": "ltr", "name": "Abdullah Yusuf Ali" },
+  { "id": 19, "language": "English", "lang": "en", "dir": "ltr", "name": "Marmaduke Pickthall" },
+  { "id": 234, "language": "Urdu", "lang": "ur", "dir": "rtl", "name": "Fatah Muhammad Jalandhari" },
+  { "id": 54, "language": "Urdu", "lang": "ur", "dir": "rtl", "name": "Muhammad Junagarhi" },
+  { "id": 33, "language": "Indonesian", "lang": "id", "dir": "ltr", "name": "Ministry of Religious Affairs" },
+  { "id": 39, "language": "Malay", "lang": "ms", "dir": "ltr", "name": "Abdullah Muhammad Basmeih" },
+  { "id": 77, "language": "Turkish", "lang": "tr", "dir": "ltr", "name": "Diyanet İşleri" },
+  { "id": 161, "language": "Bengali", "lang": "bn", "dir": "ltr", "name": "Taisirul Quran" },
+  { "id": 31, "language": "French", "lang": "fr", "dir": "ltr", "name": "Muhammad Hamidullah" },
+  { "id": 27, "language": "German", "lang": "de", "dir": "ltr", "name": "Bubenheim & Elyas" },
+  { "id": 83, "language": "Spanish", "lang": "es", "dir": "ltr", "name": "Sheikh Isa Garcia" },
+  { "id": 45, "language": "Russian", "lang": "ru", "dir": "ltr", "name": "Elmir Kuliev" }
+]
