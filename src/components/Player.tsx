@@ -192,7 +192,7 @@ const QuranApp = () => {
     >
       <div className="player-controls shrink-0">
       <div className="shrink-0 border-b border-slate-200 px-3 pt-2 pb-1">
-        <div className="flex items-center gap-1">
+        <div className="flex items-end gap-1">
           <div className="min-w-0 flex-1">
             <QariSelector qariKey={qariKey} setQariKey={setQariKey} />
           </div>
@@ -206,7 +206,7 @@ const QuranApp = () => {
             <span>Hide</span>
           </button>
         </div>
-        <div className="mt-1 flex items-center gap-1">
+        <div className="mt-1 flex items-end gap-1">
           <SurahSelector
             surahNumber={surahNumber}
             setSurahNumber={setSurahNumber}

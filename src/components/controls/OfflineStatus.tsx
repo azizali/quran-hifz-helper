@@ -27,18 +27,26 @@ export const OfflineStatus = ({ surah, qariKey, ayatRange, open, onOpenChange }:
       ? "Not offline"
       : `${downloaded.size}/${total} offline`;
 
+  const shortLabel = progress
+    ? `${progress.loaded}/${progress.total}`
+    : downloaded.size === 0 || complete
+      ? null
+      : `${downloaded.size}/${total}`;
+
   return (
     <>
       <button
         type="button"
         onClick={() => onOpenChange(true)}
         aria-label={`Offline: ${label}. Manage downloads.`}
+        title={label}
         className={`flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium tabular-nums hover:bg-slate-50 ${
           complete ? "text-emerald-700" : progress ? "text-primary" : "text-slate-500"
         }`}
       >
         <CloudIcon checked={complete} />
-        <span>{label}</span>
+        {/* The surah picker needs the width: icon only unless some ayat are saved or saving. */}
+        {shortLabel && <span>{shortLabel}</span>}
       </button>
       <DownloadSheet
         open={open}
