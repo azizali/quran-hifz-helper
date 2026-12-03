@@ -22,10 +22,41 @@
   animation: slide-in-up 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-slide-in-up,
-  .animate-slide-in-right {
+  .animate-slide-in-right,
+  .animate-fade-in {
     animation: none;
+  }
+}
+
+/* Every sheet (ui/Sheet.tsx): clear of the notch at the top, the home bar at the bottom. */
+.sheet-panel {
+  box-sizing: border-box;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 0.75rem);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.sheet-panel[data-size="tall"] {
+  height: calc(100dvh - env(safe-area-inset-top) - 0.75rem);
+}
+
+@media (min-height: 760px) {
+  .sheet-panel[data-size="tall"] {
+    height: min(calc(100dvh - env(safe-area-inset-top) - 0.75rem), 52rem);
   }
 }
 
