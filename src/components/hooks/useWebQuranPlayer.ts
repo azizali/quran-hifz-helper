@@ -10,6 +10,7 @@ import { appName, surahs } from "../../_main/config";
 import { type TrackObject, type TrackUrl } from "../../_main/types";
 import type { Bookmark, SelectionRange } from "../controls/libraryTypes";
 import { defaultQariKey, type QariKey } from "../controls/qari";
+import { getPlaylistTracks, playbackKey, samePlayback, type Playlist } from "../playlists/playlists";
 import { getActiveAyatNumber, getTracksToPlay, scrollTrackIntoView } from "../utils";
 import { buildConcatenatedAudio } from "./quranPlayer/buildConcatenatedAudio";
 import type { TrackOffset } from "./quranPlayer/types";
@@ -82,6 +83,8 @@ const useQuranPlayer = () => {
   const [surahNumber, setSurahNumber] = useLocalStorage<number>("surahNumber", 1);
   const [ayatRange, setAyatRange] = useLocalStorage<[number, number]>("ayatRange", [1, 1]);
   const [bookmarks, setBookmarks] = useLocalStorage<Bookmark[]>("bookmarks", []);
+  // While set, the playlist plays instead of the surah and range above.
+  const [playlist, setPlaylist] = useLocalStorage<Playlist | null>("activePlaylist", null);
   const { repeat, setEach, setWhole } = useRepeatSettings();
   const [playbackRate, setPlaybackRate] = useLocalStorage<number>("playbackRate", 1);
 
@@ -112,12 +115,18 @@ const useQuranPlayer = () => {
   // Set by loadSelection({ autoPlay: true }). Kept apart from intentToPlayRef,
   // which the rebuild clears when it stops the old audio.
   const autoPlayAfterBuildRef = useRef(false);
+  // Where the next build starts, as an index into tracksToPlay (a playlist can start mid-way).
+  const startIndexAfterBuildRef = useRef(0);
 
   const selectedSurah = useMemo(() => surahs[surahNumber - 1], [surahNumber]);
 
-  const tracksToPlay = useMemo(() => {
-    return getTracksToPlay(ayatRange, surahNumber, qariKey);
-  }, [ayatRange, surahNumber, qariKey]);
+  // Keyed on the passages only, so renaming the playing playlist doesn't rebuild its audio.
+  const playlistKey = playbackKey(playlist);
+  const tracksToPlay = useMemo(
+    () => (playlist ? getPlaylistTracks(playlist, qariKey) : getTracksToPlay(ayatRange, surahNumber, qariKey)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [playlistKey, ayatRange, surahNumber, qariKey]
+  );
 
   // Keep refs in sync
   useEffect(() => { repeatRef.current = repeat; }, [repeat]);
@@ -171,10 +180,12 @@ const useQuranPlayer = () => {
     audioRef.src = result.blobUrl;
     trackOffsetsRef.current = result.offsets;
 
-    const firstTrack = tracks[0];
-    if (firstTrack) {
-      setActiveTrackUrl(firstTrack.trackUrl);
-      activeTrackUrlRef.current = firstTrack.trackUrl;
+    const startOffset = result.offsets[startIndexAfterBuildRef.current] ?? result.offsets[0];
+    startIndexAfterBuildRef.current = 0;
+    if (startOffset) {
+      if (startOffset.startTime > 0) audioRef.currentTime = startOffset.startTime;
+      setActiveTrackUrl(startOffset.trackUrl);
+      activeTrackUrlRef.current = startOffset.trackUrl;
     }
 
     resetRepeatProgress();
@@ -217,20 +228,25 @@ const useQuranPlayer = () => {
   const startPlaybackRef = useRef(startPlayback);
   useEffect(() => { startPlaybackRef.current = startPlayback; }, [startPlayback]);
 
-  // ─── Seek to a specific track's offset and play ───
-  const seekToTrack = useCallback((trackUrl: TrackUrl) => {
+  // ─── Seek to a track's offset and play ───
+  const seekToIndex = useCallback((index: number) => {
     const audioRef = audioPlayerRef.current;
     if (!audioRef || !isReadyRef.current) return;
 
-    const offset = trackOffsetsRef.current.find(o => o.trackUrl === trackUrl);
+    const offset = trackOffsetsRef.current[index];
     if (offset) {
       audioRef.currentTime = offset.startTime;
       resetRepeatProgress();
-      setActiveTrackUrl(trackUrl);
-      activeTrackUrlRef.current = trackUrl;
+      setActiveTrackUrl(offset.trackUrl);
+      activeTrackUrlRef.current = offset.trackUrl;
       startPlayback();
     }
   }, [startPlayback, resetRepeatProgress]);
+
+  const seekToTrack = useCallback(
+    (trackUrl: TrackUrl) => seekToIndex(trackOffsetsRef.current.findIndex((o) => o.trackUrl === trackUrl)),
+    [seekToIndex]
+  );
 
   const seekToTrackRef = useRef(seekToTrack);
   useEffect(() => { seekToTrackRef.current = seekToTrack; }, [seekToTrack]);
@@ -355,10 +371,36 @@ const useQuranPlayer = () => {
       autoPlay?: boolean;
     }) => {
       autoPlayAfterBuildRef.current = Boolean(autoPlay);
+      startIndexAfterBuildRef.current = 0;
+      setPlaylist(null);
       setSurahNumber(surahNumber);
       setAyatRange(ayatRange);
     },
-    [setAyatRange, setSurahNumber]
+    [setAyatRange, setSurahNumber, setPlaylist]
+  );
+
+  /** Plays the playlist from a track (an index into its queue). Already loaded, it just seeks. */
+  const playPlaylist = useCallback(
+    (next: Playlist, startIndex = 0) => {
+      if (samePlayback(playlist, next) && isReadyRef.current) {
+        if (playlist !== next) setPlaylist(next); // a new name or days, same audio
+        seekToIndex(startIndex);
+        return;
+      }
+      // Plays once the audio is built (or, for the same passages, once the build under way ends).
+      startIndexAfterBuildRef.current = startIndex;
+      autoPlayAfterBuildRef.current = true;
+      if (playlist !== next) setPlaylist(next);
+    },
+    [playlist, setPlaylist, seekToIndex]
+  );
+
+  /** Keeps the playing copy in step after the playlist is edited, without starting playback. */
+  const updateActivePlaylist = useCallback(
+    (updated: Playlist) => {
+      if (playlist?.id === updated.id) setPlaylist(updated);
+    },
+    [playlist, setPlaylist]
   );
 
 
@@ -482,6 +524,9 @@ const useQuranPlayer = () => {
     ayatRange,
     setAyatRange,
     loadSelection,
+    playlist,
+    playPlaylist,
+    updateActivePlaylist,
     bookmarks,
     addCurrentSelectionToBookmarks,
     removeBookmark,
