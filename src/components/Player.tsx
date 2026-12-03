@@ -6,7 +6,7 @@ import { isNativePlatform } from "../_main/platform";
 import AyatList from "./controls/AyatList";
 import ControlsRail from "./controls/ControlsRail";
 import { describeProgress, describeRepeat } from "./hooks/quranPlayer/repeatSettings";
-import { ChevronLeftIcon, TextStyleIcon } from "./icons/ControlIcons";
+import { FocusIcon, TextStyleIcon } from "./icons/ControlIcons";
 import TextSettingsSheet from "./controls/TextSettingsSheet";
 import { findTranslation, textVariantFor, type QuranScript } from "./quranText";
 import { scrollTrackIntoView } from "./utils";
@@ -31,6 +31,7 @@ import BookmarksSheet from "./controls/BookmarksSheet";
 import SourceSwitch from "./controls/SourceSwitch";
 import NativeProgressBar from "./controls/NativeProgressBar";
 import OfflineStatus from "./controls/OfflineStatus";
+import { buttonFieldClass, buttonLabelClass } from "./controls/selectStyles";
 import PlayerActionBar from "./controls/PlayerActionBar";
 import PreloadProgress from "./controls/PreloadProgress";
 import QariSelector from "./controls/QariSelector";
@@ -40,7 +41,6 @@ import { SpeedSheet } from "./controls/PlaybackSpeedControl";
 import SurahSelector from "./controls/SurahSelector";
 import useQuranPlayer from "./hooks/useQuranPlayer";
 import { useMemorization } from "./hooks/useMemorization";
-import BookmarkIcon from "./icons/BookmarkIcon";
 import ChevronDownIcon from "./icons/ChevronDownIcon";
 
 /**
@@ -305,29 +305,39 @@ const QuranApp = () => {
       data-controls={controlsHidden ? "hidden" : "shown"}
     >
       <div className="player-controls shrink-0">
-      <div className={`shrink-0 px-3 pt-2 pb-1 ${playlist ? "" : "border-b border-slate-200"}`}>
-        <div className="flex items-end gap-1">
+      <div className="shrink-0 px-3 pt-2 pb-1">
+        <div className="flex items-end gap-1.5">
           <div className="min-w-0 flex-1">
             <QariSelector qariKey={qariKey} setQariKey={setQariKey} />
           </div>
-          <button
-            type="button"
-            onClick={() => setShowTextSettings(true)}
-            aria-label="Quran text: size, script, tajweed and translation"
-            title="Quran text"
-            className="grid min-h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-50 hover:text-primary"
-          >
-            <TextStyleIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setControlsHidden(true)}
-            aria-label="Hide controls"
-            className="hide-controls-button inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-primary"
-          >
-            <ChevronLeftIcon />
-            <span>Hide</span>
-          </button>
+          <div className="flex shrink-0 flex-col gap-0.5">
+            <span className={buttonLabelClass} aria-hidden="true">
+              Text
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowTextSettings(true)}
+              aria-label="Quran text: size, script, tajweed and translation"
+              title="Quran text"
+              className={buttonFieldClass}
+            >
+              <TextStyleIcon />
+            </button>
+          </div>
+          <div className="flex shrink-0 flex-col gap-0.5">
+            <span className={buttonLabelClass} aria-hidden="true">
+              Focus
+            </span>
+            <button
+              type="button"
+              onClick={() => setControlsHidden(true)}
+              aria-label="Focus: hide the controls"
+              title="Hide the controls"
+              className={buttonFieldClass}
+            >
+              <FocusIcon />
+            </button>
+          </div>
         </div>
         <div className="mt-2">
           <SourceSwitch
@@ -338,7 +348,7 @@ const QuranApp = () => {
           />
         </div>
         {!playlist && (
-          <div className="mt-1 flex items-end gap-1">
+          <div className="mt-1 flex items-end gap-2">
             <SurahSelector
               surahNumber={surahNumber}
               onSurahChange={(n) => {
@@ -354,16 +364,6 @@ const QuranApp = () => {
               open={showDownloads}
               onOpenChange={setShowDownloads}
             />
-            <button
-              type="button"
-              onClick={() => setShowBookmarks(true)}
-              aria-label={`Bookmarks: ${bookmarks.length}`}
-              title="Bookmarks"
-              className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium tabular-nums text-slate-500 hover:bg-slate-50 hover:text-primary"
-            >
-              <BookmarkIcon />
-              <span>{bookmarks.length}</span>
-            </button>
           </div>
         )}
       </div>
@@ -386,6 +386,8 @@ const QuranApp = () => {
           pendingStart={pendingStart}
           isBookmarked={isBookmarked}
           onToggleBookmark={toggleCurrentSelectionBookmark}
+          bookmarkCount={bookmarks.length}
+          onOpenBookmarks={() => setShowBookmarks(true)}
           mode={mode}
           onModeChange={setMode}
           memorization={memorization}

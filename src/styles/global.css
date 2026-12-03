@@ -274,11 +274,6 @@ body {
   .player-shell[data-controls="hidden"] .player-compact {
     display: flex;
   }
-
-  /* The controls fold up in portrait, so the Hide chevron points up. */
-  .hide-controls-button svg {
-    transform: rotate(90deg);
-  }
 }
 
 @media (orientation: landscape) {

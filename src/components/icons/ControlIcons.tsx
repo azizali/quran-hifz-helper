@@ -16,6 +16,13 @@ export const ChevronLeftIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Four corners opening out: focus on the ayat. */
+export const FocusIcon = (props: IconProps) => (
+  <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden="true" {...stroke} {...props}>
+    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+  </svg>
+);
+
 /** A side panel with an arrow pointing out: "show the controls". */
 export const PanelOpenIcon = (props: IconProps) => (
   <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden="true" {...stroke} {...props}>

@@ -1,6 +1,6 @@
 import BookmarkIcon from "../icons/BookmarkIcon";
 import ChevronDownIcon from "../icons/ChevronDownIcon";
-import { selectChevronClass, selectClass } from "./selectStyles";
+import { selectFieldChevronClass, selectFieldClass, selectLabelClass } from "./selectStyles";
 
 export type PlayerMode = "listen" | "memorize";
 
@@ -12,14 +12,14 @@ export type MemorizationSummaryProps = {
 
 /** Listen / Memorize, shared by the range bar and the playlist bar. */
 export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeChange: (mode: PlayerMode) => void }) => (
-  <div className="flex w-44 shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode">
+  <div className="flex w-36 shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode">
     {(["listen", "memorize"] as const).map((value) => (
       <button
         key={value}
         type="button"
         onClick={() => onModeChange(value)}
         aria-pressed={mode === value}
-        className={`min-h-9 flex-1 rounded-md px-3 text-xs font-semibold ${
+        className={`min-h-9 flex-auto rounded-md px-1.5 text-xs font-semibold ${
           mode === value ? "bg-white text-primary shadow-sm" : "text-slate-600"
         }`}
       >
@@ -64,6 +64,8 @@ type RangeBarProps = {
   pendingStart: number | null;
   isBookmarked: boolean;
   onToggleBookmark: () => void;
+  bookmarkCount: number;
+  onOpenBookmarks: () => void;
   mode: PlayerMode;
   onModeChange: (mode: PlayerMode) => void;
   memorization?: MemorizationSummaryProps;
@@ -83,15 +85,15 @@ type AyahSelectProps = {
 
 /** Native select: one tap opens the system picker, which scrolls well even with 286 ayat. */
 const AyahSelect = ({ id, label, value, options, disabled, onChange }: AyahSelectProps) => (
-  <label className="flex flex-col gap-1" htmlFor={id}>
-    <span className="pl-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
-    <span className="relative flex w-24 items-center">
+  <label className="flex flex-col gap-0.5" htmlFor={id}>
+    <span className={selectLabelClass}>{label}</span>
+    <span className="relative flex w-[4.5rem] items-center">
       <select
         id={id}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(parseInt(e.target.value, 10))}
-        className={selectClass}
+        className={`${selectFieldClass} !pl-2.5 !pr-7 tabular-nums`}
       >
         {value === "" && <option value="">–</option>}
         {options.map((n) => (
@@ -100,7 +102,7 @@ const AyahSelect = ({ id, label, value, options, disabled, onChange }: AyahSelec
           </option>
         ))}
       </select>
-      <ChevronDownIcon className={selectChevronClass} />
+      <ChevronDownIcon className={`${selectFieldChevronClass} !right-2`} />
     </span>
   </label>
 );
@@ -116,6 +118,8 @@ export const RangeBar = ({
   pendingStart,
   isBookmarked,
   onToggleBookmark,
+  bookmarkCount,
+  onOpenBookmarks,
   mode,
   onModeChange,
   memorization,
@@ -126,48 +130,64 @@ export const RangeBar = ({
   const isWholeSurah = start === 1 && end === numberOfAyats;
 
   return (
-    <div className="shrink-0 border-b border-slate-200 bg-white px-3 pt-2 pb-2">
-      <div className="flex items-end justify-between gap-3">
-        <div className="flex items-end gap-2">
-          <AyahSelect
-            id="range-from"
-            label="From"
-            value={picking ? pendingStart : start}
-            options={range(1, numberOfAyats)}
-            disabled={picking}
-            // A start after the current end moves the end with it.
-            onChange={(from) => onRangeChange([from, Math.max(from, end)])}
-          />
-          <span className="pb-2.5 text-slate-400" aria-hidden="true">
-            –
-          </span>
-          <AyahSelect
-            id="range-to"
-            label="To"
-            value={picking ? "" : end}
-            options={range(start, numberOfAyats)}
-            disabled={picking}
-            onChange={(to) => onRangeChange([start, to])}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={onToggleBookmark}
+    <div className="shrink-0 border-b border-slate-200 bg-white px-3 pt-1 pb-2">
+      <div className="flex items-end gap-1.5">
+        <AyahSelect
+          id="range-from"
+          label="From"
+          value={picking ? pendingStart : start}
+          options={range(1, numberOfAyats)}
           disabled={picking}
-          aria-pressed={isBookmarked}
-          aria-label={isBookmarked ? "Remove this range from bookmarks" : "Bookmark this range"}
-          className={`flex min-h-11 items-center gap-1 px-2 text-sm font-semibold disabled:opacity-40 ${
-            isBookmarked ? "text-primary" : "text-slate-600"
-          }`}
-        >
-          <BookmarkIcon filled={isBookmarked} />
-          <span>{isBookmarked ? "Saved" : "Save"}</span>
-        </button>
+          // A start after the current end moves the end with it.
+          onChange={(from) => onRangeChange([from, Math.max(from, end)])}
+        />
+        <span className="pb-2.5 text-slate-400" aria-hidden="true">
+          –
+        </span>
+        <AyahSelect
+          id="range-to"
+          label="To"
+          value={picking ? "" : end}
+          options={range(start, numberOfAyats)}
+          disabled={picking}
+          onChange={(to) => onRangeChange([start, to])}
+        />
+        {/* One split button for both bookmark actions: save this range, or open the saved ones. */}
+        <div className="ml-0.5 flex min-w-0 flex-1 flex-col gap-0.5" role="group" aria-label="Bookmark">
+          <span className={selectLabelClass} aria-hidden="true">
+            Bookmark
+          </span>
+          <div className="flex h-11 divide-x divide-slate-300 rounded-lg border border-slate-300 bg-white">
+            <button
+              type="button"
+              onClick={onToggleBookmark}
+              disabled={picking}
+              aria-pressed={isBookmarked}
+              aria-label={isBookmarked ? "Remove this range from bookmarks" : "Bookmark this range"}
+              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-l-[7px] px-1.5 text-sm font-semibold hover:bg-slate-50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:text-slate-400 disabled:hover:bg-transparent ${
+                isBookmarked ? "text-primary" : "text-slate-700"
+              }`}
+            >
+              <BookmarkIcon filled={isBookmarked} className="shrink-0" />
+              <span>{isBookmarked ? "Saved" : "Save"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenBookmarks}
+              aria-label={`Open bookmarks: ${bookmarkCount} saved`}
+              title="Bookmarks"
+              className="flex min-w-11 shrink-0 items-center justify-center gap-1 rounded-r-[7px] px-2 text-sm font-semibold tabular-nums text-slate-700 hover:bg-slate-50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+            >
+              {bookmarkCount}
+              <ChevronDownIcon />
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="mt-1 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
-          <span className={`truncate ${picking ? "font-semibold text-primary" : ""}`} aria-live="polite">
+          <span className={`min-w-0 leading-4 ${picking ? "font-semibold text-primary" : ""}`} aria-live="polite">
             {picking
               ? "Tap the last ayah of the range."
               : `${count} of ${numberOfAyats} ayahs${isWholeSurah ? " · whole surah" : ""}`}
