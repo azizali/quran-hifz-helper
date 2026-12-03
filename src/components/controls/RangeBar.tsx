@@ -4,6 +4,58 @@ import { selectChevronClass, selectClass } from "./selectStyles";
 
 export type PlayerMode = "listen" | "memorize";
 
+export type MemorizationSummaryProps = {
+  counts: { memorized: number; revise: number; fresh: number };
+  anyRevealed: boolean;
+  onToggleRevealAll: () => void;
+};
+
+/** Listen / Memorize, shared by the range bar and the playlist bar. */
+export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeChange: (mode: PlayerMode) => void }) => (
+  <div className="flex w-44 shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode">
+    {(["listen", "memorize"] as const).map((value) => (
+      <button
+        key={value}
+        type="button"
+        onClick={() => onModeChange(value)}
+        aria-pressed={mode === value}
+        className={`min-h-9 flex-1 rounded-md px-3 text-xs font-semibold ${
+          mode === value ? "bg-white text-primary shadow-sm" : "text-slate-600"
+        }`}
+      >
+        {value === "listen" ? "Listen" : "Memorize"}
+      </button>
+    ))}
+  </div>
+);
+
+/** Memorize mode's counts for the surah shown, and Show all / Hide all. */
+export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: MemorizationSummaryProps) => (
+  <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+    <span className="flex flex-wrap items-center gap-x-3 tabular-nums">
+      {(
+        [
+          ["memorized", counts.memorized, "memorized"],
+          ["revise", counts.revise, "to revise"],
+          ["new", counts.fresh, "new"],
+        ] as const
+      ).map(([status, count, label]) => (
+        <span key={status} className="inline-flex items-center gap-1.5">
+          <span className="status-mark" data-status={status} aria-hidden="true" />
+          {count} {label}
+        </span>
+      ))}
+    </span>
+    <button
+      type="button"
+      onClick={onToggleRevealAll}
+      className="min-h-9 px-1 font-semibold text-slate-600 hover:text-primary"
+    >
+      {anyRevealed ? "Hide all" : "Show all"}
+    </button>
+  </div>
+);
+
 type RangeBarProps = {
   ayatRange: [number, number];
   numberOfAyats: number;
@@ -14,11 +66,7 @@ type RangeBarProps = {
   onToggleBookmark: () => void;
   mode: PlayerMode;
   onModeChange: (mode: PlayerMode) => void;
-  memorization?: {
-    counts: { memorized: number; revise: number; fresh: number };
-    anyRevealed: boolean;
-    onToggleRevealAll: () => void;
-  };
+  memorization?: MemorizationSummaryProps;
 };
 
 
@@ -134,48 +182,10 @@ export const RangeBar = ({
             </button>
           )}
         </div>
-        <div className="flex w-44 shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode">
-          {(["listen", "memorize"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => onModeChange(value)}
-              aria-pressed={mode === value}
-              className={`min-h-9 flex-1 rounded-md px-3 text-xs font-semibold ${
-                mode === value ? "bg-white text-primary shadow-sm" : "text-slate-600"
-              }`}
-            >
-              {value === "listen" ? "Listen" : "Memorize"}
-            </button>
-          ))}
-        </div>
+        <ModeToggle mode={mode} onModeChange={onModeChange} />
       </div>
 
-      {memorization && (
-        <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
-          <span className="flex flex-wrap items-center gap-x-3 tabular-nums">
-            {(
-              [
-                ["memorized", memorization.counts.memorized, "memorized"],
-                ["revise", memorization.counts.revise, "to revise"],
-                ["new", memorization.counts.fresh, "new"],
-              ] as const
-            ).map(([status, count, label]) => (
-              <span key={status} className="inline-flex items-center gap-1.5">
-                <span className="status-mark" data-status={status} aria-hidden="true" />
-                {count} {label}
-              </span>
-            ))}
-          </span>
-          <button
-            type="button"
-            onClick={memorization.onToggleRevealAll}
-            className="min-h-9 px-1 font-semibold text-slate-600 hover:text-primary"
-          >
-            {memorization.anyRevealed ? "Hide all" : "Show all"}
-          </button>
-        </div>
-      )}
+      {memorization && <MemorizationSummary {...memorization} />}
     </div>
   );
 };
