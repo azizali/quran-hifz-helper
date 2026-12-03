@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { isNativePlatform } from "../../_main/platform";
 import { fullCacheClear } from "../../utils/cacheUtils";
 import type { DownloadProgress } from "../hooks/useOfflineAyahs";
+import { Sheet, SheetBody, SheetHeader, sheetDangerButton, sheetPrimaryButton } from "../ui/Sheet";
 
 // Surahs up to this many ayat get the one-button view first.
 const SHORT_SURAH_MAX = 30;
@@ -63,6 +64,7 @@ export const DownloadSheet = ({
   const missing = useMemo(() => range(1, numberOfAyats).filter((n) => !downloaded.has(n)), [numberOfAyats, downloaded]);
   const busy = progress !== null;
 
+  // Skip building the ayah grid while closed.
   if (!open) return null;
 
   const cellFromPoint = (x: number, y: number) => {
@@ -90,24 +92,16 @@ export const DownloadSheet = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-label={`${surahName} offline`}
-        className="safe-area-y relative flex max-h-[92dvh] w-full max-w-md flex-col gap-3 rounded-t-2xl bg-white p-5 shadow-lg animate-slide-in-up"
-      >
-        <div className="mx-auto h-1 w-10 rounded bg-slate-300" />
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-base font-bold">{surahName} offline</h2>
-          <span className="text-xs text-slate-500">
-            {downloaded.size} of {numberOfAyats} saved
-          </span>
-        </div>
+    <Sheet open={open} onClose={onClose} size={isShort && !picking ? "auto" : "tall"}>
+      <SheetHeader title={`${surahName} offline`} />
+      <SheetBody className="flex flex-col gap-3">
+        <p className="-mt-1 text-xs text-slate-500">
+          {downloaded.size} of {numberOfAyats} ayahs saved on this device
+        </p>
 
         {isShort && !picking ? (
           <>
-            <div className="rounded-xl border border-slate-200 p-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
               <div className="font-semibold">Whole surah</div>
               <div className="text-sm text-slate-500">
                 {numberOfAyats} ayahs · about {formatSize(numberOfAyats * avgBytes)}
@@ -116,7 +110,7 @@ export const DownloadSheet = ({
             {downloaded.size < numberOfAyats ? (
               <button
                 type="button"
-                className="rounded-lg bg-primary p-3 font-bold text-white disabled:bg-slate-200 disabled:text-slate-400"
+                className={sheetPrimaryButton}
                 disabled={busy}
                 onClick={() => onDownload(range(1, numberOfAyats))}
               >
@@ -125,13 +119,13 @@ export const DownloadSheet = ({
             ) : (
               <button
                 type="button"
-                className="rounded-lg border border-red-200 p-3 font-bold text-red-700"
+                className={sheetDangerButton}
                 onClick={() => onRemove(range(1, numberOfAyats))}
               >
                 Remove from device
               </button>
             )}
-            <button type="button" className="text-sm text-primary underline" onClick={() => setPicking(true)}>
+            <button type="button" className="min-h-11 text-sm font-semibold text-primary" onClick={() => setPicking(true)}>
               Choose specific ayahs
             </button>
           </>
@@ -162,12 +156,12 @@ export const DownloadSheet = ({
                 { label: "Whole surah", run: () => quick(range(1, numberOfAyats)) },
                 { label: "Clear", run: () => quick([]) },
               ].map(({ label, run }) => (
-                <button key={label} type="button" className="rounded-full border border-slate-200 px-3 py-1 text-xs hover:border-primary hover:text-primary" onClick={run}>
+                <button key={label} type="button" className="min-h-9 rounded-full border border-slate-200 px-3 text-xs font-medium hover:border-primary hover:text-primary" onClick={run}>
                   {label}
                 </button>
               ))}
             </div>
-            <div className="min-h-0 overflow-y-auto rounded-lg border border-slate-200 p-2" style={{ maxHeight: "13rem" }}>
+            <div className="min-h-[9rem] flex-1 overflow-y-auto rounded-lg border border-slate-200 p-2">
               <div
                 className="grid select-none grid-cols-7 gap-1"
                 style={{ touchAction: "pan-y" }}
@@ -229,11 +223,11 @@ export const DownloadSheet = ({
             <div className="text-center text-xs text-slate-500">Tap to select · drag across to select a range</div>
             <div className="flex flex-col gap-1.5">
               {busy ? (
-                <button type="button" className="rounded-lg bg-slate-200 p-3 font-bold text-slate-500" disabled>
+                <button type="button" className={sheetPrimaryButton} disabled>
                   Downloading {progress.loaded}/{progress.total}…
                 </button>
               ) : selected.size === 0 ? (
-                <button type="button" className="rounded-lg bg-slate-200 p-3 font-bold text-slate-400" disabled>
+                <button type="button" className={sheetPrimaryButton} disabled>
                   Select ayahs
                 </button>
               ) : (
@@ -241,7 +235,7 @@ export const DownloadSheet = ({
                   {toGet.length > 0 && (
                     <button
                       type="button"
-                      className="rounded-lg bg-primary p-3 font-bold text-white"
+                      className={sheetPrimaryButton}
                       onClick={() => {
                         onDownload(toGet);
                         setSelected(new Set());
@@ -253,7 +247,7 @@ export const DownloadSheet = ({
                   {toRemove.length > 0 && (
                     <button
                       type="button"
-                      className={`rounded-lg border border-red-200 text-red-700 ${toGet.length ? "p-2 text-sm" : "p-3 font-bold"}`}
+                      className={`${sheetDangerButton} ${toGet.length ? "text-sm" : ""}`}
                       onClick={() => {
                         onRemove(toRemove);
                         setSelected(new Set());
@@ -272,9 +266,6 @@ export const DownloadSheet = ({
             Download stopped: {error}. Ayahs already saved were kept. Select the rest and try again.
           </div>
         )}
-        <button type="button" className="self-center text-sm font-semibold text-primary" onClick={onClose}>
-          Done
-        </button>
         {!isNativePlatform() && (
           <div className="border-t border-slate-100 pt-2 text-center text-xs text-slate-500">
             {confirmReset ? (
@@ -309,8 +300,8 @@ export const DownloadSheet = ({
             )}
           </div>
         )}
-      </div>
-    </div>
+      </SheetBody>
+    </Sheet>
   );
 };
 
