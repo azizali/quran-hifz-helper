@@ -1,6 +1,7 @@
 import { App } from "@capacitor/app";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocalStorage } from "usehooks-ts";
+import { surahs } from "../_main/config";
 import { isNativePlatform } from "../_main/platform";
 import AyatList from "./controls/AyatList";
 import ControlsRail from "./controls/ControlsRail";
@@ -9,8 +10,25 @@ import { ChevronLeftIcon, TextStyleIcon } from "./icons/ControlIcons";
 import TextSettingsSheet from "./controls/TextSettingsSheet";
 import { findTranslation, textVariantFor, type QuranScript } from "./quranText";
 import { scrollTrackIntoView } from "./utils";
+import PlaylistBar from "./playlists/PlaylistBar";
+import PlaylistsSheet from "./playlists/PlaylistsSheet";
+import PlaylistAyatList from "./playlists/PlaylistAyatList";
+import {
+  itemLabel,
+  itemStartIndexes,
+  playbackKey,
+  playlistsForToday,
+  revealKey,
+  scrollPassageIntoView,
+  validItems,
+  type Playlist,
+  type PlaylistItem,
+} from "./playlists/playlists";
+import { usePlaylists } from "./playlists/usePlaylists";
+import PlaylistIcon from "./icons/PlaylistIcon";
 import LeaveRangeSheet from "./controls/LeaveRangeSheet";
-import LibraryPanel from "./controls/LibraryPanel";
+import BookmarksSheet from "./controls/BookmarksSheet";
+import SourceSwitch from "./controls/SourceSwitch";
 import NativeProgressBar from "./controls/NativeProgressBar";
 import OfflineStatus from "./controls/OfflineStatus";
 import PlayerActionBar from "./controls/PlayerActionBar";
@@ -44,6 +62,9 @@ const QuranApp = () => {
     ayatRange,
     setAyatRange,
     loadSelection,
+    playlist,
+    playPlaylist,
+    updateActivePlaylist,
     bookmarks,
     addCurrentSelectionToBookmarks,
     removeBookmark,
@@ -90,20 +111,84 @@ const QuranApp = () => {
     }, 280);
     return () => window.clearTimeout(timer);
   }, [controlsHidden]);
-  const [revealed, setRevealed] = useState<Record<number, boolean>>({});
+  const { playlists, savePlaylist, deletePlaylist } = usePlaylists();
+  const [showPlaylists, setShowPlaylists] = useState(false);
+  const todayCount = playlistsForToday(playlists).length;
+  // Opens the panel on the playing playlist's passages rather than the list.
+  const [playlistsPanelFor, setPlaylistsPanelFor] = useState<string | null>(null);
+
+  // ─── What the list shows ───
+  // Normally the selected surah and range. While a playlist plays, the passage
+  // that is playing: the list follows the queue from one passage to the next.
+  const playlistItems = useMemo(() => (playlist ? validItems(playlist.items) : []), [playlist]);
+  const itemStarts = useMemo(() => (playlist ? itemStartIndexes(playlist) : []), [playlist]);
+  const [viewItemIndex, setViewItemIndex] = useState(0);
+  useEffect(() => {
+    if (!playlist || !activeTrackUrl) return;
+    setViewItemIndex((current) => {
+      // The same ayah can be in two passages: prefer the one shown, then the next ones.
+      const contains = (i: number) => {
+        const start = itemStarts[i];
+        const end = start + (playlistItems[i].ayatRange[1] - playlistItems[i].ayatRange[0]);
+        return tracksToPlay.slice(start, end + 1).some((t) => t.trackUrl === activeTrackUrl);
+      };
+      if (current < playlistItems.length && contains(current)) return current;
+      for (let i = current + 1; i < playlistItems.length; i++) if (contains(i)) return i;
+      for (let i = 0; i < Math.min(current, playlistItems.length); i++) if (contains(i)) return i;
+      return Math.min(current, Math.max(playlistItems.length - 1, 0));
+    });
+  }, [playlist, playlistItems, itemStarts, tracksToPlay, activeTrackUrl]);
+
+  const viewItem: PlaylistItem | undefined = playlist ? playlistItems[viewItemIndex] : undefined;
+  const viewSurahNumber = viewItem?.surahNumber ?? surahNumber;
+  const viewSurah = viewItem ? surahs[viewItem.surahNumber - 1] : surah;
+  const viewRange: [number, number] = viewItem?.ayatRange ?? ayatRange;
+
+  /** Plays a passage of the playing playlist from its first ayah, or from one of its ayahs. */
+  const playPlaylistItem = (itemIndex: number, ayatOffset = 0) => {
+    if (!playlist || itemIndex < 0 || itemIndex >= playlistItems.length) return;
+    setViewItemIndex(itemIndex);
+    playPlaylist(playlist, itemStarts[itemIndex] + ayatOffset);
+  };
+
+  // Previous / next passage: the list moves to the passage's heading.
+  const stepToPlaylistItem = (itemIndex: number) => {
+    playPlaylistItem(itemIndex);
+    window.setTimeout(() => scrollPassageIntoView(itemIndex), 0);
+  };
+
+  const startPlaylist = (next: Playlist, startIndex: number) => {
+    const starts = itemStartIndexes(next);
+    let item = 0;
+    while (item + 1 < starts.length && starts[item + 1] <= startIndex) item++;
+    setViewItemIndex(item);
+    playPlaylist(next, startIndex);
+    setShowPlaylists(false);
+    window.setTimeout(() => scrollPassageIntoView(item, false), 0);
+  };
+
+  // Leaving keeps the passage on screen as the selection, so nothing jumps.
+  const leavePlaylist = () => {
+    loadSelection({ surahNumber: viewSurahNumber, ayatRange: viewRange });
+  };
+
+  // Shown ayahs in Memorize mode: keyed by ayah number, or "passage:ayah" in a playlist.
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [pendingStart, setPendingStart] = useState<number | null>(null);
   const { statuses, cycle: cycleStatus, counts: memorizationCounts } = useMemorization(
-    surahNumber,
-    surah.numberOfAyats
+    viewSurahNumber,
+    viewSurah.numberOfAyats
   );
 
-  // A new surah or mode hides everything again and drops a half-picked range.
+  // A new surah, playlist or mode hides everything again and drops a half-picked range.
+  const listKey = playlist ? `playlist:${playbackKey(playlist)}` : `surah:${surahNumber}`;
   useEffect(() => {
     setRevealed({});
     setPendingStart(null);
-  }, [surahNumber, mode]);
+  }, [listKey, mode]);
 
   const startingAyatNumber = tracksToPlay[0]?.ayatNumber ?? ayatRange[0];
+  const atQueueStart = !tracksToPlay[0] || tracksToPlay[0].trackUrl === activeTrackUrl;
 
   const currentBookmark = bookmarks.find(
     (b) =>
@@ -121,9 +206,11 @@ const QuranApp = () => {
     }
   };
 
+  // A new range picked in a playlist's passage leaves the playlist for that range.
   const changeRange = (range: [number, number]) => {
     setPendingStart(null);
-    setAyatRange(range);
+    if (playlist) loadSelection({ surahNumber: viewSurahNumber, ayatRange: range });
+    else setAyatRange(range);
   };
 
   // First tap marks the start; the second sets the range. Nothing is rebuilt until then.
@@ -141,8 +228,14 @@ const QuranApp = () => {
       setRevealed({});
       return;
     }
-    const all: Record<number, boolean> = {};
-    for (let n = 1; n <= surah.numberOfAyats; n++) all[n] = true;
+    const all: Record<string, boolean> = {};
+    if (playlist) {
+      playlistItems.forEach((item, i) => {
+        for (let n = item.ayatRange[0]; n <= item.ayatRange[1]; n++) all[revealKey(i, n)] = true;
+      });
+    } else {
+      for (let n = 1; n <= surah.numberOfAyats; n++) all[n] = true;
+    }
     setRevealed(all);
   };
 
@@ -156,7 +249,11 @@ const QuranApp = () => {
   const playFromOutsideRange = (ayatNumber: number) => {
     setLeaveRangeFor(null);
     setPendingStart(null);
-    loadSelection({ surahNumber, ayatRange: [ayatNumber, surah.numberOfAyats], autoPlay: true });
+    loadSelection({
+      surahNumber: viewSurahNumber,
+      ayatRange: [ayatNumber, viewSurah.numberOfAyats],
+      autoPlay: true,
+    });
   };
 
   // Android back: close the panel or cancel a half-picked range, otherwise
@@ -174,6 +271,8 @@ const QuranApp = () => {
         setShowRepeat(false);
       } else if (showBookmarks) {
         setShowBookmarks(false);
+      } else if (showPlaylists) {
+        setShowPlaylists(false);
       } else if (pendingStart !== null) {
         setPendingStart(null);
       } else {
@@ -183,7 +282,17 @@ const QuranApp = () => {
     return () => {
       handle.then((h) => h.remove());
     };
-  }, [showBookmarks, showRepeat, showDownloads, showTextSettings, pendingStart, leaveRangeFor]);
+  }, [showBookmarks, showPlaylists, showRepeat, showDownloads, showTextSettings, pendingStart, leaveRangeFor]);
+
+  const openPlaylists = (playlistId: string | null = null) => {
+    setPlaylistsPanelFor(playlistId);
+    setShowPlaylists(true);
+  };
+
+  const memorization =
+    mode === "memorize"
+      ? { counts: memorizationCounts, anyRevealed, onToggleRevealAll: toggleRevealAll }
+      : undefined;
 
   return (
     <div
@@ -191,11 +300,20 @@ const QuranApp = () => {
       data-controls={controlsHidden ? "hidden" : "shown"}
     >
       <div className="player-controls shrink-0">
-      <div className="shrink-0 border-b border-slate-200 px-3 pt-2 pb-1">
+      <div className={`shrink-0 px-3 pt-2 pb-1 ${playlist ? "" : "border-b border-slate-200"}`}>
         <div className="flex items-end gap-1">
           <div className="min-w-0 flex-1">
             <QariSelector qariKey={qariKey} setQariKey={setQariKey} />
           </div>
+          <button
+            type="button"
+            onClick={() => setShowTextSettings(true)}
+            aria-label="Quran text: size, script, tajweed and translation"
+            title="Quran text"
+            className="grid min-h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-50 hover:text-primary"
+          >
+            <TextStyleIcon />
+          </button>
           <button
             type="button"
             onClick={() => setControlsHidden(true)}
@@ -206,55 +324,68 @@ const QuranApp = () => {
             <span>Hide</span>
           </button>
         </div>
-        <div className="mt-1 flex items-end gap-1">
-          <SurahSelector
-            surahNumber={surahNumber}
-            setSurahNumber={setSurahNumber}
-            setAyatRange={setAyatRange}
+        <div className="mt-2">
+          <SourceSwitch
+            source={playlist ? "playlist" : "surah"}
+            onSurah={leavePlaylist}
+            onPlaylist={() => openPlaylists(playlist?.id ?? null)}
+            todayCount={todayCount}
           />
-          <OfflineStatus
-            surah={surah}
-            qariKey={qariKey}
-            ayatRange={ayatRange}
-            open={showDownloads}
-            onOpenChange={setShowDownloads}
-          />
-          <button
-            type="button"
-            onClick={() => setShowTextSettings(true)}
-            aria-label="Quran text: size, script, tajweed and translation"
-            title="Quran text"
-            className="grid min-h-11 w-10 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-50 hover:text-primary"
-          >
-            <TextStyleIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowBookmarks(true)}
-            aria-label={`Saved ranges: ${bookmarks.length}`}
-            className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium tabular-nums text-slate-500 hover:bg-slate-50"
-          >
-            <BookmarkIcon />
-            <span>{bookmarks.length}</span>
-          </button>
         </div>
+        {!playlist && (
+          <div className="mt-1 flex items-end gap-1">
+            <SurahSelector
+              surahNumber={surahNumber}
+              onSurahChange={(n) => {
+                setPendingStart(null);
+                setSurahNumber(n);
+                setAyatRange([1, surahs[n - 1].numberOfAyats]);
+              }}
+            />
+            <OfflineStatus
+              surah={surah}
+              qariKey={qariKey}
+              ayatRange={ayatRange}
+              open={showDownloads}
+              onOpenChange={setShowDownloads}
+            />
+            <button
+              type="button"
+              onClick={() => setShowBookmarks(true)}
+              aria-label={`Bookmarks: ${bookmarks.length}`}
+              title="Bookmarks"
+              className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium tabular-nums text-slate-500 hover:bg-slate-50 hover:text-primary"
+            >
+              <BookmarkIcon />
+              <span>{bookmarks.length}</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      <RangeBar
-        ayatRange={ayatRange}
-        numberOfAyats={surah.numberOfAyats}
-        onRangeChange={changeRange}
-        pendingStart={pendingStart}
-        isBookmarked={isBookmarked}
-        onToggleBookmark={toggleCurrentSelectionBookmark}
-        mode={mode}
-        onModeChange={setMode}
-        memorization={
-          mode === "memorize"
-            ? { counts: memorizationCounts, anyRevealed, onToggleRevealAll: toggleRevealAll }
-            : undefined
-        }
-      />
+      {playlist ? (
+        <PlaylistBar
+          playlist={{ ...playlist, items: playlistItems }}
+          itemIndex={viewItemIndex}
+          onPlayItem={stepToPlaylistItem}
+          onOpenPlaylist={() => openPlaylists(playlist.id)}
+          mode={mode}
+          onModeChange={setMode}
+          memorization={memorization}
+        />
+      ) : (
+        <RangeBar
+          ayatRange={ayatRange}
+          numberOfAyats={surah.numberOfAyats}
+          onRangeChange={changeRange}
+          pendingStart={pendingStart}
+          isBookmarked={isBookmarked}
+          onToggleBookmark={toggleCurrentSelectionBookmark}
+          mode={mode}
+          onModeChange={setMode}
+          memorization={memorization}
+        />
+      )}
       </div>
 
       {/* Portrait with the controls hidden: one line to bring them back (see .player-compact). */}
@@ -265,12 +396,24 @@ const QuranApp = () => {
           aria-label="Show controls"
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left hover:bg-slate-50"
         >
-          <span className="truncate text-base font-semibold text-slate-900">
-            {surah.number}. {surah.name}
-          </span>
-          <span className="shrink-0 text-sm tabular-nums text-slate-500">
-            {ayatRange[0] === ayatRange[1] ? ayatRange[0] : `${ayatRange[0]}–${ayatRange[1]}`}
-          </span>
+          {playlist && viewItem ? (
+            <>
+              <PlaylistIcon width={18} height={18} className="shrink-0 text-primary" aria-hidden="true" />
+              <span className="truncate text-base font-semibold text-slate-900">{itemLabel(viewItem)}</span>
+              <span className="shrink-0 text-sm tabular-nums text-slate-500">
+                {viewItemIndex + 1}/{playlistItems.length}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="truncate text-base font-semibold text-slate-900">
+                {surah.number}. {surah.name}
+              </span>
+              <span className="shrink-0 text-sm tabular-nums text-slate-500">
+                {ayatRange[0] === ayatRange[1] ? ayatRange[0] : `${ayatRange[0]}–${ayatRange[1]}`}
+              </span>
+            </>
+          )}
           <ChevronDownIcon className="ml-auto shrink-0 text-slate-400" />
         </button>
         <button
@@ -283,27 +426,46 @@ const QuranApp = () => {
         </button>
       </div>
 
-      <AyatList
-        textScale={textScale}
-        surahNumber={surahNumber}
-        numberOfAyats={surah.numberOfAyats}
-        ayatRange={ayatRange}
-        tracksToPlay={tracksToPlay}
-        activeTrackUrl={activeTrackUrl}
-        handleAyatClick={handleAyatClick}
-        mode={mode}
-        revealed={revealed}
-        onToggleReveal={(n) => setRevealed((current) => ({ ...current, [n]: !current[n] }))}
-        statuses={statuses}
-        onCycleStatus={cycleStatus}
-        pendingStart={pendingStart}
-        onPickNumber={pickNumber}
-        onCancelPick={() => setPendingStart(null)}
-        script={quranScript}
-        textVariant={textVariantFor(quranScript, tajweed)}
-        translation={translation}
-        onPlayOutsideRange={setLeaveRangeFor}
-      />
+      {playlist ? (
+        <PlaylistAyatList
+          key={playlist.id}
+          items={playlistItems}
+          tracks={tracksToPlay}
+          itemStarts={itemStarts}
+          currentItem={viewItemIndex}
+          activeTrackUrl={activeTrackUrl}
+          onPlay={playPlaylistItem}
+          mode={mode}
+          revealed={revealed}
+          onToggleReveal={(key) => setRevealed((current) => ({ ...current, [key]: !current[key] }))}
+          script={quranScript}
+          textVariant={textVariantFor(quranScript, tajweed)}
+          translation={translation}
+          textScale={textScale}
+        />
+      ) : (
+        <AyatList
+          textScale={textScale}
+          surahNumber={surahNumber}
+          numberOfAyats={surah.numberOfAyats}
+          ayatRange={ayatRange}
+          tracksToPlay={tracksToPlay}
+          activeTrackUrl={activeTrackUrl}
+          handleAyatClick={handleAyatClick}
+          mode={mode}
+          revealed={revealed}
+          onToggleReveal={(n) => setRevealed((current) => ({ ...current, [n]: !current[n] }))}
+          statuses={statuses}
+          onCycleStatus={cycleStatus}
+          pendingStart={pendingStart}
+          onPickNumber={pickNumber}
+          onCancelPick={() => setPendingStart(null)}
+          script={quranScript}
+          textVariant={textVariantFor(quranScript, tajweed)}
+          translation={translation}
+          onPlayOutsideRange={setLeaveRangeFor}
+        />
+      )}
       {controlsHidden && (
         <ControlsRail
           isPlaying={isPlaying}
@@ -326,27 +488,35 @@ const QuranApp = () => {
         onCancel={() => setLeaveRangeFor(null)}
       />
 
-      {showBookmarks && (
-        <div className="fixed inset-0 z-50 flex">
-          <div
-            className="absolute inset-0 bg-black bg-opacity-30 transition-opacity"
-            onClick={() => setShowBookmarks(false)}
-          />
-          <div className="safe-area-y relative ml-auto w-full max-w-md h-full bg-white shadow-lg animate-slide-in-right">
-            <LibraryPanel
-              bookmarks={bookmarks}
-              loadSelection={(args) => {
-                loadSelection(args);
-                setPendingStart(null);
-                setShowBookmarks(false);
-              }}
-              removeBookmark={removeBookmark}
-              reorderBookmarks={reorderBookmarks}
-              onClose={() => setShowBookmarks(false)}
-            />
-          </div>
-        </div>
-      )}
+      <BookmarksSheet
+        open={showBookmarks}
+        onClose={() => setShowBookmarks(false)}
+        bookmarks={bookmarks}
+        onSelect={(b) => {
+          loadSelection({ surahNumber: b.surahNumber, ayatRange: b.ayatRange, autoPlay: false });
+          setPendingStart(null);
+          setShowBookmarks(false);
+        }}
+        removeBookmark={removeBookmark}
+        reorderBookmarks={reorderBookmarks}
+      />
+
+      <PlaylistsSheet
+        open={showPlaylists}
+        onClose={() => setShowPlaylists(false)}
+        playlists={playlists}
+        activePlaylist={playlist}
+        activeItemIndex={viewItemIndex}
+        initialPlaylistId={playlistsPanelFor}
+        currentSelection={{ surahNumber: viewSurahNumber, ayatRange: viewRange }}
+        onPlay={startPlaylist}
+        onSave={(draft) => {
+          const saved = savePlaylist(draft);
+          updateActivePlaylist(saved);
+          return saved;
+        }}
+        onDelete={deletePlaylist}
+      />
 
       <div className="player-bottom shrink-0">
       <PreloadProgress loaded={preloadProgress.loaded} total={preloadProgress.total} />
@@ -392,6 +562,8 @@ const QuranApp = () => {
         repeat={repeat}
         repeatCounters={repeatCounters}
         onOpenRepeat={() => setShowRepeat(true)}
+        atStart={playlist ? atQueueStart : undefined}
+        restartLabel={playlist ? "Restart the playlist" : undefined}
       />
       </div>
       <TextSettingsSheet
@@ -412,6 +584,7 @@ const QuranApp = () => {
         setWhole={setWhole}
         open={showRepeat}
         onOpenChange={setShowRepeat}
+        wholeLabel={playlist ? "Whole playlist" : undefined}
       />
     </div>
   );

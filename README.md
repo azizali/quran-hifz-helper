@@ -139,7 +139,7 @@ If you add a plugin method, update all three.
 Additional features
 
 - [ ] Add all 15 page quran pages.
-- [ ] Make a playlist feature
+- [x] Make a playlist feature (own playlists with days of the week, plus recommended ones)
 - [ ] User account
 - [ ] Save preferences in user account
 

@@ -4,19 +4,15 @@ import { selectFieldChevronClass, selectFieldClass, selectLabelClass } from "./s
 
 interface SurahSelectorProps {
   surahNumber: number;
-  setSurahNumber: React.Dispatch<React.SetStateAction<number>>;
-  setAyatRange: React.Dispatch<React.SetStateAction<[number, number]>>;
+  /** A surah was picked; the parent selects all its ayat. */
+  onSurahChange: (surahNumber: number) => void;
 }
 
 /**
  * Labelled, boxed dropdown. A new surah starts with all its ayat selected. The
  * ayat count is not in the option text: the range bar already shows it.
  */
-export const SurahSelector: React.FC<SurahSelectorProps> = ({
-  surahNumber,
-  setSurahNumber,
-  setAyatRange,
-}) => (
+export const SurahSelector: React.FC<SurahSelectorProps> = ({ surahNumber, onSurahChange }) => (
   <label className="flex min-w-0 flex-1 flex-col gap-0.5" htmlFor="surah">
     <span className={selectLabelClass}>Surah</span>
     <span className="relative flex items-center">
@@ -25,11 +21,7 @@ export const SurahSelector: React.FC<SurahSelectorProps> = ({
         name="surah"
         id="surah"
         value={surahNumber}
-        onChange={(e) => {
-          const selectedSurahNumber = parseInt(e.target.value);
-          setSurahNumber(selectedSurahNumber);
-          setAyatRange([1, surahs[selectedSurahNumber - 1].numberOfAyats]);
-        }}
+        onChange={(e) => onSurahChange(parseInt(e.target.value, 10))}
       >
         {surahs.map(({ number, name }) => (
           <option key={number} value={number}>
