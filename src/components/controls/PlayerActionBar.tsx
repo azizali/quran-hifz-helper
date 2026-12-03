@@ -2,7 +2,7 @@ import { type TrackUrl } from "../../_main/types";
 import { describeProgress, type RepeatSettings } from "../hooks/quranPlayer/repeatSettings";
 import type { RepeatCounters } from "../hooks/quranPlayer/useAudioElementEvents";
 import { PauseIcon, PlayIcon, RestartIcon } from "../icons/ControlIcons";
-import PlaybackSpeedControl from "./PlaybackSpeedControl";
+import { SpeedPill } from "./PlaybackSpeedControl";
 import { RepeatPill } from "./RepeatControl";
 
 type PlayerActionBarProps = {
@@ -11,10 +11,7 @@ type PlayerActionBarProps = {
   activeAyatNumber: number;
   startingAyatNumber: number;
   playbackRate: number;
-  onIncreasePlaybackRate: () => void;
-  onDecreasePlaybackRate: () => void;
-  canIncreasePlaybackRate: boolean;
-  canDecreasePlaybackRate: boolean;
+  onOpenSpeed: () => void;
   handlePlay: (args: { activeTrackUrl: TrackUrl }) => void;
   handlePause: () => void;
   handleReset: () => void;
@@ -32,10 +29,7 @@ const PlayerActionBar = ({
   activeAyatNumber,
   startingAyatNumber,
   playbackRate,
-  onIncreasePlaybackRate,
-  onDecreasePlaybackRate,
-  canIncreasePlaybackRate,
-  canDecreasePlaybackRate,
+  onOpenSpeed,
   handlePlay,
   handlePause,
   handleReset,
@@ -57,13 +51,7 @@ const PlayerActionBar = ({
         </div>
       )}
       <div className="player-actions flex items-center gap-2">
-        <PlaybackSpeedControl
-          playbackRate={playbackRate}
-          onIncrease={onIncreasePlaybackRate}
-          onDecrease={onDecreasePlaybackRate}
-          canIncrease={canIncreasePlaybackRate}
-          canDecrease={canDecreasePlaybackRate}
-        />
+        <SpeedPill playbackRate={playbackRate} onClick={onOpenSpeed} />
         <div className="player-play inline-flex min-w-0 flex-1 gap-1" role="group">
           <button
             type="button"

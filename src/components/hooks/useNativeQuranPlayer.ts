@@ -330,6 +330,12 @@ const useNativeQuranPlayer = () => {
     setPlaybackRate((rate) => clampPlaybackRate(rate - PLAYBACK_RATE_STEP));
   }, [setPlaybackRate]);
 
+  /** Sets an exact speed, kept within the allowed range and steps. */
+  const changePlaybackRate = useCallback(
+    (rate: number) => setPlaybackRate(clampPlaybackRate(rate)),
+    [setPlaybackRate]
+  );
+
   const canIncreasePlaybackRate = playbackRate < MAX_PLAYBACK_RATE;
   const canDecreasePlaybackRate = playbackRate > MIN_PLAYBACK_RATE;
 
@@ -453,6 +459,7 @@ const useNativeQuranPlayer = () => {
     autoAdvanceSurah,
     setAutoAdvanceSurah,
     playbackRate,
+    changePlaybackRate,
     onIncreasePlaybackRate,
     onDecreasePlaybackRate,
     canIncreasePlaybackRate,

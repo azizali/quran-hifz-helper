@@ -36,6 +36,7 @@ import PreloadProgress from "./controls/PreloadProgress";
 import QariSelector from "./controls/QariSelector";
 import RangeBar, { type PlayerMode } from "./controls/RangeBar";
 import { RepeatSheet } from "./controls/RepeatControl";
+import { SpeedSheet } from "./controls/PlaybackSpeedControl";
 import SurahSelector from "./controls/SurahSelector";
 import useQuranPlayer from "./hooks/useQuranPlayer";
 import { useMemorization } from "./hooks/useMemorization";
@@ -79,6 +80,7 @@ const QuranApp = () => {
     buildError,
     retryAudioBuild,
     playbackRate,
+    changePlaybackRate,
     onIncreasePlaybackRate,
     onDecreasePlaybackRate,
     canIncreasePlaybackRate,
@@ -241,6 +243,7 @@ const QuranApp = () => {
 
   const [showBookmarks, setShowBookmarks] = useState(false);
   const [showRepeat, setShowRepeat] = useState(false);
+  const [showSpeed, setShowSpeed] = useState(false);
   const [showDownloads, setShowDownloads] = useState(false);
   // An ayah tapped outside the range, waiting for the user to confirm leaving the range.
   const [leaveRangeFor, setLeaveRangeFor] = useState<number | null>(null);
@@ -269,6 +272,8 @@ const QuranApp = () => {
         setShowDownloads(false);
       } else if (showRepeat) {
         setShowRepeat(false);
+      } else if (showSpeed) {
+        setShowSpeed(false);
       } else if (showBookmarks) {
         setShowBookmarks(false);
       } else if (showPlaylists) {
@@ -282,7 +287,7 @@ const QuranApp = () => {
     return () => {
       handle.then((h) => h.remove());
     };
-  }, [showBookmarks, showPlaylists, showRepeat, showDownloads, showTextSettings, pendingStart, leaveRangeFor]);
+  }, [showBookmarks, showPlaylists, showRepeat, showSpeed, showDownloads, showTextSettings, pendingStart, leaveRangeFor]);
 
   const openPlaylists = (playlistId: string | null = null) => {
     setPlaylistsPanelFor(playlistId);
@@ -552,10 +557,7 @@ const QuranApp = () => {
         activeAyatNumber={activeAyatNumber}
         startingAyatNumber={startingAyatNumber}
         playbackRate={playbackRate}
-        onIncreasePlaybackRate={onIncreasePlaybackRate}
-        onDecreasePlaybackRate={onDecreasePlaybackRate}
-        canIncreasePlaybackRate={canIncreasePlaybackRate}
-        canDecreasePlaybackRate={canDecreasePlaybackRate}
+        onOpenSpeed={() => setShowSpeed(true)}
         handlePlay={handlePlay}
         handlePause={handlePause}
         handleReset={handleReset}
@@ -577,6 +579,16 @@ const QuranApp = () => {
         onTextScaleChange={setTextScale}
         translationId={translation?.id ?? null}
         onTranslationChange={setTranslationId}
+      />
+      <SpeedSheet
+        open={showSpeed}
+        onClose={() => setShowSpeed(false)}
+        playbackRate={playbackRate}
+        onChange={changePlaybackRate}
+        onDecrease={onDecreasePlaybackRate}
+        onIncrease={onIncreasePlaybackRate}
+        canDecrease={canDecreasePlaybackRate}
+        canIncrease={canIncreasePlaybackRate}
       />
       <RepeatSheet
         repeat={repeat}

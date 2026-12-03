@@ -76,10 +76,10 @@ export const RepeatPill = ({ repeat, onClick }: { repeat: RepeatSettings; onClic
       type="button"
       onClick={onClick}
       aria-label={`Repeat settings: ${describeRepeat(repeat)}`}
-      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-2.5 text-xs font-semibold ${
+      className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-semibold ${
         active
           ? "border-indigo-200 bg-indigo-50 text-primary"
-          : "border-slate-200 bg-white text-slate-600"
+          : "border-slate-200 bg-white text-slate-700"
       }`}
     >
       <LoopIcon />
