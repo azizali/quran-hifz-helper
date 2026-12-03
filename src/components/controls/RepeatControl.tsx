@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 import {
   describeRepeat,
   describeRepeatShort,
@@ -13,6 +15,8 @@ type RepeatControlProps = {
   setWhole: (value: number) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** What "whole" repeats: the range, or a playlist. */
+  wholeLabel?: string;
 };
 
 const LoopIcon = () => (
@@ -41,7 +45,7 @@ const Stepper = ({ label, hint, value, min, max, disabled, display, onChange }: 
     <div className="flex items-center overflow-hidden rounded-lg border border-slate-200">
       <button
         type="button"
-        className="h-10 w-10 bg-slate-50 text-xl leading-none hover:bg-indigo-50 disabled:text-slate-300"
+        className="h-11 w-11 bg-slate-50 text-xl leading-none hover:bg-indigo-50 disabled:text-slate-300"
         onClick={() => onChange(value - 1)}
         disabled={disabled || value <= min}
         aria-label={`Fewer ${label.toLowerCase()}`}
@@ -53,7 +57,7 @@ const Stepper = ({ label, hint, value, min, max, disabled, display, onChange }: 
       </output>
       <button
         type="button"
-        className="h-10 w-10 bg-slate-50 text-xl leading-none hover:bg-indigo-50 disabled:text-slate-300"
+        className="h-11 w-11 bg-slate-50 text-xl leading-none hover:bg-indigo-50 disabled:text-slate-300"
         onClick={() => onChange(value + 1)}
         disabled={disabled || value >= max}
         aria-label={`More ${label.toLowerCase()}`}
@@ -86,63 +90,81 @@ export const RepeatPill = ({ repeat, onClick }: { repeat: RepeatSettings; onClic
 };
 
 /** Bottom sheet with the repeat counts. */
-export const RepeatSheet = ({ repeat, setEach, setWhole, open, onOpenChange }: RepeatControlProps) => {
-  if (!open) return null;
+export const RepeatSheet = ({
+  repeat,
+  setEach,
+  setWhole,
+  open,
+  onOpenChange,
+  wholeLabel = "Whole range",
+}: RepeatControlProps) => {
+  const wholeNoun = wholeLabel.replace(/^Whole /, "");
   const loop = repeat.whole === REPEAT_FOREVER;
+  // The count to come back to when leaving "Until I stop".
+  const [lastCount, setLastCount] = useState(1);
+  useEffect(() => {
+    if (repeat.whole !== REPEAT_FOREVER) setLastCount(repeat.whole);
+  }, [repeat.whole]);
+
+  const choice = (selected: boolean) =>
+    `min-h-10 flex-1 rounded-md px-3 text-sm font-semibold ${
+      selected ? "bg-white text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
+    }`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/40"
-        aria-label="Close repeat settings"
-        onClick={() => onOpenChange(false)}
-      />
-      <div
-        role="dialog"
-        aria-label="Repeat settings"
-        className="safe-area-y relative w-full max-w-md rounded-t-2xl bg-white p-5 shadow-lg animate-slide-in-up"
-      >
-        <div className="mx-auto mb-3 h-1 w-10 rounded bg-slate-300" />
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-bold">Repeat</h2>
-          <button
-            type="button"
-            className="px-1 py-1 text-sm font-bold text-primary"
-            onClick={() => onOpenChange(false)}
-          >
-            Done
-          </button>
-        </div>
-        <div className="flex flex-col gap-4">
-          <Stepper
-            label="Each ayat"
-            hint="Plays this many times in a row"
-            value={repeat.each}
-            min={1}
-            max={MAX_REPEAT}
-            onChange={setEach}
-          />
-          <Stepper
-            label="Whole range"
-            hint="Then starts the range over"
-            value={loop ? MAX_REPEAT : repeat.whole}
-            min={1}
-            max={MAX_REPEAT}
-            disabled={loop}
-            display={loop ? "∞" : undefined}
-            onChange={setWhole}
-          />
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={loop}
-              onChange={(e) => setWhole(e.target.checked ? REPEAT_FOREVER : 1)}
-            />
-            Keep repeating the range until I stop
-          </label>
-        </div>
-      </div>
-    </div>
+    <Sheet open={open} onClose={() => onOpenChange(false)}>
+      <SheetHeader title="Repeat" />
+      <SheetBody>
+        <Stepper
+          label="Each ayah"
+          hint="Plays this many times in a row"
+          value={repeat.each}
+          min={1}
+          max={MAX_REPEAT}
+          onChange={setEach}
+        />
+
+        <fieldset className="mt-5 border-t border-slate-200 pt-4">
+          <legend className="contents">
+            <span className="block font-semibold">{wholeLabel}</span>
+            <span className="block text-xs text-slate-500">
+              {loop ? `Starts the ${wholeNoun} over until you stop it` : `Then starts the ${wholeNoun} over`}
+            </span>
+          </legend>
+          <div className="mt-2 flex gap-0.5 rounded-lg bg-slate-100 p-0.5" role="radiogroup" aria-label={`How often the ${wholeNoun} plays`}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!loop}
+              className={choice(!loop)}
+              onClick={() => loop && setWhole(lastCount)}
+            >
+              Set times
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={loop}
+              className={choice(loop)}
+              onClick={() => !loop && setWhole(REPEAT_FOREVER)}
+            >
+              Until I stop ∞
+            </button>
+          </div>
+          {!loop && (
+            <div className="mt-3">
+              <Stepper
+                label="Times"
+                hint={`How often the ${wholeNoun} plays`}
+                value={repeat.whole}
+                min={1}
+                max={MAX_REPEAT}
+                onChange={setWhole}
+              />
+            </div>
+          )}
+        </fieldset>
+      </SheetBody>
+    </Sheet>
   );
 };
