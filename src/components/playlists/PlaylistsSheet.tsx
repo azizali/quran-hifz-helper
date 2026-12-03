@@ -79,7 +79,7 @@ const PlaylistsViews = ({
   const find = (id: string) =>
     all.find((p) => p.id === id) ?? (activePlaylist?.id === id ? activePlaylist : undefined);
   const today = new Date().getDay();
-  const forToday = playlistsForToday(playlists);
+  const forToday = playlistsForToday(all);
   const isActive = (p: Playlist) => activePlaylist?.id === p.id;
 
   const openDetail = (id: string) => {

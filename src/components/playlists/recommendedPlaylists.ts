@@ -8,9 +8,11 @@ const range = (surahNumber: number, from: number, to = from): PlaylistItem => ({
 const wholeSurahs = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => wholeSurah(from + i));
 
-const recommended = (playlist: Omit<Playlist, "days" | "createdAt" | "recommended">): Playlist => ({
-  ...playlist,
+const recommended = (
+  playlist: Omit<Playlist, "days" | "createdAt" | "recommended"> & Partial<Pick<Playlist, "days">>
+): Playlist => ({
   days: [],
+  ...playlist,
   createdAt: 0,
   recommended: true,
 });
@@ -63,6 +65,7 @@ export const RECOMMENDED_PLAYLISTS: Playlist[] = [
     id: "rec-friday-kahf",
     name: "Friday: Al-Kahf",
     description: "Surah Al-Kahf, recited on Fridays",
+    days: [5],
     items: [wholeSurah(18)],
   }),
   recommended({

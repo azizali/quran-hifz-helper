@@ -25,6 +25,7 @@ import {
   type PlaylistItem,
 } from "./playlists/playlists";
 import { usePlaylists } from "./playlists/usePlaylists";
+import { RECOMMENDED_PLAYLISTS } from "./playlists/recommendedPlaylists";
 import PlaylistIcon from "./icons/PlaylistIcon";
 import LeaveRangeSheet from "./controls/LeaveRangeSheet";
 import BookmarksSheet from "./controls/BookmarksSheet";
@@ -115,7 +116,7 @@ const QuranApp = () => {
   }, [controlsHidden]);
   const { playlists, savePlaylist, deletePlaylist } = usePlaylists();
   const [showPlaylists, setShowPlaylists] = useState(false);
-  const todayCount = playlistsForToday(playlists).length;
+  const todayCount = playlistsForToday([...playlists, ...RECOMMENDED_PLAYLISTS]).length;
   // Opens the panel on the playing playlist's passages rather than the list.
   const [playlistsPanelFor, setPlaylistsPanelFor] = useState<string | null>(null);
 
