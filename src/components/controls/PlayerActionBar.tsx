@@ -2,7 +2,7 @@ import { type TrackUrl } from "../../_main/types";
 import { describeProgress, type RepeatSettings } from "../hooks/quranPlayer/repeatSettings";
 import type { RepeatCounters } from "../hooks/quranPlayer/useAudioElementEvents";
 import { PauseIcon, PlayIcon, RestartIcon } from "../icons/ControlIcons";
-import PlaybackSpeedControl from "./PlaybackSpeedControl";
+import { SpeedPill } from "./PlaybackSpeedControl";
 import { RepeatPill } from "./RepeatControl";
 
 type PlayerActionBarProps = {
@@ -11,16 +11,16 @@ type PlayerActionBarProps = {
   activeAyatNumber: number;
   startingAyatNumber: number;
   playbackRate: number;
-  onIncreasePlaybackRate: () => void;
-  onDecreasePlaybackRate: () => void;
-  canIncreasePlaybackRate: boolean;
-  canDecreasePlaybackRate: boolean;
+  onOpenSpeed: () => void;
   handlePlay: (args: { activeTrackUrl: TrackUrl }) => void;
   handlePause: () => void;
   handleReset: () => void;
   repeat: RepeatSettings;
   repeatCounters: RepeatCounters;
   onOpenRepeat: () => void;
+  /** Overrides the ayah-number check, e.g. in a playlist whose next passage starts at ayah 1. */
+  atStart?: boolean;
+  restartLabel?: string;
 };
 
 const PlayerActionBar = ({
@@ -29,18 +29,19 @@ const PlayerActionBar = ({
   activeAyatNumber,
   startingAyatNumber,
   playbackRate,
-  onIncreasePlaybackRate,
-  onDecreasePlaybackRate,
-  canIncreasePlaybackRate,
-  canDecreasePlaybackRate,
+  onOpenSpeed,
   handlePlay,
   handlePause,
   handleReset,
   repeat,
   repeatCounters,
   onOpenRepeat,
+  atStart,
+  restartLabel,
 }: PlayerActionBarProps) => {
-  const showRestart = activeAyatNumber > startingAyatNumber || repeatCounters.rangePass > 1;
+  const pastStart = atStart === undefined ? activeAyatNumber > startingAyatNumber : !atStart;
+  const showRestart = pastStart || repeatCounters.rangePass > 1;
+  const restartText = restartLabel ?? `Restart from ayah ${startingAyatNumber}`;
 
   return (
     <div className="border-t border-slate-200 bg-white px-2 pt-1.5 pb-2">
@@ -50,13 +51,7 @@ const PlayerActionBar = ({
         </div>
       )}
       <div className="player-actions flex items-center gap-2">
-        <PlaybackSpeedControl
-          playbackRate={playbackRate}
-          onIncrease={onIncreasePlaybackRate}
-          onDecrease={onDecreasePlaybackRate}
-          canIncrease={canIncreasePlaybackRate}
-          canDecrease={canDecreasePlaybackRate}
-        />
+        <SpeedPill playbackRate={playbackRate} onClick={onOpenSpeed} />
         <div className="player-play inline-flex min-w-0 flex-1 gap-1" role="group">
           <button
             type="button"
@@ -69,8 +64,8 @@ const PlayerActionBar = ({
           {showRestart && (
             <button
               type="button"
-              aria-label={`Restart from ayah ${startingAyatNumber}`}
-              title={`Restart from ayah ${startingAyatNumber}`}
+              aria-label={restartText}
+              title={restartText}
               className="grid min-h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-primary"
               onClick={handleReset}
             >

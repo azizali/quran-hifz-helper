@@ -8,12 +8,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icon192_rounded.png', 'icon512_rounded.png', 'click-sound.mp3', 'fonts/*.woff2'],
+      includeAssets: ['favicon.svg', 'icon192_rounded.png', 'icon512_rounded.png', 'click-sound.mp3'],
       manifest: {
         name: 'Hifz Helper',
         short_name: 'Hifz Helper',
         description: 'Quran Hifz Helper App',
-        theme_color: '#ffffff',
+        theme_color: '#EDEDF4',
         background_color: '#ffffff',
         display: 'standalone',
         icons: [
@@ -42,6 +42,9 @@ export default defineConfig({
         ]
       },
       workbox: {
+        // Bundled fonts (Amiri, Roboto) are woff2 assets: precache them so the
+        // installed app keeps its type offline. Workbox only takes js, css and html by default.
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         skipWaiting: true,
         clientsClaim: true,
         runtimeCaching: [

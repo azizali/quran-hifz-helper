@@ -1,3 +1,5 @@
+import { Sheet, SheetBody, SheetHeader, sheetPrimaryButton, sheetSecondaryButton } from "../ui/Sheet";
+
 type LeaveRangeSheetProps = {
   /** The ayah tapped outside the range, or null when closed. */
   ayatNumber: number | null;
@@ -8,54 +10,30 @@ type LeaveRangeSheetProps = {
 };
 
 /** Asks before an ayah outside the range replaces the range and starts playing. */
-export const LeaveRangeSheet = ({
-  ayatNumber,
-  ayatRange,
-  numberOfAyats,
-  onConfirm,
-  onCancel,
-}: LeaveRangeSheetProps) => {
-  if (ayatNumber === null) return null;
+export const LeaveRangeSheet = ({ ayatNumber, ayatRange, numberOfAyats, onConfirm, onCancel }: LeaveRangeSheetProps) => {
   const [start, end] = ayatRange;
   const rangeText = start === end ? `ayah ${start}` : `ayahs ${start}–${end}`;
-  const toEnd = ayatNumber === numberOfAyats ? `ayah ${ayatNumber}` : `ayah ${ayatNumber} to ${numberOfAyats}`;
+  const n = ayatNumber ?? 0;
+  const toEnd = n === numberOfAyats ? `ayah ${n}` : `ayah ${n} to ${numberOfAyats}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Keep the range" onClick={onCancel} />
-      <div
-        role="alertdialog"
-        aria-labelledby="leave-range-title"
-        aria-describedby="leave-range-body"
-        className="safe-area-y relative w-full max-w-md rounded-t-2xl bg-white p-5 shadow-lg animate-slide-in-up"
-      >
-        <div className="mx-auto mb-3 h-1 w-10 rounded bg-slate-300" />
-        <h2 id="leave-range-title" className="text-base font-bold">
-          Play from ayah {ayatNumber}?
-        </h2>
-        <p id="leave-range-body" className="mt-1 text-sm text-slate-600">
-          Ayah {ayatNumber} is outside your range ({rangeText}). Playing it clears the range and plays{" "}
-          {toEnd}, the rest of the surah.
+    <Sheet open={ayatNumber !== null} onClose={onCancel} role="alertdialog">
+      <SheetHeader title={`Play from ayah ${n}?`} trailing={null} />
+      <SheetBody>
+        <p className="text-sm text-slate-600">
+          Ayah {n} is outside your range ({rangeText}). Playing it clears the range and plays {toEnd}, the rest of
+          the surah.
         </p>
         <div className="mt-4 flex gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="min-h-11 flex-1 rounded-lg border border-slate-300 font-semibold text-slate-700"
-          >
+          <button type="button" onClick={onCancel} className={`${sheetSecondaryButton} flex-1`}>
             Keep range
           </button>
-          <button
-            type="button"
-            autoFocus
-            onClick={() => onConfirm(ayatNumber)}
-            className="min-h-11 flex-1 rounded-lg bg-primary font-bold text-white"
-          >
-            Play from {ayatNumber}
+          <button type="button" autoFocus onClick={() => onConfirm(n)} className={`${sheetPrimaryButton} flex-1`}>
+            Play from {n}
           </button>
         </div>
-      </div>
-    </div>
+      </SheetBody>
+    </Sheet>
   );
 };
 

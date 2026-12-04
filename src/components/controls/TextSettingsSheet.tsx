@@ -1,4 +1,5 @@
 import ChevronDownIcon from "../icons/ChevronDownIcon";
+import { Sheet, SheetBody, SheetHeader, SheetSectionLabel } from "../ui/Sheet";
 import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, type QuranScript, type Translation } from "../quranText";
 import { selectFieldChevronClass, selectFieldClass } from "./selectStyles";
 
@@ -41,40 +42,15 @@ export const TextSettingsSheet = ({
   translationId,
   onTranslationChange,
 }: TextSettingsSheetProps) => {
-  if (!open) return null;
   const tajweedAvailable = script === "uthmani";
   const scaleIndex = nearestScaleIndex(textScale);
   const sizeButton =
     "grid h-11 w-12 place-items-center bg-slate-50 font-semibold text-slate-700 hover:bg-indigo-50 hover:text-primary disabled:text-slate-300 disabled:hover:bg-slate-50";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/40"
-        aria-label="Close text settings"
-        onClick={() => onOpenChange(false)}
-      />
-      <div
-        role="dialog"
-        aria-label="Quran text"
-        className="safe-area-y relative flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-lg animate-slide-in-up"
-      >
-        <div className="shrink-0 px-5 pt-3">
-          <div className="mx-auto mb-3 h-1 w-10 rounded bg-slate-300" />
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-bold">Quran text</h2>
-            <button
-              type="button"
-              className="min-h-11 px-1 text-sm font-bold text-primary"
-              onClick={() => onOpenChange(false)}
-            >
-              Done
-            </button>
-          </div>
-        </div>
-
-        <div className="min-h-0 overflow-y-auto px-5 pb-5">
+    <Sheet open={open} onClose={() => onOpenChange(false)}>
+      <SheetHeader title="Quran text" />
+      <SheetBody>
           <div className="mb-5 flex items-center justify-between gap-3">
             <span>
               <span className="block text-sm font-semibold text-slate-900">Text size</span>
@@ -114,7 +90,9 @@ export const TextSettingsSheet = ({
           </div>
 
           <fieldset>
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Script</legend>
+            <legend className="contents">
+              <SheetSectionLabel>Script</SheetSectionLabel>
+            </legend>
             <div className="flex flex-col gap-2">
               {QURAN_SCRIPTS.map((option) => {
                 const selected = option.id === script;
@@ -210,9 +188,8 @@ export const TextSettingsSheet = ({
               </span>
             </label>
           </div>
-        </div>
-      </div>
-    </div>
+      </SheetBody>
+    </Sheet>
   );
 };
 
