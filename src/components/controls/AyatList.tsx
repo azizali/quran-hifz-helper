@@ -4,7 +4,7 @@ import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { MemorizationStatus } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
-import AyahRow from "./AyahRow";
+import AyahRow, { type AyahMarkState } from "./AyahRow";
 import type { PlayerMode } from "./RangeBar";
 
 interface AyatListProps {
@@ -135,18 +135,18 @@ export const AyatList: React.FC<AyatListProps> = ({
 
         const isFrom = picking ? isPending : inRange && n === start;
         const isTo = !picking && inRange && n === end;
-        const numberClass = isPending
-          ? "bg-primary text-white"
+        const mark: AyahMarkState = isPending
+          ? "pending"
           : picking
             ? // Every other number becomes a visible target for the end of the range.
-              "bg-white text-primary ring-1 ring-inset ring-indigo-300"
+              "target"
             : isActive
-              ? "bg-primary text-white"
+              ? "active"
               : isFrom || isTo
-                ? "text-primary group-hover/num:bg-indigo-50"
+                ? "edge"
                 : inRange
-                  ? "text-slate-700 group-hover/num:bg-indigo-50 group-hover/num:text-primary"
-                  : "text-slate-400 group-hover/num:bg-indigo-50 group-hover/num:text-primary";
+                  ? "in"
+                  : "out";
 
         return (
           <AyahRow
@@ -161,7 +161,7 @@ export const AyatList: React.FC<AyatListProps> = ({
             isActive={isActive}
             inRange={inRange}
             dim={!(inRange || picking)}
-            numberClass={numberClass}
+            mark={mark}
             rangeEdge={[isFrom && "from", isTo && "to"].filter(Boolean).join(" ")}
             edgeLabel={isEdge || isPending ? (isFrom ? "From" : "To") : undefined}
             onNumber={() => pick(n)}

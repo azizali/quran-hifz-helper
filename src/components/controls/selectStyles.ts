@@ -8,10 +8,10 @@ export const selectFieldClass =
 
 export const selectFieldChevronClass = "pointer-events-none absolute right-3 text-slate-600";
 
-export const selectLabelClass = "pl-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500";
+export const selectLabelClass = "pl-1 text-[13px] font-medium leading-4 text-slate-500";
 
 /** Captions over the icon buttons are centred, so the longest ("Offline") fits the narrow box. */
-export const buttonLabelClass = "text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500";
+export const buttonLabelClass = "text-center text-[13px] font-medium leading-4 text-slate-500";
 
 /** The same box for the icon buttons beside the dropdowns. */
 export const buttonFieldClass =

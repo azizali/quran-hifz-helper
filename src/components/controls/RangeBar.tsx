@@ -12,14 +12,14 @@ export type MemorizationSummaryProps = {
 
 /** Listen / Memorize, shared by the range bar and the playlist bar. */
 export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeChange: (mode: PlayerMode) => void }) => (
-  <div className="flex w-36 shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode">
+  <div className="flex shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode">
     {(["listen", "memorize"] as const).map((value) => (
       <button
         key={value}
         type="button"
         onClick={() => onModeChange(value)}
         aria-pressed={mode === value}
-        className={`min-h-9 flex-auto rounded-md px-1.5 text-xs font-semibold ${
+        className={`min-h-9 flex-auto rounded-md px-2.5 text-xs font-semibold ${
           mode === value ? "bg-white text-primary shadow-sm" : "text-slate-600"
         }`}
       >
@@ -185,8 +185,8 @@ export const RangeBar = ({
         </div>
       </div>
 
-      <div className="mt-1 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
+      <div className="mt-1 flex items-center justify-between gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
           <span className={`min-w-0 leading-4 ${picking ? "font-semibold text-primary" : ""}`} aria-live="polite">
             {picking
               ? "Tap the last ayah of the range."

@@ -19,6 +19,17 @@ const AyahWords = ({ text }: { text: AyahText }) =>
     </>
   );
 
+/**
+ * The ayah marker's states (drawn in global.css, .ayah-mark):
+ * in / out of the range, playing, the range's From or To, the start picked
+ * for a new range, and the other ayat as targets for its end.
+ */
+export type AyahMarkState = "in" | "out" | "active" | "edge" | "pending" | "target";
+
+/** An eight-pointed rosette, the shape of the ayah-end marker in a printed mushaf. */
+const ROSETTE =
+  "M12 1L15.22 4.22H19.78V8.78L23 12L19.78 15.22V19.78H15.22L12 23L8.78 19.78H4.22V15.22L1 12L4.22 8.78V4.22H8.78Z";
+
 const STATUS_TEXT: Record<string, string> = {
   new: "text-slate-500",
   revise: "text-slate-700",
@@ -27,7 +38,7 @@ const STATUS_TEXT: Record<string, string> = {
 
 export type AyahRowProps = {
   n: number;
-  /** Position in its list, for the alternate-row tint. */
+  /** Position in its list. */
   index: number;
   arabic?: AyahText;
   meaning?: string;
@@ -35,13 +46,13 @@ export type AyahRowProps = {
   script: QuranScript;
   trackUrl?: string;
   isActive: boolean;
-  /** Part of what plays: marked by a bar in the gutter. */
+  /** Part of what plays: its marker is drawn in gold. */
   inRange: boolean;
   /** Greys the text. Defaults to rows outside the range. */
   dim?: boolean;
-  /** Classes for the numeral (range picking colours it). */
-  numberClass?: string;
-  /** "from", "to" or "from to": where the range bar in the gutter starts and ends. */
+  /** How the ayah marker is drawn. Defaults from isActive and dim. */
+  mark?: AyahMarkState;
+  /** "from", "to" or "from to": the range's gold rules go above From and below To. */
   rangeEdge?: string;
   /** "From" or "To" under the numeral. */
   edgeLabel?: string;
@@ -63,7 +74,6 @@ export type AyahRowProps = {
  */
 export const AyahRow = ({
   n,
-  index,
   arabic,
   meaning,
   translation,
@@ -72,7 +82,7 @@ export const AyahRow = ({
   isActive,
   inRange,
   dim = !inRange,
-  numberClass,
+  mark,
   rangeEdge,
   edgeLabel,
   onNumber,
@@ -86,15 +96,10 @@ export const AyahRow = ({
   onToggleReveal,
 }: AyahRowProps) => {
   const statusKey = status ?? "new";
-  // Alternate rows get a faint tint so the eye can tell one ayah from the next.
-  const rowClass = isActive
-    ? "bg-indigo-50"
-    : index % 2 === 1
-      ? "bg-slate-50 hover:bg-slate-100"
-      : "bg-white hover:bg-slate-100/70";
+  // The rule between rows and the marker at each start separate the ayat, as in a mushaf.
+  const rowClass = isActive ? "bg-indigo-50" : "bg-white hover:bg-slate-50";
   const textClass = isActive ? "text-indigo-950" : dim ? "text-slate-500" : "text-slate-900";
-  const numeral =
-    numberClass ?? (isActive ? "bg-primary text-white" : dim ? "text-slate-400" : "text-slate-700");
+  const markState: AyahMarkState = mark ?? (isActive ? "active" : dim ? "out" : "in");
 
   // A hidden ayah hides its translation too, so it can't prompt the recitation.
   const text = hidden ? (
@@ -121,8 +126,12 @@ export const AyahRow = ({
   );
 
   const numeralBox = (
-    <span className={`block h-6 min-w-8 rounded-md px-1 text-[13px] font-semibold leading-6 tabular-nums ${numeral}`}>
-      {n}
+    <span className="ayah-mark" data-mark={markState} data-digits={String(n).length}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={ROSETTE} />
+        <circle cx="12" cy="12" r="7.4" />
+      </svg>
+      <span className="relative">{n}</span>
     </span>
   );
 
@@ -148,16 +157,16 @@ export const AyahRow = ({
             onClick={onNumber}
             aria-label={numberLabel}
             title={numberLabel}
-            className="group/num grid h-11 min-w-11 place-items-start justify-center pt-1.5"
+            className="group/num grid h-11 min-w-11 place-items-center"
           >
             {numeralBox}
           </button>
         ) : (
-          <span className="grid h-11 min-w-11 place-items-start justify-center pt-1.5" aria-hidden="true">
+          <span className="grid h-11 min-w-11 place-items-center" aria-hidden="true">
             {numeralBox}
           </span>
         )}
-        {edgeLabel && <span className="-mt-3 text-[10px] font-semibold text-primary">{edgeLabel}</span>}
+        {edgeLabel && <span className="range-tag">{edgeLabel}</span>}
       </div>
       <div className="min-w-0 flex-1 py-1.5 pr-3">
         {/* Keyboard target for the row; mouse and touch taps reach the row's onClick. */}
