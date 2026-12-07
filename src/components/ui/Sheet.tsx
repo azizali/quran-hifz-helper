@@ -43,7 +43,7 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
-    const autofocus = panel?.querySelector<HTMLElement>("[autofocus]");
+    const autofocus = panel?.querySelector<HTMLElement>("[autofocus], [data-autofocus]");
     (autofocus ?? panel)?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {

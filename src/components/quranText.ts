@@ -57,6 +57,16 @@ export const TRANSLATIONS = translations as Translation[];
 
 export const findTranslation = (id: number | null) => TRANSLATIONS.find((t) => t.id === id) ?? null;
 
+/**
+ * The translation shown until the reader chooses one: in the device's language
+ * when one is bundled, otherwise English. Arabic readers start with Arabic only.
+ */
+export const defaultTranslationId = (): number | null => {
+  const lang = (typeof navigator !== "undefined" ? navigator.language : "en").slice(0, 2).toLowerCase();
+  if (lang === "ar") return null;
+  return (TRANSLATIONS.find((t) => t.lang === lang) ?? TRANSLATIONS[0])?.id ?? null;
+};
+
 export const translationPath = (id: number, surahNumber: number) => `quran-text/translations/${id}/${surahNumber}.json`;
 
 /** Legend for the colours in global.css (.tj-<rule>), in the order a reader learns them. */

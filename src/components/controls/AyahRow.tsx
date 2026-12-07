@@ -1,4 +1,5 @@
 import { nextStatusLabel, statusLabel, type MemorizationStatus } from "../hooks/useMemorization";
+import { EyeIcon, EyeOffIcon } from "../icons/ControlIcons";
 import type { AyahText, QuranScript, Translation } from "../quranText";
 
 /** Plain text, or tajweed runs with each rule's letters coloured. */
@@ -30,10 +31,11 @@ export type AyahMarkState = "in" | "out" | "active" | "edge" | "pending" | "targ
 const ROSETTE =
   "M12 1L15.22 4.22H19.78V8.78L23 12L19.78 15.22V19.78H15.22L12 23L8.78 19.78H4.22V15.22L1 12L4.22 8.78V4.22H8.78Z";
 
-const STATUS_TEXT: Record<string, string> = {
-  new: "text-slate-500",
-  revise: "text-slate-700",
-  memorized: "text-emerald-700",
+/** The status button takes its status's colour, so the row's tint and its button agree. */
+const STATUS_BUTTON: Record<string, string> = {
+  new: "border-slate-300 bg-white text-slate-700 hover:border-slate-400",
+  revise: "border-revise-500/40 bg-white text-revise-700 hover:border-revise-500",
+  memorized: "border-memorized-500/40 bg-white text-memorized-700 hover:border-memorized-500",
 };
 
 export type AyahRowProps = {
@@ -74,6 +76,7 @@ export type AyahRowProps = {
  */
 export const AyahRow = ({
   n,
+  index,
   arabic,
   meaning,
   translation,
@@ -101,10 +104,7 @@ export const AyahRow = ({
   const textClass = isActive ? "text-indigo-950" : dim ? "text-slate-500" : "text-slate-900";
   const markState: AyahMarkState = mark ?? (isActive ? "active" : dim ? "out" : "in");
 
-  // A hidden ayah hides its translation too, so it can't prompt the recitation.
-  const text = hidden ? (
-    <div className={`ayat-hidden-line ${dim ? "opacity-50" : ""}`} aria-label="Hidden ayah" />
-  ) : (
+  const words = (
     <>
       {arabic ? (
         <p className={`ayat-arabic ${textClass}`} data-script={script} lang="ar">
@@ -123,6 +123,18 @@ export const AyahRow = ({
         </p>
       )}
     </>
+  );
+
+  // A hidden ayah keeps its place: every line is still there, drawn as a bar, so
+  // showing it moves nothing on the screen. Its translation is covered too, so
+  // it can't prompt the recitation.
+  const text = hidden ? (
+    <div className={`ayat-concealed ${dim ? "opacity-50" : ""}`}>
+      <span className="sr-only">Hidden ayah</span>
+      <div aria-hidden="true">{words}</div>
+    </div>
+  ) : (
+    words
   );
 
   const numeralBox = (
@@ -147,7 +159,10 @@ export const AyahRow = ({
       data-in-range={inRange || undefined}
       data-range-edge={rangeEdge || undefined}
       data-active={isActive || undefined}
-      className={`flex cursor-pointer border-b border-slate-200 last:border-b-0 ${rowClass}`}
+      // Memorize mode tints the row by status, a shade apart on alternate rows.
+      data-status={memorizing ? statusKey : undefined}
+      data-alt={memorizing && index % 2 === 1 ? "" : undefined}
+      className={`ayah-row flex cursor-pointer border-b border-slate-200 last:border-b-0 ${rowClass}`}
     >
       <div className="ayat-gutter flex w-14 shrink-0 flex-col items-center pt-1.5">
         {onNumber ? (
@@ -186,12 +201,12 @@ export const AyahRow = ({
           {text}
         </div>
         {memorizing && (
-          <div className="flex items-center justify-end gap-3 text-xs">
+          <div className="flex items-center justify-end gap-2 pb-1 pt-1.5">
             <button
               type="button"
               onClick={onCycleStatus}
               aria-label={`Ayah ${n}: ${statusLabel(status)}. Tap to mark ${nextStatusLabel(status)}.`}
-              className={`flex min-h-9 items-center gap-1.5 px-1 ${STATUS_TEXT[statusKey]}`}
+              className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${STATUS_BUTTON[statusKey]}`}
             >
               <span className="status-mark" data-status={statusKey} aria-hidden="true" />
               {statusLabel(status)}
@@ -199,8 +214,10 @@ export const AyahRow = ({
             <button
               type="button"
               onClick={onToggleReveal}
-              className="min-h-9 px-1 font-semibold text-primary hover:text-indigo-700"
+              aria-pressed={!hidden}
+              className="flex min-h-11 min-w-[5.5rem] items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-semibold text-primary hover:border-primary hover:bg-indigo-50"
             >
+              {hidden ? <EyeIcon /> : <EyeOffIcon />}
               {hidden ? "Show" : "Hide"}
             </button>
           </div>

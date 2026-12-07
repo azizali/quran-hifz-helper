@@ -205,6 +205,27 @@ const useQuranPlayer = () => {
     [activeSurah.name, activeAyatNumber, activeSurah.numberOfAyats]
   );
 
+  // Set further down; the media session only calls them from its handlers.
+  const startPlaybackRef = useRef<() => void>(() => {});
+  const seekToTrackRef = useRef<(trackUrl: TrackUrl) => void>(() => {});
+
+  const { setPlaybackState, updateMediaSessionMetadata } = useMediaSession({
+    artistName: appName,
+    audioPlayerRef,
+    intentToPlayRef,
+    activeTrackUrlRef,
+    trackOffsetsRef,
+    startPlaybackRef,
+    seekToTrackRef,
+    setIsPlaying,
+  });
+
+  // Whatever changes the current ayah (a new selection, a seek, playback moving
+  // on), the lock screen and car follow.
+  useEffect(() => {
+    if (activeTrackUrl) updateMediaSessionMetadata(activeTrackUrl);
+  }, [activeTrackUrl, updateMediaSessionMetadata]);
+
   const startPlayback = useCallback(() => {
     const audioRef = audioPlayerRef.current;
     if (!audioRef || !isReadyRef.current) return;
@@ -222,10 +243,8 @@ const useQuranPlayer = () => {
         setIsPlaying(false);
       });
     }
-  }, []);
+  }, [updateMediaSessionMetadata, setPlaybackState]);
 
-  // Refs for use in native event listeners
-  const startPlaybackRef = useRef(startPlayback);
   useEffect(() => { startPlaybackRef.current = startPlayback; }, [startPlayback]);
 
   // ─── Seek to a track's offset and play ───
@@ -248,21 +267,7 @@ const useQuranPlayer = () => {
     [seekToIndex]
   );
 
-  const seekToTrackRef = useRef(seekToTrack);
   useEffect(() => { seekToTrackRef.current = seekToTrack; }, [seekToTrack]);
-
-  const { setPlaybackState, updateMediaSessionMetadata } = useMediaSession({
-    surahName: activeSurah.name,
-    totalAyats: activeSurah.numberOfAyats,
-    artistName: appName,
-    audioPlayerRef,
-    intentToPlayRef,
-    activeTrackUrlRef,
-    trackOffsetsRef,
-    startPlaybackRef,
-    seekToTrackRef,
-    setIsPlaying,
-  });
 
   const onIncreasePlaybackRate = useCallback(() => {
     setPlaybackRate((currentRate) => clampPlaybackRate(currentRate + PLAYBACK_RATE_STEP));

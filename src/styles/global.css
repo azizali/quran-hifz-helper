@@ -309,12 +309,12 @@ body {
   }
 }
 
-/* Memorize status: the mark's shape carries the meaning, colour only confirms it. */
+/* Memorize status: the mark's shape carries the meaning, colour confirms it. */
 .status-mark {
   display: inline-block;
   flex: none;
-  width: 9px;
-  height: 9px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
 }
 
@@ -323,19 +323,76 @@ body {
 }
 
 .status-mark[data-status="revise"] {
-  border: 1.5px solid theme("colors.slate.700");
-  background: linear-gradient(90deg, theme("colors.slate.700") 50%, transparent 50%);
+  border: 1.5px solid theme("colors.revise.500");
+  background: linear-gradient(90deg, theme("colors.revise.500") 50%, transparent 50%);
 }
 
 .status-mark[data-status="memorized"] {
-  background: #059669;
+  background: theme("colors.memorized.500");
 }
 
-.ayat-hidden-line {
-  height: 6px;
-  margin: 1.125rem 0 1rem;
-  border-radius: 2px;
-  background: repeating-linear-gradient(270deg, theme("colors.slate.200") 0 30px, transparent 30px 38px);
+/*
+ * Memorize mode: each row is tinted by its status and carries a bar of the
+ * status colour down its leading edge, so a surah's progress reads at a glance.
+ * Alternate rows sit a shade apart. The playing row keeps its own indigo, and
+ * its bar still says its status. Listen mode has none of this.
+ */
+.ayah-row[data-status] {
+  --status-bar: theme("colors.slate.300");
+  border-inline-start: 4px solid var(--status-bar);
+}
+
+.ayah-row[data-status]:not([data-active]) {
+  background: var(--status-tint, theme("colors.white"));
+}
+
+.ayah-row[data-status="new"][data-alt] {
+  --status-tint: theme("colors.slate.50");
+}
+
+.ayah-row[data-status="revise"] {
+  --status-bar: theme("colors.revise.500");
+  --status-tint: theme("colors.revise.50");
+}
+
+.ayah-row[data-status="revise"][data-alt] {
+  --status-tint: theme("colors.revise.100");
+}
+
+.ayah-row[data-status="memorized"] {
+  --status-bar: theme("colors.memorized.500");
+  --status-tint: theme("colors.memorized.50");
+}
+
+.ayah-row[data-status="memorized"][data-alt] {
+  --status-tint: theme("colors.memorized.100");
+}
+
+/*
+ * A hidden ayah. The text is still laid out, so the row is exactly as tall as
+ * when it is shown, but each line is drawn as a bar instead of letters.
+ */
+.ayat-concealed {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ayat-concealed p,
+.ayat-concealed p * {
+  color: transparent !important;
+}
+
+.ayat-concealed p {
+  --bar: color-mix(in srgb, theme("colors.slate.400") 28%, transparent);
+  border-radius: 0.375rem;
+  background: var(--bar);
+}
+
+@supports (height: 1lh) {
+  .ayat-concealed p {
+    border-radius: 0;
+    background: linear-gradient(transparent 30%, var(--bar) 30%, var(--bar) 70%, transparent 70%) 0 0 / 100% 1lh;
+  }
 }
 
 .player-list {
@@ -495,3 +552,193 @@ body {
 
 
 
+
+/* The surah search has its own clear button; hide the browser's. */
+.surah-search::-webkit-search-cancel-button {
+  display: none;
+}
+
+/*
+ * Mushaf pages (mushaf/MushafPages.tsx). Each page is a sheet of fixed lines.
+ * A line's words are flex items: every word grows by the same amount, with its
+ * text at the line's start, so the slack becomes equal gaps and the line is
+ * flush at both edges, as in print.
+ */
+.mushaf {
+  --mushaf-font: "KFGQPC Uthmanic Hafs";
+  --line-height: 2.05;
+  background: theme("colors.slate.100");
+  padding: 0.5rem 0.5rem 1rem;
+}
+
+.mushaf[data-script="indopak"] {
+  --mushaf-font: "IndoPak Nastaleeq";
+  --line-height: 2.45;
+}
+
+.mushaf-tip {
+  margin: 0 auto 0.5rem;
+  max-width: calc(34rem * var(--ayah-scale, 1));
+  font-size: 0.8125rem;
+  color: theme("colors.slate.600");
+  text-align: center;
+}
+
+.mushaf-page {
+  margin: 0 auto 0.75rem;
+  /* The text size setting widens or narrows the page; the lines scale with it. */
+  max-width: calc(34rem * var(--ayah-scale, 1));
+  padding: 0.375rem 0.875rem 0.5rem;
+  border: 1px solid theme("colors.slate.200");
+  border-radius: 0.5rem;
+  background: theme("colors.white");
+}
+
+.mushaf-page-head,
+.mushaf-page-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+  color: theme("colors.slate.500");
+}
+
+.mushaf-page-head {
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid theme("colors.slate.100");
+}
+
+.mushaf-page-foot {
+  justify-content: center;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  color: theme("colors.slate.600");
+}
+
+.mushaf-lines {
+  container-type: inline-size;
+}
+
+.mushaf-line {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-family: var(--mushaf-font), "Amiri", "Geeza Pro", serif;
+  /* Measured width at 20px is --natural; this makes the page's widest line fill 100cqw. */
+  font-size: calc(100cqw * 20 / var(--natural, 400));
+  height: calc(var(--line-height) * 1em);
+  line-height: 1;
+  color: theme("colors.slate.900");
+}
+
+/* While measuring: natural width at the reference size, nothing stretched. */
+.mushaf[data-fit="measuring"] .mushaf-line {
+  width: max-content;
+  font-size: 20px;
+}
+
+.mushaf[data-fit="measuring"] .w,
+.mushaf[data-fit="measuring"] .sp {
+  flex-grow: 0;
+}
+
+.mushaf-ayah {
+  display: contents;
+}
+
+.mushaf-line .w {
+  flex: 1 0 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  /* The least space between two words; justification only adds to it. */
+  padding-inline-end: 0.22em;
+  cursor: pointer;
+}
+
+.mushaf-line .w.e,
+.mushaf-line .w[data-last] {
+  flex-grow: 0;
+}
+
+.mushaf-line .w[data-last] {
+  padding-inline-end: 0;
+}
+
+.mushaf-line .sp {
+  flex: 1 0 0;
+}
+
+/* Closing lines and the basmala sit in the middle at their own width. */
+.mushaf-line[data-short],
+.mushaf-line[data-kind="basmala"] {
+  justify-content: center;
+}
+
+.mushaf-line[data-short] .w,
+.mushaf-line[data-short] .sp,
+.mushaf-line[data-kind="basmala"] .w {
+  flex-grow: 0;
+}
+
+.mushaf-line[data-kind="basmala"] .w {
+  cursor: default;
+}
+
+/* The surah's banner: a ruled band in the marker's gold, one line tall. */
+.mushaf-name {
+  justify-content: center;
+  gap: 0.75em;
+  margin-block: 0.1em;
+  height: calc(var(--line-height) * 1em - 0.2em);
+  border-block: 1.5px solid theme("colors.gold.500");
+  background: theme("colors.gold.50");
+  color: theme("colors.gold.700");
+  font-family: "Amiri", "Geeza Pro", serif;
+}
+
+.mushaf-name-latin {
+  font-family: theme("fontFamily.sans");
+  font-size: 0.55em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.mushaf-ayah[data-state="out"] .w {
+  color: theme("colors.slate.400");
+}
+
+.mushaf-ayah[data-state="foreign"] .w {
+  color: theme("colors.slate.300");
+  cursor: default;
+}
+
+.mushaf-ayah[data-state="active"] .w {
+  background: theme("colors.indigo.100");
+  color: theme("colors.indigo.950");
+}
+
+/* A hidden ayah keeps its words' places; only its end mark stays readable. */
+.mushaf-ayah[data-state="concealed"] .w:not(.e) {
+  color: transparent;
+  background: linear-gradient(
+      transparent 32%,
+      color-mix(in srgb, theme("colors.slate.400") 28%, transparent) 32% 68%,
+      transparent 68%
+    );
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (hover: hover) {
+  .mushaf-ayah:is([data-state="in"], [data-state="out"]):hover .w {
+    background: theme("colors.slate.100");
+  }
+}
+
+.mushaf-line .w:focus-visible {
+  outline: 2px solid theme("colors.primary");
+  outline-offset: -2px;
+  border-radius: 0.25rem;
+}
