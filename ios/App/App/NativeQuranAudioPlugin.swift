@@ -206,8 +206,20 @@ public class NativeQuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         topUpQueue()
     }
 
+    // The player moves to its next item before handleCurrentItemChanged hears of it.
+    // Anything that reads currentIndex or the window in between catches up here first,
+    // so it never acts on (or names) the ayah that has just finished.
+    private func syncToCurrentItem() {
+        guard let current = player.currentItem,
+              let position = enqueued.firstIndex(where: { $0.item === current }),
+              position > 0 else { return }
+        currentIndex = enqueued[position].index
+        enqueued.removeFirst(position)
+    }
+
     // Re-derives upcoming items, e.g. after repeat changes which track follows the last.
     private func rebuildUpcoming() {
+        syncToCurrentItem()
         guard let first = enqueued.first else { return }
         enqueued.dropFirst().forEach { player.remove($0.item) }
         enqueued = [first]
@@ -248,12 +260,14 @@ public class NativeQuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func skipForward() -> Bool {
+        syncToCurrentItem()
         guard currentIndex + 1 < tracks.count else { return false }
         jump(to: currentIndex + 1, positionSeconds: 0)
         return true
     }
 
     private func skipBackward() -> Bool {
+        syncToCurrentItem()
         guard currentIndex > 0 else { return false }
         jump(to: currentIndex - 1, positionSeconds: 0)
         return true
@@ -394,6 +408,7 @@ public class NativeQuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func updateNowPlayingInfo() {
+        syncToCurrentItem()
         guard let track = tracks[safe: currentIndex] else { return }
 
         var info: [String: Any] = [

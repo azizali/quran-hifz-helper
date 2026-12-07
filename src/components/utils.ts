@@ -70,3 +70,9 @@ export const getActiveAyatNumber = (activeTrackUrl: TrackUrl): number => {
   );
   return parseInt(track.split("").slice(3).join("")) | 0;
 };
+
+/** The surah a track belongs to, from the SSSAAA code at the end of its URL. 0 when there is none. */
+export const getTrackSurahNumber = (trackUrl: TrackUrl): number => {
+  const code = trackUrl.match(/(\d{3})\d{3}\.[a-z0-9]+$/i);
+  return code ? parseInt(code[1], 10) : 0;
+};

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, type MutableRefObject, type RefObject } from "react";
 import type { TrackUrl } from "../../../_main/types";
-import { getActiveAyatNumber } from "../../utils";
+import { surahs } from "../../../_main/config";
+import { getActiveAyatNumber, getTrackSurahNumber } from "../../utils";
 import type { TrackOffset } from "./types";
 
 type UseMediaSessionParams = {
-  surahName: string;
-  totalAyats: number;
   artistName: string;
   audioPlayerRef: RefObject<HTMLAudioElement | null>;
   intentToPlayRef: MutableRefObject<boolean>;
@@ -17,8 +16,6 @@ type UseMediaSessionParams = {
 };
 
 export function useMediaSession({
-  surahName,
-  totalAyats,
   artistName,
   audioPlayerRef,
   intentToPlayRef,
@@ -34,23 +31,25 @@ export function useMediaSession({
     }
   }, []);
 
+  // The title is read from the track itself (its surah and ayah are in the
+  // URL), never from what the screen had selected when a callback was made.
+  // A car or lock screen then always names the ayah that is playing.
   const updateMediaSessionMetadata = useCallback((trackUrl?: TrackUrl) => {
     if (!("mediaSession" in navigator)) return;
 
     const currentTrackUrl = trackUrl || activeTrackUrlRef.current;
-    const activeAyatNumber = getActiveAyatNumber(currentTrackUrl);
-    const title = `${surahName} - Ayat ${activeAyatNumber} / ${totalAyats}`;
+    const surah = surahs[getTrackSurahNumber(currentTrackUrl) - 1];
+    if (!surah) return;
+    const title = `${surah.name} - Ayat ${getActiveAyatNumber(currentTrackUrl)} / ${surah.numberOfAyats}`;
 
+    const current = navigator.mediaSession.metadata;
+    if (current?.title === title && current.artist === artistName) return;
     navigator.mediaSession.metadata = new MediaMetadata({
       title,
-      album: title,
+      album: surah.name,
       artist: artistName,
     });
-  }, [surahName, totalAyats, artistName, activeTrackUrlRef]);
-
-  useEffect(() => {
-    updateMediaSessionMetadata();
-  }, [updateMediaSessionMetadata]);
+  }, [artistName, activeTrackUrlRef]);
 
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
