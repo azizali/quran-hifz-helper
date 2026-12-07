@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PlayIcon, PlusIcon } from "../icons/ControlIcons";
 import { RowBadge, RowList, RowListEmpty, RowText } from "../ui/RowList";
 import {
@@ -24,7 +24,8 @@ import {
   type Playlist,
   type PlaylistItem,
 } from "./playlists";
-import { RECOMMENDED_PLAYLISTS } from "./recommendedPlaylists";
+import type { JuzTradition } from "../../_main/juz";
+import { juzPlaylists, RECOMMENDED_PLAYLISTS } from "./recommendedPlaylists";
 
 type View =
   | { kind: "list" }
@@ -46,6 +47,8 @@ type PlaylistsSheetProps = {
   onPlay: (playlist: Playlist, startIndex: number) => void;
   onSave: (playlist: Playlist) => Playlist;
   onDelete: (id: string) => void;
+  /** Where each juz starts: as in the reader's mushaf. */
+  juzTradition: JuzTradition;
 };
 
 const emptyPlaylist = (): Playlist => ({ id: createPlaylistId(), name: "", items: [], days: [], createdAt: Date.now() });
@@ -69,13 +72,15 @@ const PlaylistsViews = ({
   onPlay,
   onSave,
   onDelete,
+  juzTradition,
 }: PlaylistsSheetProps) => {
   const [view, setView] = useState<View>(
     initialPlaylistId ? { kind: "detail", id: initialPlaylistId } : { kind: "list" }
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const all = [...playlists, ...RECOMMENDED_PLAYLISTS];
+  const juzList = useMemo(() => juzPlaylists(juzTradition), [juzTradition]);
+  const all = [...playlists, ...RECOMMENDED_PLAYLISTS, ...juzList];
   const find = (id: string) =>
     all.find((p) => p.id === id) ?? (activePlaylist?.id === id ? activePlaylist : undefined);
   const today = new Date().getDay();
@@ -263,6 +268,33 @@ const PlaylistsViews = ({
         <section>
           <SheetSectionLabel>Recommended</SheetSectionLabel>
           {list(RECOMMENDED_PLAYLISTS, "Recommended")}
+        </section>
+
+        {/* Thirty rows would bury the rest, so the juz are a grid of numbers; a tap shows its surahs. */}
+        <section className="mt-5">
+          <SheetSectionLabel>Juz (Para)</SheetSectionLabel>
+          <p className="mb-2 px-1 text-xs text-slate-500">
+            The 30 parts of the Quran. A juz and a para are the same part.
+          </p>
+          <ol aria-label="Juz, also called para" className="grid grid-cols-6 gap-1.5">
+            {juzList.map((p, i) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => openDetail(p.id)}
+                  aria-label={`Juz ${i + 1}, para ${i + 1}: ${p.description}`}
+                  aria-current={isActive(p) ? "true" : undefined}
+                  className={`grid h-11 w-full place-items-center rounded-lg border text-sm font-semibold tabular-nums ${
+                    isActive(p)
+                      ? "border-primary bg-primary text-white"
+                      : "border-slate-200 bg-white text-slate-800 hover:border-primary hover:text-primary"
+                  }`}
+                >
+                  {i + 1}
+                </button>
+              </li>
+            ))}
+          </ol>
         </section>
       </SheetBody>
     </>

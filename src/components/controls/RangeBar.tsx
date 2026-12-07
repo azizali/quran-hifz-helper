@@ -1,5 +1,6 @@
 import BookmarkIcon from "../icons/BookmarkIcon";
 import ChevronDownIcon from "../icons/ChevronDownIcon";
+import { EyeIcon, EyeOffIcon } from "../icons/ControlIcons";
 import { selectFieldChevronClass, selectFieldClass, selectLabelClass } from "./selectStyles";
 
 export type PlayerMode = "listen" | "memorize";
@@ -31,8 +32,8 @@ export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeCha
 
 /** Memorize mode's counts for the surah shown, and Show all / Hide all. */
 export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: MemorizationSummaryProps) => (
-  <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
-    <span className="flex flex-wrap items-center gap-x-3 tabular-nums">
+  <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] text-slate-600">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
       {(
         [
           ["memorized", counts.memorized, "memorized"],
@@ -49,8 +50,9 @@ export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: 
     <button
       type="button"
       onClick={onToggleRevealAll}
-      className="min-h-9 px-1 font-semibold text-slate-600 hover:text-primary"
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:text-primary"
     >
+      {anyRevealed ? <EyeOffIcon /> : <EyeIcon />}
       {anyRevealed ? "Hide all" : "Show all"}
     </button>
   </div>

@@ -4,11 +4,13 @@ import { useLocalStorage } from "usehooks-ts";
 import { surahs } from "../_main/config";
 import { isNativePlatform } from "../_main/platform";
 import AyatList from "./controls/AyatList";
+import MushafPages from "./mushaf/MushafPages";
+import { findMushafLayout, type PageLayout } from "./mushaf/mushafLayouts";
 import ControlsRail from "./controls/ControlsRail";
 import { describeProgress, describeRepeat } from "./hooks/quranPlayer/repeatSettings";
 import { FocusIcon, TextStyleIcon } from "./icons/ControlIcons";
 import TextSettingsSheet from "./controls/TextSettingsSheet";
-import { findTranslation, textVariantFor, type QuranScript } from "./quranText";
+import { defaultTranslationId, findTranslation, textVariantFor, type QuranScript } from "./quranText";
 import { scrollTrackIntoView } from "./utils";
 import PlaylistBar from "./playlists/PlaylistBar";
 import PlaylistsSheet from "./playlists/PlaylistsSheet";
@@ -98,10 +100,14 @@ const QuranApp = () => {
   const [controlsHidden, setControlsHidden] = useLocalStorage<boolean>("controlsHidden", false);
   const [quranScript, setQuranScript] = useLocalStorage<QuranScript>("quranScript", "naskh");
   const [tajweed, setTajweed] = useLocalStorage<boolean>("tajweedColours", false);
+  // "list" is one ayah per row; the others print the surah as that mushaf's pages.
+  const [pageLayout, setPageLayout] = useLocalStorage<PageLayout>("pageLayout", "list");
+  const mushafLayout = findMushafLayout(pageLayout);
   const [showTextSettings, setShowTextSettings] = useState(false);
   const [textScale, setTextScale] = useLocalStorage<number>("ayahTextScale", 1);
-  // Null = Arabic only. An id no longer bundled falls back to none.
-  const [translationId, setTranslationId] = useLocalStorage<number | null>("translationId", null);
+  // On from the first launch, so the feature is seen. Null = Arabic only, once
+  // the reader turns it off. An id no longer bundled falls back to none.
+  const [translationId, setTranslationId] = useLocalStorage<number | null>("translationId", defaultTranslationId);
   const translation = findTranslation(translationId);
 
   // Hiding or showing the drawer changes the list's width, so the text reflows and
@@ -243,6 +249,7 @@ const QuranApp = () => {
   };
 
   const [showBookmarks, setShowBookmarks] = useState(false);
+  const [showSurahPicker, setShowSurahPicker] = useState(false);
   const [showRepeat, setShowRepeat] = useState(false);
   const [showSpeed, setShowSpeed] = useState(false);
   const [showDownloads, setShowDownloads] = useState(false);
@@ -267,6 +274,8 @@ const QuranApp = () => {
     const handle = App.addListener("backButton", () => {
       if (leaveRangeFor !== null) {
         setLeaveRangeFor(null);
+      } else if (showSurahPicker) {
+        setShowSurahPicker(false);
       } else if (showTextSettings) {
         setShowTextSettings(false);
       } else if (showDownloads) {
@@ -288,7 +297,7 @@ const QuranApp = () => {
     return () => {
       handle.then((h) => h.remove());
     };
-  }, [showBookmarks, showPlaylists, showRepeat, showSpeed, showDownloads, showTextSettings, pendingStart, leaveRangeFor]);
+  }, [showBookmarks, showPlaylists, showRepeat, showSpeed, showDownloads, showTextSettings, showSurahPicker, pendingStart, leaveRangeFor]);
 
   const openPlaylists = (playlistId: string | null = null) => {
     setPlaylistsPanelFor(playlistId);
@@ -318,8 +327,8 @@ const QuranApp = () => {
             <button
               type="button"
               onClick={() => setShowTextSettings(true)}
-              aria-label="Quran text: size, script, tajweed and translation"
-              title="Quran text"
+              aria-label="Text and translation: size, script, tajweed and translation"
+              title="Text and translation"
               className={buttonFieldClass}
             >
               <TextStyleIcon />
@@ -351,6 +360,8 @@ const QuranApp = () => {
         {!playlist && (
           <div className="mt-1 flex items-end gap-2">
             <SurahSelector
+              open={showSurahPicker}
+              onOpenChange={setShowSurahPicker}
               surahNumber={surahNumber}
               onSurahChange={(n) => {
                 setPendingStart(null);
@@ -427,7 +438,7 @@ const QuranApp = () => {
         <button
           type="button"
           onClick={() => setShowTextSettings(true)}
-          aria-label="Quran text: size, script, tajweed and translation"
+          aria-label="Text and translation: size, script, tajweed and translation"
           className="grid min-h-11 w-10 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-50 hover:text-primary"
         >
           <TextStyleIcon />
@@ -449,6 +460,20 @@ const QuranApp = () => {
           script={quranScript}
           textVariant={textVariantFor(quranScript, tajweed)}
           translation={translation}
+          textScale={textScale}
+        />
+      ) : mushafLayout ? (
+        <MushafPages
+          layout={mushafLayout.id}
+          surahNumber={surahNumber}
+          ayatRange={ayatRange}
+          tracksToPlay={tracksToPlay}
+          activeTrackUrl={activeTrackUrl}
+          onPlayTrack={handleAyatClick}
+          onPlayOutsideRange={setLeaveRangeFor}
+          mode={mode}
+          revealed={revealed}
+          onToggleReveal={(n) => setRevealed((current) => ({ ...current, [n]: !current[n] }))}
           textScale={textScale}
         />
       ) : (
@@ -524,6 +549,7 @@ const QuranApp = () => {
           return saved;
         }}
         onDelete={deletePlaylist}
+        juzTradition={(mushafLayout?.script ?? quranScript) === "indopak" ? "indopak" : "madani"}
       />
 
       <div className="player-bottom shrink-0">
@@ -574,6 +600,8 @@ const QuranApp = () => {
       <TextSettingsSheet
         open={showTextSettings}
         onOpenChange={setShowTextSettings}
+        pageLayout={pageLayout}
+        onPageLayoutChange={setPageLayout}
         script={quranScript}
         onScriptChange={setQuranScript}
         tajweed={tajweed}

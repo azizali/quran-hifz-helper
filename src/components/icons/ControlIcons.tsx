@@ -57,12 +57,18 @@ export const LoopIcon = (props: IconProps) => (
   </svg>
 );
 
-/** Text style: a large and a small letter, for the Quran text settings. */
-export const TextStyleIcon = (props: IconProps) => (
-  <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden="true" {...stroke} {...props}>
-    <path d="M3 18L8.5 5h1L15 18M5.2 13.5h7.6" />
-    <path d="M17 11.5a2.5 2.5 0 015 0V18M22 15.2c-.9-.5-1.7-.7-2.5-.7-1.6 0-2.5.8-2.5 1.9s.9 1.8 2 1.8c1.3 0 2.4-.9 3-2" />
-  </svg>
+/**
+ * Text and translation: the Arabic letter ain beside a Latin A. Two alphabets
+ * side by side say "script and translation" where "Aa" only said "font size".
+ * Real letters, so each is drawn in its own typeface.
+ */
+export const TextStyleIcon = ({ className = "" }: { className?: string }) => (
+  <span aria-hidden="true" className={`inline-flex items-baseline gap-1 leading-none ${className}`}>
+    <span lang="ar" className="text-[1.375rem]" style={{ fontFamily: '"Amiri", "Geeza Pro", serif', lineHeight: 0.8 }}>
+      ع
+    </span>
+    <span className="text-[1.0625rem] font-bold">A</span>
+  </span>
 );
 
 export const ChevronRightIcon = (props: IconProps) => (
@@ -115,5 +121,26 @@ export const ArrowDownIcon = (props: IconProps) => (
 export const BookOpenIcon = (props: IconProps) => (
   <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" {...stroke} {...props}>
     <path d="M12 6.5C10.3 5.2 8 4.5 4 4.5v13c4 0 6.3.7 8 2 1.7-1.3 4-2 8-2v-13c-4 0-6.3.7-8 2zM12 6.5v13" />
+  </svg>
+);
+
+export const SearchIcon = (props: IconProps) => (
+  <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" {...stroke} strokeWidth={2} {...props}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M16 16l4.5 4.5" />
+  </svg>
+);
+
+export const EyeIcon = (props: IconProps) => (
+  <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" {...stroke} {...props}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </svg>
+);
+
+export const EyeOffIcon = (props: IconProps) => (
+  <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" {...stroke} {...props}>
+    <path d="M9.9 5.8A9.6 9.6 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-2.6 3.3M6.2 7.4A16.5 16.5 0 002.5 12S6 18.5 12 18.5a9.3 9.3 0 004.2-1" />
+    <path d="M4 4l16 16M9.9 10a2.8 2.8 0 004 4" />
   </svg>
 );

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { surahs } from "../../_main/config";
+import { mushafPagesPath, toMushafPages, type MushafLayout, type StoredPage } from "../mushaf/mushafLayouts";
 import { textPath, translationPath, type AyahText, type TextVariant } from "../quranText";
 
 // Arabic text and translations ship with the app (public/quran-text), so they
@@ -45,3 +47,11 @@ export const useSurahText = (surahNumber: number, variant: TextVariant = "naskh"
 /** Returns one translation of a surah, or null while loading or when translations are off. */
 export const useSurahTranslation = (surahNumber: number, translationId: number | null) =>
   useSurahFile<string>(translationId === null ? null : translationPath(translationId, surahNumber));
+
+const AYAH_COUNTS = surahs.map((s) => s.numberOfAyats);
+
+/** The printed pages a surah is on, in one mushaf's layout, or null while loading. */
+export const useMushafPages = (surahNumber: number, layout: MushafLayout) => {
+  const stored = useSurahFile<StoredPage>(mushafPagesPath(layout, surahNumber));
+  return useMemo(() => (stored ? toMushafPages(stored, AYAH_COUNTS) : null), [stored]);
+};

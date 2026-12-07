@@ -1,11 +1,15 @@
 import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { Sheet, SheetBody, SheetHeader, SheetSectionLabel } from "../ui/Sheet";
 import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, type QuranScript, type Translation } from "../quranText";
+import { MUSHAF_LAYOUTS, type PageLayout } from "../mushaf/mushafLayouts";
 import { selectFieldChevronClass, selectFieldClass } from "./selectStyles";
 
 type TextSettingsSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** One ayah per row, or the pages of a printed mushaf. */
+  pageLayout: PageLayout;
+  onPageLayoutChange: (layout: PageLayout) => void;
   script: QuranScript;
   onScriptChange: (script: QuranScript) => void;
   tajweed: boolean;
@@ -33,6 +37,8 @@ const nearestScaleIndex = (scale: number) =>
 export const TextSettingsSheet = ({
   open,
   onOpenChange,
+  pageLayout,
+  onPageLayoutChange,
   script,
   onScriptChange,
   tajweed,
@@ -43,13 +49,18 @@ export const TextSettingsSheet = ({
   onTranslationChange,
 }: TextSettingsSheetProps) => {
   const tajweedAvailable = script === "uthmani";
+  const asPages = pageLayout !== "list";
+  const layoutOptions: { id: PageLayout; label: string; hint: string }[] = [
+    { id: "list", label: "Ayah by ayah", hint: "One ayah per row, with its translation" },
+    ...MUSHAF_LAYOUTS,
+  ];
   const scaleIndex = nearestScaleIndex(textScale);
   const sizeButton =
     "grid h-11 w-12 place-items-center bg-slate-50 font-semibold text-slate-700 hover:bg-indigo-50 hover:text-primary disabled:text-slate-300 disabled:hover:bg-slate-50";
 
   return (
     <Sheet open={open} onClose={() => onOpenChange(false)}>
-      <SheetHeader title="Quran text" />
+      <SheetHeader title="Text and translation" />
       <SheetBody>
           <div className="mb-5 flex items-center justify-between gap-3">
             <span>
@@ -89,6 +100,46 @@ export const TextSettingsSheet = ({
             </div>
           </div>
 
+          <fieldset className="mb-5">
+            <legend className="contents">
+              <SheetSectionLabel>Layout</SheetSectionLabel>
+            </legend>
+            <div className="overflow-hidden rounded-lg border border-slate-200">
+              {layoutOptions.map((option) => {
+                const selected = option.id === pageLayout;
+                return (
+                  <label
+                    key={option.id}
+                    className={`flex min-h-12 cursor-pointer items-center gap-3 border-b border-slate-100 px-3 py-1.5 last:border-b-0 ${
+                      selected ? "bg-indigo-50" : "hover:bg-slate-50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="page-layout"
+                      value={option.id}
+                      checked={selected}
+                      onChange={() => onPageLayoutChange(option.id)}
+                      className="accent-primary"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-slate-900">{option.label}</span>
+                      <span className="block truncate text-xs text-slate-500">{option.hint}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            {asPages && (
+              <p className="mt-2 px-1 text-xs text-slate-500">
+                Pages are printed as in that mushaf, in its own script, line for line. Script, tajweed colours and
+                translation belong to the ayah by ayah layout. Playlists are always shown ayah by ayah.
+              </p>
+            )}
+          </fieldset>
+
+          {!asPages && (
+            <>
           <fieldset>
             <legend className="contents">
               <SheetSectionLabel>Script</SheetSectionLabel>
@@ -188,6 +239,8 @@ export const TextSettingsSheet = ({
               </span>
             </label>
           </div>
+            </>
+          )}
       </SheetBody>
     </Sheet>
   );
