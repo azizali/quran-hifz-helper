@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icon192_rounded.png', 'icon512_rounded.png', 'click-sound.mp3'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'icon192_rounded.png', 'icon512_rounded.png', 'click-sound.mp3'],
       manifest: {
         name: 'Hifz Helper',
         short_name: 'Hifz Helper',
