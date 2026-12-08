@@ -1,10 +1,10 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { surahs } from "../../_main/config";
-import { arabicName } from "../../_main/surahSearch";
+import { useEffect, useMemo, useRef } from "react";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
 import { useMushafPages } from "../hooks/useSurahText";
-import { findMushafLayout, type MushafGroup, type MushafLayout, type MushafLine, type MushafPage } from "./mushafLayouts";
+import { MushafPage, type PageView } from "./MushafPage";
+import { ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
+import { findMushafLayout, type MushafLayout } from "./mushafLayouts";
 
 type MushafPagesProps = {
   layout: MushafLayout;
@@ -22,123 +22,6 @@ type MushafPagesProps = {
   /** Reader's text size, 1 = default. Here it sets how wide a page may grow. */
   textScale: number;
 };
-
-/** Font size the lines are measured at, before each page is scaled to its width. */
-const MEASURE_PX = 20;
-/** A closing line this much narrower than its page's widest is centred instead of stretched. */
-const SHORT_LINE = 0.8;
-
-type AyahState = "in" | "out" | "active" | "concealed" | "foreign";
-
-type PageProps = {
-  page: MushafPage;
-  surahNumber: number;
-  start: number;
-  end: number;
-  /** The playing ayah when it is on this page, else 0: other pages need not redraw. */
-  activeAyah: number;
-  memorizing: boolean;
-  revealed: Record<string, boolean>;
-  trackUrlOf: (ayah: number) => string | undefined;
-};
-
-const Group = ({ group, state, trackUrl, isLast }: { group: MushafGroup; state: AyahState; trackUrl?: string; isLast: boolean }) => {
-  const mine = state !== "foreign" && group.ayah > 0;
-  return (
-    <span className="mushaf-ayah" data-ayah={mine ? group.ayah : undefined} data-state={state}>
-      {group.words.map((word, i) => {
-        const startsAyah = mine && i === 0 && group.startsAyah;
-        const closesLine = isLast && i === group.words.length - 1;
-        return (
-          <span key={i} className="contents">
-            <span
-              className={word.isEnd ? "w e" : "w"}
-              data-last={closesLine || undefined}
-              // The first word of an ayah stands for it: playback scrolls to it, the keyboard stops on it.
-              {...(startsAyah
-                ? {
-                    "data-ayah-start": group.ayah,
-                    "data-track-url": trackUrl,
-                    role: "button",
-                    tabIndex: 0,
-                    "aria-label": state === "concealed" ? `Show ayah ${group.ayah}` : `Ayah ${group.ayah}`,
-                  }
-                : null)}
-            >
-              {word.text}
-            </span>
-            {/* The gap after an ayah's mark belongs to no ayah, so it never takes a highlight. */}
-            {word.isEnd && !closesLine && <span className="sp" aria-hidden="true" />}
-          </span>
-        );
-      })}
-    </span>
-  );
-};
-
-const Line = ({ line, props }: { line: MushafLine; props: PageProps }) => {
-  if (line.kind === "name") {
-    const surah = surahs[line.surah - 1];
-    return (
-      <div className="mushaf-line mushaf-name" data-kind="name" data-surah={line.surah}>
-        <span lang="ar" dir="rtl">
-          سورة {arabicName(line.surah)}
-        </span>
-        <span className="mushaf-name-latin">
-          {surah.number}. {surah.name}
-        </span>
-      </div>
-    );
-  }
-
-  const { surahNumber, start, end, activeAyah, memorizing, revealed, trackUrlOf } = props;
-  const foreign = line.surah !== surahNumber;
-  const stateOf = (group: MushafGroup): AyahState => {
-    if (foreign || line.kind === "basmala") return foreign ? "foreign" : "in";
-    if (memorizing && !revealed[group.ayah]) return "concealed";
-    if (group.ayah === activeAyah) return "active";
-    return group.ayah >= start && group.ayah <= end ? "in" : "out";
-  };
-
-  return (
-    <div className="mushaf-line" data-kind={line.kind} data-may-centre={line.mayCentre || undefined} dir="rtl" lang="ar">
-      {line.groups.map((group, i) => (
-        <Group
-          key={i}
-          group={group}
-          state={line.kind === "basmala" && !foreign ? "in" : stateOf(group)}
-          trackUrl={foreign || line.kind !== "text" ? undefined : trackUrlOf(group.ayah)}
-          isLast={i === line.groups.length - 1}
-        />
-      ))}
-    </div>
-  );
-};
-
-const Page = memo((props: PageProps) => {
-  const { page } = props;
-  const names = [...new Set(page.lines.map((l) => l.surah))].map((n) => surahs[n - 1].name).join(", ");
-  return (
-    <section className="mushaf-page" aria-label={`Page ${page.page}`} data-page={page.page}>
-      <header className="mushaf-page-head">
-        <span className="truncate">{names}</span>
-        {/* Both words every time: many readers know only one of them. */}
-        {page.juz > 0 && (
-          <span className="shrink-0 tabular-nums">
-            Juz {page.juz} · Para {page.juz}
-          </span>
-        )}
-      </header>
-      <div className="mushaf-lines">
-        {page.lines.map((line) => (
-          <Line key={line.number} line={line} props={props} />
-        ))}
-      </div>
-      <footer className="mushaf-page-foot tabular-nums">{page.page}</footer>
-    </section>
-  );
-});
-Page.displayName = "MushafPage";
 
 /**
  * The surah as it is printed: the pages of a mushaf, each line holding the
@@ -167,8 +50,6 @@ export const MushafPages = ({
 }: MushafPagesProps) => {
   const pages = useMushafPages(surahNumber, layout);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  // Counts the fits: a fit changes every line's height, so the scroll position is set again after it.
-  const [fits, setFits] = useState(0);
   const [start, end] = ayatRange;
   const memorizing = mode === "memorize";
   const script = findMushafLayout(layout)?.script ?? "uthmani";
@@ -178,46 +59,27 @@ export const MushafPages = ({
     for (const track of tracksToPlay) if (track.surahNumber === surahNumber) map.set(track.ayatNumber, track.trackUrl);
     return map;
   }, [tracksToPlay, surahNumber]);
-  const trackUrlOf = useMemo(() => (ayah: number) => trackOf.get(ayah), [trackOf]);
 
   const activeAyah = useMemo(() => {
     for (const [ayah, url] of trackOf) if (url === activeTrackUrl) return ayah;
     return 0;
   }, [trackOf, activeTrackUrl]);
 
-  // Measure every line at one size, then let CSS scale each page to its width.
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root || !pages) return;
-    let cancelled = false;
-    const measure = () => {
-      if (cancelled) return;
-      root.dataset.fit = "measuring";
-      const measured = Array.from(root.querySelectorAll<HTMLElement>(".mushaf-page"), (pageEl) => {
-        const lines = Array.from(pageEl.querySelectorAll<HTMLElement>('.mushaf-line:not([data-kind="name"])'));
-        return { pageEl, lines, widths: lines.map((line) => line.offsetWidth) };
-      });
-      for (const { pageEl, lines, widths } of measured) {
-        const widest = Math.max(1, ...widths);
-        pageEl.style.setProperty("--natural", String(widest));
-        lines.forEach((line, i) =>
-          line.toggleAttribute("data-short", line.hasAttribute("data-may-centre") && widths[i] < widest * SHORT_LINE)
-        );
-      }
-      root.dataset.fit = "done";
-      setFits((n) => n + 1);
-    };
-    measure();
-    // The mushaf font may still be on its way; its letters have other widths.
-    const family = getComputedStyle(root).getPropertyValue("--mushaf-font").trim();
-    if (family && document.fonts?.load) {
-      document.fonts.load(`${MEASURE_PX}px ${family}`).then(measure, () => {});
-    }
-    document.fonts?.ready.then(measure, () => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [pages, layout]);
+  const view = useMemo<PageView>(
+    () => ({
+      stateOf: (surah, ayah) => {
+        if (surah !== surahNumber) return "foreign";
+        if (ayah === 0) return "in";
+        if (memorizing && !revealed[ayah]) return "concealed";
+        return ayah >= start && ayah <= end ? "in" : "out";
+      },
+      trackUrlOf: (surah, ayah) => (surah === surahNumber ? trackOf.get(ayah) : undefined),
+    }),
+    [surahNumber, memorizing, revealed, start, end, trackOf]
+  );
+
+  // Counts the fits: a fit changes every line's height, so the scroll position is set again after it.
+  const fits = useMushafFit(rootRef, pages);
 
   // Bring the start of the range into view when it changes or the pages arrive.
   // From ayah 1 that is the surah's banner, which may sit part-way down a page.
@@ -232,9 +94,9 @@ export const MushafPages = ({
   }, [start, surahNumber, pages, layout, fits]);
 
   const act = (target: EventTarget) => {
-    const ayahEl = (target as HTMLElement).closest<HTMLElement>("[data-ayah]");
-    if (!ayahEl) return false;
-    const ayah = Number(ayahEl.dataset.ayah);
+    const hit = ayahAt(target);
+    if (!hit || hit.surah !== surahNumber) return false;
+    const { ayah } = hit;
     if (memorizing) onToggleReveal(ayah);
     else {
       const track = trackOf.get(ayah);
@@ -261,22 +123,14 @@ export const MushafPages = ({
         <p className="mushaf-tip">Tap an ayah to show it. Tap it again to hide it.</p>
       )}
       {pages ? (
-        pages.map((page) => {
-          const onPage = page.lines.some((l) => l.surah === surahNumber && l.groups.some((g) => g.ayah === activeAyah));
-          return (
-            <Page
-              key={page.page}
-              page={page}
-              surahNumber={surahNumber}
-              start={start}
-              end={end}
-              activeAyah={onPage ? activeAyah : 0}
-              memorizing={memorizing}
-              revealed={revealed}
-              trackUrlOf={trackUrlOf}
-            />
-          );
-        })
+        pages.map((page) => (
+          <MushafPage
+            key={page.page}
+            page={page}
+            view={view}
+            active={activeAyah && pageHasAyah(page, surahNumber, activeAyah) ? ayahKey(surahNumber, activeAyah) : ""}
+          />
+        ))
       ) : (
         <p className="px-4 py-6 text-sm text-slate-500">Loading the pages…</p>
       )}

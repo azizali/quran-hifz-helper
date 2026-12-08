@@ -1,0 +1,149 @@
+import { memo } from "react";
+import { ayahKey } from "./mushafView";
+import { surahs } from "../../_main/config";
+import { arabicName } from "../../_main/surahSearch";
+import type { MushafGroup, MushafLine, MushafPage as MushafPageData } from "./mushafLayouts";
+
+/**
+ * How an ayah is inked: part of what plays, outside it (grey), playing, hidden
+ * while memorizing, or from a surah that only shares the page (faded).
+ */
+export type AyahState = "in" | "out" | "active" | "concealed" | "foreign";
+
+/**
+ * What a page needs to know about the ayat printed on it. Kept apart from the
+ * page so the same page serves a surah and a playlist.
+ */
+export type PageView = {
+  /** Every state but "active". Ayah 0 is the surah's banner and basmala. */
+  stateOf: (surah: number, ayah: number) => Exclude<AyahState, "active">;
+  /** The track an ayah plays, for scrolling to it while it plays. */
+  trackUrlOf: (surah: number, ayah: number) => string | undefined;
+  /** The playlist passage that starts at this ayah, so stepping to it can scroll here. */
+  passageStartAt?: (surah: number, ayah: number) => number | undefined;
+};
+
+
+type PageProps = {
+  page: MushafPageData;
+  view: PageView;
+  /** The playing ayah as ayahKey() when it is on this page, else "": other pages need not redraw. */
+  active: string;
+};
+
+const Group = ({ group, state, trackUrl, passage, isLast }: {
+  group: MushafGroup;
+  state: AyahState;
+  trackUrl?: string;
+  passage?: number;
+  isLast: boolean;
+}) => {
+  const mine = state !== "foreign" && group.ayah > 0;
+  return (
+    <span
+      className="mushaf-ayah"
+      data-surah={mine ? group.surah : undefined}
+      data-ayah={mine ? group.ayah : undefined}
+      data-state={state}
+    >
+      {group.words.map((word, i) => {
+        const startsAyah = mine && i === 0 && group.startsAyah;
+        const closesLine = isLast && i === group.words.length - 1;
+        return (
+          <span key={i} className="contents">
+            <span
+              className={word.isEnd ? "w e" : "w"}
+              data-last={closesLine || undefined}
+              // The first word of an ayah stands for it: playback scrolls to it, the keyboard stops on it.
+              {...(startsAyah
+                ? {
+                    "data-ayah-start": group.ayah,
+                    "data-track-url": trackUrl,
+                    "data-passage": passage,
+                    role: "button",
+                    tabIndex: 0,
+                    "aria-label": state === "concealed" ? `Show ayah ${group.ayah}` : `Ayah ${group.ayah}`,
+                  }
+                : null)}
+            >
+              {word.text}
+            </span>
+            {/* The gap after an ayah's mark belongs to no ayah, so it never takes a highlight. */}
+            {word.isEnd && !closesLine && <span className="sp" aria-hidden="true" />}
+          </span>
+        );
+      })}
+    </span>
+  );
+};
+
+const Line = ({ line, view, active }: { line: MushafLine; view: PageView; active: string }) => {
+  if (line.kind === "name") {
+    const surah = surahs[line.surah - 1];
+    return (
+      <div
+        className="mushaf-line mushaf-name"
+        data-kind="name"
+        data-surah={line.surah}
+        data-passage={view.passageStartAt?.(line.surah, 1)}
+      >
+        <span lang="ar" dir="rtl">
+          سورة {arabicName(line.surah)}
+        </span>
+        <span className="mushaf-name-latin">
+          {surah.number}. {surah.name}
+        </span>
+      </div>
+    );
+  }
+
+  const stateOf = (group: MushafGroup): AyahState => {
+    if (line.kind === "basmala") return view.stateOf(line.surah, 0) === "foreign" ? "foreign" : "in";
+    const base = view.stateOf(line.surah, group.ayah);
+    return base === "in" && active === ayahKey(line.surah, group.ayah) ? "active" : base;
+  };
+
+  return (
+    <div className="mushaf-line" data-kind={line.kind} data-may-centre={line.mayCentre || undefined} dir="rtl" lang="ar">
+      {line.groups.map((group, i) => {
+        const state = stateOf(group);
+        const playable = line.kind === "text" && state !== "foreign";
+        return (
+          <Group
+            key={i}
+            group={group}
+            state={state}
+            trackUrl={playable ? view.trackUrlOf(line.surah, group.ayah) : undefined}
+            passage={playable && group.startsAyah ? view.passageStartAt?.(line.surah, group.ayah) : undefined}
+            isLast={i === line.groups.length - 1}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+/** One printed page: its surahs and juz on top, the lines, and its number below. */
+export const MushafPage = memo(({ page, view, active }: PageProps) => {
+  const names = [...new Set(page.lines.map((l) => l.surah))].map((n) => surahs[n - 1].name).join(", ");
+  return (
+    <section className="mushaf-page" aria-label={`Page ${page.page}`} data-page={page.page}>
+      <header className="mushaf-page-head">
+        <span className="truncate">{names}</span>
+        {/* Both words every time: many readers know only one of them. */}
+        {page.juz > 0 && (
+          <span className="shrink-0 tabular-nums">
+            Juz {page.juz} · Para {page.juz}
+          </span>
+        )}
+      </header>
+      <div className="mushaf-lines">
+        {page.lines.map((line) => (
+          <Line key={line.number} line={line} view={view} active={active} />
+        ))}
+      </div>
+      <footer className="mushaf-page-foot tabular-nums">{page.page}</footer>
+    </section>
+  );
+});
+MushafPage.displayName = "MushafPage";

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { type TrackUrl } from "../../_main/types";
 import { describeProgress, type RepeatSettings } from "../hooks/quranPlayer/repeatSettings";
 import type { RepeatCounters } from "../hooks/quranPlayer/useAudioElementEvents";
@@ -21,6 +22,8 @@ type PlayerActionBarProps = {
   /** Overrides the ayah-number check, e.g. in a playlist whose next passage starts at ayah 1. */
   atStart?: boolean;
   restartLabel?: string;
+  /** Who recites, on the line above the buttons beside the progress. */
+  reciter?: ReactNode;
 };
 
 const PlayerActionBar = ({
@@ -38,6 +41,7 @@ const PlayerActionBar = ({
   onOpenRepeat,
   atStart,
   restartLabel,
+  reciter,
 }: PlayerActionBarProps) => {
   const pastStart = atStart === undefined ? activeAyatNumber > startingAyatNumber : !atStart;
   const showRestart = pastStart || repeatCounters.rangePass > 1;
@@ -45,11 +49,12 @@ const PlayerActionBar = ({
 
   return (
     <div className="border-t border-slate-200 bg-white px-2 pt-1.5 pb-2">
-      {activeAyatNumber > 0 && (
-        <div className="px-1 pb-1.5 text-xs tabular-nums text-slate-500" aria-live="polite">
-          {describeProgress(activeAyatNumber, repeat, repeatCounters)}
-        </div>
-      )}
+      <div className="flex min-h-8 items-center gap-2 pb-1">
+        <span className="min-w-0 flex-1 truncate px-1 text-xs tabular-nums text-slate-500" aria-live="polite">
+          {activeAyatNumber > 0 ? describeProgress(activeAyatNumber, repeat, repeatCounters) : ""}
+        </span>
+        {reciter}
+      </div>
       <div className="player-actions flex items-center gap-2">
         <SpeedPill playbackRate={playbackRate} onClick={onOpenSpeed} />
         <div className="player-play inline-flex min-w-0 flex-1 gap-1" role="group">
