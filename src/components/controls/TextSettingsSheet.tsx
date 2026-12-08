@@ -133,7 +133,7 @@ export const TextSettingsSheet = ({
             {asPages && (
               <p className="mt-2 px-1 text-xs text-slate-500">
                 Pages are printed as in that mushaf, in its own script, line for line. Script, tajweed colours and
-                translation belong to the ayah by ayah layout. Playlists are always shown ayah by ayah.
+                translation belong to the ayah by ayah layout. Playlists are shown as pages too.
               </p>
             )}
           </fieldset>

@@ -15,6 +15,7 @@ import { scrollTrackIntoView } from "./utils";
 import PlaylistBar from "./playlists/PlaylistBar";
 import PlaylistsSheet from "./playlists/PlaylistsSheet";
 import PlaylistAyatList from "./playlists/PlaylistAyatList";
+import PlaylistMushafPages from "./mushaf/PlaylistMushafPages";
 import {
   itemLabel,
   itemStartIndexes,
@@ -37,7 +38,7 @@ import OfflineStatus from "./controls/OfflineStatus";
 import { buttonFieldClass, buttonLabelClass } from "./controls/selectStyles";
 import PlayerActionBar from "./controls/PlayerActionBar";
 import PreloadProgress from "./controls/PreloadProgress";
-import QariSelector from "./controls/QariSelector";
+import { ReciterButton, ReciterSheet } from "./controls/QariSelector";
 import RangeBar, { type PlayerMode } from "./controls/RangeBar";
 import { RepeatSheet } from "./controls/RepeatControl";
 import { SpeedSheet } from "./controls/PlaybackSpeedControl";
@@ -48,10 +49,10 @@ import ChevronDownIcon from "./icons/ChevronDownIcon";
 
 /**
  * Layout, top to bottom, in the order it is used:
- * 1. Qari, then surah with the offline and saved-range buttons.
+ * 1. Surah or Playlist, with Text and Focus; then the surah with the offline button.
  * 2. The range: From and To, Save, and Listen / Memorize.
- * 3. The ayat. Only this list scrolls.
- * 4. Playback, always in reach.
+ * 3. The ayat, ayah by ayah or as mushaf pages. Only this list scrolls.
+ * 4. Playback, always in reach, with the reciter.
  */
 const QuranApp = () => {
   const {
@@ -252,6 +253,7 @@ const QuranApp = () => {
   const [showSurahPicker, setShowSurahPicker] = useState(false);
   const [showRepeat, setShowRepeat] = useState(false);
   const [showSpeed, setShowSpeed] = useState(false);
+  const [showReciter, setShowReciter] = useState(false);
   const [showDownloads, setShowDownloads] = useState(false);
   // An ayah tapped outside the range, waiting for the user to confirm leaving the range.
   const [leaveRangeFor, setLeaveRangeFor] = useState<number | null>(null);
@@ -284,6 +286,8 @@ const QuranApp = () => {
         setShowRepeat(false);
       } else if (showSpeed) {
         setShowSpeed(false);
+      } else if (showReciter) {
+        setShowReciter(false);
       } else if (showBookmarks) {
         setShowBookmarks(false);
       } else if (showPlaylists) {
@@ -297,7 +301,7 @@ const QuranApp = () => {
     return () => {
       handle.then((h) => h.remove());
     };
-  }, [showBookmarks, showPlaylists, showRepeat, showSpeed, showDownloads, showTextSettings, showSurahPicker, pendingStart, leaveRangeFor]);
+  }, [showBookmarks, showPlaylists, showRepeat, showSpeed, showDownloads, showTextSettings, showSurahPicker, showReciter, pendingStart, leaveRangeFor]);
 
   const openPlaylists = (playlistId: string | null = null) => {
     setPlaylistsPanelFor(playlistId);
@@ -318,7 +322,12 @@ const QuranApp = () => {
       <div className="shrink-0 px-3 pt-2 pb-1">
         <div className="flex items-end gap-1.5">
           <div className="min-w-0 flex-1">
-            <QariSelector qariKey={qariKey} setQariKey={setQariKey} />
+            <SourceSwitch
+              source={playlist ? "playlist" : "surah"}
+              onSurah={leavePlaylist}
+              onPlaylist={() => openPlaylists(playlist?.id ?? null)}
+              todayCount={todayCount}
+            />
           </div>
           <div className="flex shrink-0 flex-col gap-0.5">
             <span className={buttonLabelClass} aria-hidden="true">
@@ -327,8 +336,8 @@ const QuranApp = () => {
             <button
               type="button"
               onClick={() => setShowTextSettings(true)}
-              aria-label="Text and translation: size, script, tajweed and translation"
-              title="Text and translation"
+              aria-label="Text and layout: size, ayah by ayah or mushaf pages, script and translation"
+              title="Text and layout"
               className={buttonFieldClass}
             >
               <TextStyleIcon />
@@ -348,14 +357,6 @@ const QuranApp = () => {
               <FocusIcon />
             </button>
           </div>
-        </div>
-        <div className="mt-2">
-          <SourceSwitch
-            source={playlist ? "playlist" : "surah"}
-            onSurah={leavePlaylist}
-            onPlaylist={() => openPlaylists(playlist?.id ?? null)}
-            todayCount={todayCount}
-          />
         </div>
         {!playlist && (
           <div className="mt-1 flex items-end gap-2">
@@ -445,7 +446,22 @@ const QuranApp = () => {
         </button>
       </div>
 
-      {playlist ? (
+      {playlist && mushafLayout ? (
+        <PlaylistMushafPages
+          key={`${playlist.id}-${mushafLayout.id}`}
+          layout={mushafLayout.id}
+          items={playlistItems}
+          tracks={tracksToPlay}
+          itemStarts={itemStarts}
+          currentItem={viewItemIndex}
+          activeTrackUrl={activeTrackUrl}
+          onPlay={playPlaylistItem}
+          mode={mode}
+          revealed={revealed}
+          onToggleReveal={(key) => setRevealed((current) => ({ ...current, [key]: !current[key] }))}
+          textScale={textScale}
+        />
+      ) : playlist ? (
         <PlaylistAyatList
           key={playlist.id}
           items={playlistItems}
@@ -595,6 +611,7 @@ const QuranApp = () => {
         onOpenRepeat={() => setShowRepeat(true)}
         atStart={playlist ? atQueueStart : undefined}
         restartLabel={playlist ? "Restart the playlist" : undefined}
+        reciter={<ReciterButton qariKey={qariKey} onClick={() => setShowReciter(true)} />}
       />
       </div>
       <TextSettingsSheet
@@ -610,6 +627,12 @@ const QuranApp = () => {
         onTextScaleChange={setTextScale}
         translationId={translation?.id ?? null}
         onTranslationChange={setTranslationId}
+      />
+      <ReciterSheet
+        open={showReciter}
+        onClose={() => setShowReciter(false)}
+        qariKey={qariKey}
+        setQariKey={setQariKey}
       />
       <SpeedSheet
         open={showSpeed}

@@ -559,7 +559,7 @@ body {
 }
 
 /*
- * Mushaf pages (mushaf/MushafPages.tsx). Each page is a sheet of fixed lines.
+ * Mushaf pages (mushaf/MushafPage.tsx). Each page is a sheet of fixed lines.
  * A line's words are flex items: every word grows by the same amount, with its
  * text at the line's start, so the slack becomes equal gaps and the line is
  * flush at both edges, as in print.
@@ -582,6 +582,30 @@ body {
   font-size: 0.8125rem;
   color: theme("colors.slate.600");
   text-align: center;
+}
+
+/* A playlist's run of pages opens with the passages it holds; a tap plays them. */
+.mushaf-block-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0 auto 0.25rem;
+  max-width: calc(34rem * var(--ayah-scale, 1));
+  padding-inline: 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.mushaf-block-head:hover {
+  background: theme("colors.slate.200");
+}
+
+.mushaf-block + .mushaf-block {
+  margin-top: 1.25rem;
 }
 
 .mushaf-page {
