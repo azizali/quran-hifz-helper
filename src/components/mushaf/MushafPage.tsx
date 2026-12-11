@@ -6,9 +6,10 @@ import type { MushafGroup, MushafLine, MushafPage as MushafPageData } from "./mu
 
 /**
  * How an ayah is inked: part of what plays, outside it (grey), playing, hidden
- * while memorizing, or from a surah that only shares the page (faded).
+ * while memorizing, from a surah that only shares the page (faded), or the
+ * start of a range being picked.
  */
-export type AyahState = "in" | "out" | "active" | "concealed" | "foreign";
+export type AyahState = "in" | "out" | "active" | "concealed" | "foreign" | "pending";
 
 /**
  * What a page needs to know about the ayat printed on it. Kept apart from the
@@ -21,6 +22,11 @@ export type PageView = {
   trackUrlOf: (surah: number, ayah: number) => string | undefined;
   /** The playlist passage that starts at this ayah, so stepping to it can scroll here. */
   passageStartAt?: (surah: number, ayah: number) => number | undefined;
+  /**
+   * When set, each ayah's end mark is a button that picks a range, as the
+   * number does in the ayah by ayah layout. Gives the mark's label.
+   */
+  markLabel?: (ayah: number) => string;
 };
 
 
@@ -31,11 +37,12 @@ type PageProps = {
   active: string;
 };
 
-const Group = ({ group, state, trackUrl, passage, isLast }: {
+const Group = ({ group, state, trackUrl, passage, markLabel, isLast }: {
   group: MushafGroup;
   state: AyahState;
   trackUrl?: string;
   passage?: number;
+  markLabel?: string;
   isLast: boolean;
 }) => {
   const mine = state !== "foreign" && group.ayah > 0;
@@ -49,6 +56,7 @@ const Group = ({ group, state, trackUrl, passage, isLast }: {
       {group.words.map((word, i) => {
         const startsAyah = mine && i === 0 && group.startsAyah;
         const closesLine = isLast && i === group.words.length - 1;
+        const isMark = mine && word.isEnd && markLabel !== undefined;
         return (
           <span key={i} className="contents">
             <span
@@ -64,7 +72,9 @@ const Group = ({ group, state, trackUrl, passage, isLast }: {
                     tabIndex: 0,
                     "aria-label": state === "concealed" ? `Show ayah ${group.ayah}` : `Ayah ${group.ayah}`,
                   }
-                : null)}
+                : isMark
+                  ? { "data-mark": true, role: "button", tabIndex: 0, "aria-label": markLabel }
+                  : null)}
             >
               {word.text}
             </span>
@@ -115,6 +125,7 @@ const Line = ({ line, view, active }: { line: MushafLine; view: PageView; active
             state={state}
             trackUrl={playable ? view.trackUrlOf(line.surah, group.ayah) : undefined}
             passage={playable && group.startsAyah ? view.passageStartAt?.(line.surah, group.ayah) : undefined}
+            markLabel={playable ? view.markLabel?.(group.ayah) : undefined}
             isLast={i === line.groups.length - 1}
           />
         );

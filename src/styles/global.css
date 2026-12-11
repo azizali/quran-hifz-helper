@@ -761,6 +761,36 @@ body {
   }
 }
 
+/*
+ * An ayah's end mark is its number: a tap starts a new range. Gold, like the
+ * list's rosettes, so it reads as the thing to tap; indigo while it is a target
+ * for the end of a range being picked.
+ */
+.mushaf-ayah:is([data-state="in"], [data-state="active"], [data-state="concealed"]) .w[data-mark] {
+  color: theme("colors.gold.700");
+}
+
+@media (hover: hover) {
+  .mushaf-line .w[data-mark]:hover {
+    background: theme("colors.gold.50");
+    border-radius: 0.25rem;
+  }
+}
+
+.mushaf[data-picking] .mushaf-ayah:not([data-state="foreign"]) .w[data-mark] {
+  color: theme("colors.primary");
+}
+
+.mushaf-ayah[data-state="pending"] .w {
+  background: theme("colors.indigo.50");
+  color: theme("colors.indigo.950");
+}
+
+.mushaf-ayah[data-state="pending"] .w[data-mark] {
+  background: theme("colors.indigo.100");
+  color: theme("colors.primary");
+}
+
 .mushaf-line .w:focus-visible {
   outline: 2px solid theme("colors.primary");
   outline-offset: -2px;

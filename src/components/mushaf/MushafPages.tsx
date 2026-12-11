@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
+import RangePickBar from "../controls/RangePickBar";
+import { useRangeTipSeen } from "../hooks/useRangeTipSeen";
 import { useMushafPages } from "../hooks/useSurahText";
 import { MushafPage, type PageView } from "./MushafPage";
 import { ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
@@ -19,6 +21,10 @@ type MushafPagesProps = {
   mode: PlayerMode;
   revealed: Record<string, boolean>;
   onToggleReveal: (ayatNumber: number) => void;
+  /** First ayah tapped while choosing a range; waiting for the last. */
+  pendingStart: number | null;
+  onPickNumber: (ayatNumber: number) => void;
+  onCancelPick: () => void;
   /** Reader's text size, 1 = default. Here it sets how wide a page may grow. */
   textScale: number;
 };
@@ -28,8 +34,10 @@ type MushafPagesProps = {
  * words it holds in print and stretched to the page's width. Memorizing from a
  * page fixes where an ayah sits on it, which a list of rows cannot give.
  *
- * A tap on an ayah plays it (in Memorize mode: shows or hides it). The range
- * is shown by ink: ayat outside it are grey. Lines of the surah before or after
+ * A tap on an ayah plays it (in Memorize mode: shows or hides it). A tap on its
+ * end mark starts a new range, as the number does in the ayah by ayah layout;
+ * while a range is picked, a tap anywhere on an ayah ends it. The range is
+ * shown by ink: ayat outside it are grey. Lines of the surah before or after
  * that share a page are printed too, faded.
  *
  * Fitting: a line's words are laid out at a fixed size and measured once; each
@@ -46,6 +54,9 @@ export const MushafPages = ({
   mode,
   revealed,
   onToggleReveal,
+  pendingStart,
+  onPickNumber,
+  onCancelPick,
   textScale,
 }: MushafPagesProps) => {
   const pages = useMushafPages(surahNumber, layout);
@@ -53,6 +64,12 @@ export const MushafPages = ({
   const [start, end] = ayatRange;
   const memorizing = mode === "memorize";
   const script = findMushafLayout(layout)?.script ?? "uthmani";
+  const picking = pendingStart !== null;
+  const [, setRangeTipSeen] = useRangeTipSeen();
+  const pick = (n: number) => {
+    setRangeTipSeen(true);
+    onPickNumber(n);
+  };
 
   const trackOf = useMemo(() => {
     const map = new Map<number, TrackUrl>();
@@ -70,12 +87,16 @@ export const MushafPages = ({
       stateOf: (surah, ayah) => {
         if (surah !== surahNumber) return "foreign";
         if (ayah === 0) return "in";
+        if (ayah === pendingStart) return "pending";
         if (memorizing && !revealed[ayah]) return "concealed";
+        // While picking, the old range steps aside: every ayah is a target for the end.
+        if (picking) return "in";
         return ayah >= start && ayah <= end ? "in" : "out";
       },
       trackUrlOf: (surah, ayah) => (surah === surahNumber ? trackOf.get(ayah) : undefined),
+      markLabel: (ayah) => (picking ? `End the range at ayah ${ayah}` : `Start a new range at ayah ${ayah}`),
     }),
-    [surahNumber, memorizing, revealed, start, end, trackOf]
+    [surahNumber, memorizing, revealed, start, end, trackOf, pendingStart, picking]
   );
 
   // Counts the fits: a fit changes every line's height, so the scroll position is set again after it.
@@ -90,14 +111,19 @@ export const MushafPages = ({
       root?.querySelector<HTMLElement>(`[data-ayah-start="${start}"]`);
     if (!root || !target) return;
     const offset = target.getBoundingClientRect().top - root.getBoundingClientRect().top;
-    root.scrollTop += offset - 40;
+    // Keep the ayah clear of the pick bar when it is pinned at the top.
+    const pinned = root.querySelector<HTMLElement>(":scope > .sticky")?.offsetHeight ?? 0;
+    root.scrollTop += offset - 40 - pinned;
   }, [start, surahNumber, pages, layout, fits]);
 
   const act = (target: EventTarget) => {
     const hit = ayahAt(target);
     if (!hit || hit.surah !== surahNumber) return false;
     const { ayah } = hit;
-    if (memorizing) onToggleReveal(ayah);
+    // The end mark is the ayah's number: it picks a range. While picking, any tap ends it.
+    const onMark = Boolean((target as HTMLElement).closest(".w.e"));
+    if (onMark || picking) pick(ayah);
+    else if (memorizing) onToggleReveal(ayah);
     else {
       const track = trackOf.get(ayah);
       if (track) onPlayTrack(track);
@@ -112,6 +138,7 @@ export const MushafPages = ({
       data-ayat-list
       data-script={script}
       data-layout={layout}
+      data-picking={picking || undefined}
       className="player-list mushaf min-h-0 flex-1 overflow-y-auto"
       style={{ "--ayah-scale": textScale } as React.CSSProperties}
       onClick={(e) => act(e.target)}
@@ -119,7 +146,10 @@ export const MushafPages = ({
         if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
       }}
     >
-      {memorizing && pages && (
+      {pages && (
+        <RangePickBar as="div" pendingStart={pendingStart} onCancel={onCancelPick} className="-mx-2 -mt-2 mb-2" />
+      )}
+      {memorizing && pages && !picking && (
         <p className="mushaf-tip">Tap an ayah to show it. Tap it again to hide it.</p>
       )}
       {pages ? (

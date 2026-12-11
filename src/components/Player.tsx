@@ -492,6 +492,9 @@ const QuranApp = () => {
           mode={mode}
           revealed={revealed}
           onToggleReveal={(n) => setRevealed((current) => ({ ...current, [n]: !current[n] }))}
+          pendingStart={pendingStart}
+          onPickNumber={pickNumber}
+          onCancelPick={() => setPendingStart(null)}
           textScale={textScale}
         />
       ) : (

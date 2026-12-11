@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
-import { useLocalStorage } from "usehooks-ts";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { MemorizationStatus } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
 import AyahRow, { type AyahMarkState } from "./AyahRow";
 import type { PlayerMode } from "./RangeBar";
+import RangePickBar from "./RangePickBar";
+import { useRangeTipSeen } from "../hooks/useRangeTipSeen";
 
 interface AyatListProps {
   surahNumber: number;
@@ -67,8 +68,8 @@ export const AyatList: React.FC<AyatListProps> = ({
   const [start, end] = ayatRange;
   const memorizing = mode === "memorize";
   const picking = pendingStart !== null;
-  // Shown until the user has picked a range from the list once, or dismisses it.
-  const [rangeTipSeen, setRangeTipSeen] = useLocalStorage<boolean>("rangeTipSeen", false);
+  // Picking a range once retires the first-use tip.
+  const [, setRangeTipSeen] = useRangeTipSeen();
   const pick = (n: number) => {
     setRangeTipSeen(true);
     onPickNumber(n);
@@ -93,35 +94,7 @@ export const AyatList: React.FC<AyatListProps> = ({
       style={{ "--ayah-scale": textScale } as React.CSSProperties}
       aria-label="Ayat"
     >
-      {picking ? (
-        <li className="sticky top-0 z-10 flex items-center gap-3 border-b border-indigo-200 bg-indigo-50 py-1.5 pl-4 pr-2 text-sm text-indigo-900" aria-live="polite">
-          <span className="min-w-0 flex-1">
-            New range from <b className="tabular-nums">{pendingStart}</b>. Now tap the ayah it should end on.
-          </span>
-          <button
-            type="button"
-            onClick={onCancelPick}
-            className="min-h-11 shrink-0 rounded-lg px-3 font-semibold text-primary hover:bg-indigo-100"
-          >
-            Cancel
-          </button>
-        </li>
-      ) : (
-        !rangeTipSeen && (
-          <li className="sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white py-1.5 pl-4 pr-2 text-sm text-slate-600">
-            <span className="min-w-0 flex-1">
-              Tap an ayah <b className="font-semibold text-slate-900">number</b> to start a new range.
-            </span>
-            <button
-              type="button"
-              onClick={() => setRangeTipSeen(true)}
-              className="min-h-11 shrink-0 rounded-lg px-3 font-semibold text-primary hover:bg-slate-50"
-            >
-              Got it
-            </button>
-          </li>
-        )
-      )}
+      <RangePickBar as="li" pendingStart={pendingStart} onCancel={onCancelPick} />
       {Array.from({ length: numberOfAyats }, (_, index) => {
         const n = index + 1;
         const selected = n >= start && n <= end;

@@ -1,6 +1,6 @@
 import ChevronDownIcon from "../icons/ChevronDownIcon";
-import { Sheet, SheetBody, SheetHeader, SheetSectionLabel } from "../ui/Sheet";
-import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, type QuranScript, type Translation } from "../quranText";
+import { Sheet, SheetBody, SheetHeader, SheetSectionLabel, sheetSecondaryButton } from "../ui/Sheet";
+import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, findTranslation, type QuranScript, type Translation } from "../quranText";
 import { MUSHAF_LAYOUTS, type PageLayout } from "../mushaf/mushafLayouts";
 import { selectFieldChevronClass, selectFieldClass } from "./selectStyles";
 
@@ -50,9 +50,10 @@ export const TextSettingsSheet = ({
 }: TextSettingsSheetProps) => {
   const tajweedAvailable = script === "uthmani";
   const asPages = pageLayout !== "list";
+  const chosenTranslation = findTranslation(translationId);
   const layoutOptions: { id: PageLayout; label: string; hint: string }[] = [
-    { id: "list", label: "Ayah by ayah", hint: "One ayah per row, with its translation" },
-    ...MUSHAF_LAYOUTS,
+    { id: "list", label: "Ayah by ayah", hint: "One ayah per row, with translation" },
+    ...MUSHAF_LAYOUTS.map((l) => ({ ...l, hint: `Arabic only · ${l.hint}` })),
   ];
   const scaleIndex = nearestScaleIndex(textScale);
   const sizeButton =
@@ -130,13 +131,34 @@ export const TextSettingsSheet = ({
                 );
               })}
             </div>
-            {asPages && (
-              <p className="mt-2 px-1 text-xs text-slate-500">
-                Pages are printed as in that mushaf, in its own script, line for line. Script, tajweed colours and
-                translation belong to the ayah by ayah layout. Playlists are shown as pages too.
-              </p>
-            )}
           </fieldset>
+
+          {/* On pages the translation is not lost, only not shown: say so where it is set. */}
+          {asPages && (
+            <section className="border-t border-slate-200 pt-4" aria-labelledby="translation-off">
+              <div className="flex items-center justify-between gap-3">
+                <span id="translation-off" className="text-sm font-semibold text-slate-900">
+                  Translation
+                </span>
+                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                  Not shown on pages
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-slate-600">
+                Mushaf pages show only the Arabic, line for line as printed, in that mushaf's own script.
+                {chosenTranslation
+                  ? ` Your translation, ${chosenTranslation.language}: ${chosenTranslation.name}, shows in Ayah by ayah.`
+                  : " Translation, script and tajweed colours are set in Ayah by ayah."}
+              </p>
+              <button
+                type="button"
+                onClick={() => onPageLayoutChange("list")}
+                className={`${sheetSecondaryButton} mt-3 w-full`}
+              >
+                {chosenTranslation ? "Switch to Ayah by ayah to read it" : "Switch to Ayah by ayah"}
+              </button>
+            </section>
+          )}
 
           {!asPages && (
             <>
