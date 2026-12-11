@@ -14,10 +14,12 @@ type MushafPagesProps = {
   ayatRange: [number, number];
   /** Tracks of the selected range, in order. Only these can be played. */
   tracksToPlay: TrackObject[];
+  /** The ayah playing; empty while nothing has played, so no ayah is marked. */
   activeTrackUrl: TrackUrl;
-  onPlayTrack: (track: TrackUrl) => void;
-  /** An ayah outside the range was tapped; the parent confirms before leaving the range. */
-  onPlayOutsideRange: (ayatNumber: number) => void;
+  /** The ayah the reader tapped to play from; marked in place of the one playing. */
+  selectedAyah: number | null;
+  /** A tap on an ayah outside a range pick. `track` is missing outside the range. */
+  onTapAyah: (ayatNumber: number, track: TrackUrl | undefined) => void;
   mode: PlayerMode;
   revealed: Record<string, boolean>;
   onToggleReveal: (ayatNumber: number) => void;
@@ -34,7 +36,8 @@ type MushafPagesProps = {
  * words it holds in print and stretched to the page's width. Memorizing from a
  * page fixes where an ayah sits on it, which a list of rows cannot give.
  *
- * A tap on an ayah plays it (in Memorize mode: shows or hides it). A tap on its
+ * A tap on an ayah goes to onTapAyah: it plays while audio plays, and
+ * otherwise only marks where Play starts (in Memorize mode: shows or hides it). A tap on its
  * end mark starts a new range, as the number does in the ayah by ayah layout;
  * while a range is picked, a tap anywhere on an ayah ends it. The range is
  * shown by ink: ayat outside it are grey. Lines of the surah before or after
@@ -49,8 +52,8 @@ export const MushafPages = ({
   ayatRange,
   tracksToPlay,
   activeTrackUrl,
-  onPlayTrack,
-  onPlayOutsideRange,
+  selectedAyah,
+  onTapAyah,
   mode,
   revealed,
   onToggleReveal,
@@ -78,9 +81,10 @@ export const MushafPages = ({
   }, [tracksToPlay, surahNumber]);
 
   const activeAyah = useMemo(() => {
+    if (selectedAyah !== null) return selectedAyah;
     for (const [ayah, url] of trackOf) if (url === activeTrackUrl) return ayah;
     return 0;
-  }, [trackOf, activeTrackUrl]);
+  }, [trackOf, activeTrackUrl, selectedAyah]);
 
   const view = useMemo<PageView>(
     () => ({
@@ -135,11 +139,7 @@ export const MushafPages = ({
     const onMark = Boolean((target as HTMLElement).closest(".w.e"));
     if (onMark || picking) pick(ayah);
     else if (memorizing) onToggleReveal(ayah);
-    else {
-      const track = trackOf.get(ayah);
-      if (track) onPlayTrack(track);
-      else onPlayOutsideRange(ayah);
-    }
+    else onTapAyah(ayah, trackOf.get(ayah));
     return true;
   };
 

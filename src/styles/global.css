@@ -82,6 +82,21 @@ body {
   font-size: 14px;
 }
 
+/* The app is one screen: the page itself never scrolls or bounces, so the
+   controls and the Play row stay put. Only the ayat list (and a sheet's body)
+   scrolls, and its overscroll stops at its own edge instead of dragging the page. */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.player-list {
+  overscroll-behavior-y: contain;
+}
+
 /* Even-width lining figures keep ayah counts and times aligned. */
 .tabular-nums {
   font-variant-numeric: lining-nums tabular-nums;
@@ -667,12 +682,12 @@ body {
   --frame-band: none;
 }
 :root[data-theme="dark"][data-mushaf-palette="plain"] .mushaf {
-  --paper: #17171F;
-  --page-ink: #ECECF2;
-  --frame: #3F3F5C;
-  --frame-soft: #2E2E47;
-  --band-bg: #1F1F2C;
-  --title-ink: #B3B3CB;
+  --paper: #121212;
+  --page-ink: #EDEDED;
+  --frame: #3D3D3D;
+  --frame-soft: #2C2C2C;
+  --band-bg: #1C1C1C;
+  --title-ink: #BBBBBB;
   --frame-band: none;
 }
 

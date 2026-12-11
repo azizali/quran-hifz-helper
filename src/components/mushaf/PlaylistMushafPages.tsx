@@ -19,8 +19,10 @@ type PlaylistMushafPagesProps = {
   /** The passage playing (or last played). */
   currentItem: number;
   activeTrackUrl: TrackUrl;
-  /** Play passage `itemIndex` from its ayah at `offset`. */
+  /** Play passage `itemIndex` from its ayah at `offset`: the passage heading. */
   onPlay: (itemIndex: number, offset: number) => void;
+  /** A tap on an ayah: plays it while audio plays, otherwise marks where Play starts. */
+  onTapAyah: (itemIndex: number, offset: number) => void;
   mode: PlayerMode;
   /** Shown ayahs in Memorize mode, keyed "passage:ayah". */
   revealed: Record<string, boolean>;
@@ -95,6 +97,7 @@ export const PlaylistMushafPages = ({
   currentItem,
   activeTrackUrl,
   onPlay,
+  onTapAyah,
   mode,
   revealed,
   onToggleReveal,
@@ -174,7 +177,7 @@ export const PlaylistMushafPages = ({
     const slot = blocks[Number(blockEl.dataset.block)]?.slots.get(ayahKey(hit.surah, hit.ayah));
     if (!slot) return false;
     if (memorizing) onToggleReveal(revealKey(slot.item, hit.ayah));
-    else onPlay(slot.item, slot.offset);
+    else onTapAyah(slot.item, slot.offset);
     return true;
   };
 

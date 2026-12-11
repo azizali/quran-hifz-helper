@@ -123,7 +123,8 @@ const Line = ({ line, view, active }: { line: MushafLine; view: PageView; active
   const stateOf = (group: MushafGroup): AyahState => {
     if (line.kind === "basmala") return view.stateOf(line.surah, 0) === "foreign" ? "foreign" : "in";
     const base = view.stateOf(line.surah, group.ayah);
-    return base === "in" && active === ayahKey(line.surah, group.ayah) ? "active" : base;
+    // "out" too: a reader may choose to play from an ayah outside the range.
+    return (base === "in" || base === "out") && active === ayahKey(line.surah, group.ayah) ? "active" : base;
   };
 
   return (

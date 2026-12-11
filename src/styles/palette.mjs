@@ -11,7 +11,8 @@
  * `slate` is redefined rather than renamed, so every component takes these
  * neutrals without touching its classes.
  *
- * Dark is not the light scale reversed: it is set by role. `surface` is a card,
+ * Dark is near-black and neutral, with no blue cast: the accent alone carries
+ * colour. It is not the light scale reversed but set by role. `surface` is a card,
  * `slate-100` the recessed ground under it, `slate-50` a hover on a card, and
  * the 500–900 text steps keep at least 4.5:1 on `surface`. In dark the accent
  * is a light indigo, so filled buttons carry dark text (`on-primary`).
@@ -38,15 +39,15 @@ export const light = {
 };
 
 export const dark = {
-  surface: "#1A1A2B",
+  surface: "#161616",
   primary: "#818CF8",
-  "on-primary": "#0F0F1D",
+  "on-primary": "#0B0B0B",
   slate: {
-    50: "#24243A", 100: "#12121F", 200: "#2E2E47", 300: "#3F3F5C", 400: "#6A6A88", 500: "#9A9AB5",
-    600: "#B3B3CB", 700: "#C9C9DC", 800: "#DCDCEA", 900: "#EDEDF6", 950: "#F7F7FB",
+    50: "#222222", 100: "#0B0B0B", 200: "#2C2C2C", 300: "#3D3D3D", 400: "#6E6E6E", 500: "#A3A3A3",
+    600: "#BBBBBB", 700: "#D0D0D0", 800: "#E3E3E3", 900: "#F1F1F1", 950: "#FAFAFA",
   },
   indigo: {
-    50: "#1F1D47", 100: "#29265E", 200: "#37337F", 300: "#4A45A3", 400: "#5D63C8", 500: "#6366F1",
+    50: "#1E1D33", 100: "#28274A", 200: "#36346B", 300: "#4A45A3", 400: "#5D63C8", 500: "#6366F1",
     600: "#818CF8", 700: "#A5B4FC", 800: "#B4C0FD", 900: "#C7D2FE", 950: "#E0E7FF",
   },
   gold: { 50: "#2B2413", 300: "#7D6530", 500: "#C49A45", 700: "#E2C27A" },

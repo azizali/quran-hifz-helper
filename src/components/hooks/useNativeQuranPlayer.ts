@@ -43,7 +43,7 @@ const useNativeQuranPlayer = () => {
   const [activeTrackUrl, setActiveTrackUrl] = useState<TrackUrl>("" as TrackUrl);
   const [qariKey, setQariKey] = useLocalStorage<QariKey>("qariKey", defaultQariKey);
   const [surahNumber, setSurahNumber] = useLocalStorage<number>("surahNumber", 1);
-  const [ayatRange, setAyatRange] = useLocalStorage<[number, number]>("ayatRange", [1, 1]);
+  const [ayatRange, setAyatRange] = useLocalStorage<[number, number]>("ayatRange", [1, surahs[0].numberOfAyats]); // the whole first surah
   const [bookmarks, setBookmarks] = useLocalStorage<Bookmark[]>("bookmarks", []);
   const { repeat, setEach, setWhole } = useRepeatSettings();
   const [playbackRate, setPlaybackRate] = useLocalStorage<number>("playbackRate", 1);

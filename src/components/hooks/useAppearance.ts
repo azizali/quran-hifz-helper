@@ -17,7 +17,7 @@ export const MUSHAF_PALETTES = [
 
 export type MushafPalette = (typeof MUSHAF_PALETTES)[number]["id"];
 
-const THEME_COLOR = { light: "#EDEDF4", dark: "#12121F" };
+const THEME_COLOR = { light: "#EDEDF4", dark: "#0B0B0B" };
 
 const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");
 

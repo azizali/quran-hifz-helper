@@ -6,6 +6,8 @@ type ControlsRailProps = {
   /** Audio is downloading after a play request. */
   isLoading: boolean;
   onPlay: () => void;
+  /** The ayah a reader tapped, which Play starts from. */
+  playFromAyah?: number;
   onPause: () => void;
   onRestart: () => void;
   onOpenRepeat: () => void;
@@ -29,6 +31,7 @@ export const ControlsRail = ({
   isPlaying,
   isLoading,
   onPlay,
+  playFromAyah,
   onPause,
   onRestart,
   onOpenRepeat,
@@ -64,8 +67,8 @@ export const ControlsRail = ({
         onClick={isPlaying ? onPause : onPlay}
         disabled={isLoading}
         aria-busy={isLoading || undefined}
-        data-label={isLoading ? "Loading" : isPlaying ? "Pause" : "Play"}
-        aria-label={isLoading ? "Loading audio" : isPlaying ? "Pause" : "Play"}
+        data-label={isLoading ? "Loading" : isPlaying ? "Pause" : playFromAyah ? `Play from ${playFromAyah}` : "Play"}
+        aria-label={isLoading ? "Loading audio" : isPlaying ? "Pause" : playFromAyah ? `Play from ayah ${playFromAyah}` : "Play"}
         className={`${button} bg-primary text-on-primary hover:bg-indigo-700 disabled:cursor-wait disabled:bg-indigo-400`}
       >
         {isLoading ? <SpinnerIcon /> : isPlaying ? <PauseIcon /> : <PlayIcon />}

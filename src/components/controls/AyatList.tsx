@@ -14,8 +14,14 @@ interface AyatListProps {
   ayatRange: [number, number];
   /** Tracks of the selected range, in order. Only these can be played. */
   tracksToPlay: TrackObject[];
+  /** The ayah playing; empty while nothing has played, so no row is marked. */
   activeTrackUrl: TrackUrl;
-  handleAyatClick: (track: TrackUrl) => void;
+  /** The ayah the reader tapped to play from; marked in place of the one playing. */
+  selectedAyah: number | null;
+  /** Audio is playing: a tap moves playback. Otherwise a tap only chooses where Play starts. */
+  isPlaying: boolean;
+  /** A tap on an ayah outside a range pick. `track` is missing outside the range. */
+  onTapAyah: (ayatNumber: number, track: TrackUrl | undefined) => void;
   mode: PlayerMode;
   revealed: Record<string, boolean>;
   onToggleReveal: (ayatNumber: number) => void;
@@ -24,8 +30,6 @@ interface AyatListProps {
   pendingStart: number | null;
   onPickNumber: (ayatNumber: number) => void;
   onCancelPick: () => void;
-  /** An ayah outside the range was tapped; the parent confirms before leaving the range. */
-  onPlayOutsideRange: (ayatNumber: number) => void;
   script: QuranScript;
   textVariant: TextVariant;
   /** Translation shown under each ayah, or null for Arabic only. */
@@ -36,8 +40,8 @@ interface AyatListProps {
 
 /**
  * Every ayah of the surah, with the selected range marked. The number on each
- * row starts a new range; a tap anywhere else on the row plays that ayah
- * (outside the range, after the parent confirms). While a range is being
+ * row starts a new range; a tap anywhere else on the row goes to onTapAyah,
+ * which plays it while audio plays and otherwise only marks where Play starts. While a range is being
  * picked, a bar at the top says so and a tap anywhere on a row ends the range.
  * Only this list scrolls.
  */
@@ -47,7 +51,9 @@ export const AyatList: React.FC<AyatListProps> = ({
   ayatRange,
   tracksToPlay,
   activeTrackUrl,
-  handleAyatClick,
+  selectedAyah,
+  isPlaying,
+  onTapAyah,
   mode,
   revealed,
   onToggleReveal,
@@ -56,7 +62,6 @@ export const AyatList: React.FC<AyatListProps> = ({
   pendingStart,
   onPickNumber,
   onCancelPick,
-  onPlayOutsideRange,
   script,
   textVariant,
   translation,
@@ -99,7 +104,7 @@ export const AyatList: React.FC<AyatListProps> = ({
         const n = index + 1;
         const selected = n >= start && n <= end;
         const track = selected ? tracksToPlay[n - start] : undefined;
-        const isActive = Boolean(track && track.trackUrl === activeTrackUrl);
+        const isActive = selectedAyah !== null ? n === selectedAyah : Boolean(track && track.trackUrl === activeTrackUrl);
         const isPending = pendingStart === n;
         // While picking, the old range steps aside and only the new start is marked.
         const inRange = picking ? isPending : selected;
@@ -140,9 +145,15 @@ export const AyatList: React.FC<AyatListProps> = ({
             onNumber={() => pick(n)}
             numberLabel={picking ? `End the range at ayah ${n}` : `Start a new range at ayah ${n}`}
             // While picking, a tap anywhere on a row ends the range instead of playing.
-            onPlay={() => (picking ? pick(n) : track ? handleAyatClick(track.trackUrl) : onPlayOutsideRange(n))}
+            onPlay={() => (picking ? pick(n) : onTapAyah(n, track?.trackUrl))}
             playLabel={
-              picking ? `End the range at ayah ${n}` : track ? `Play ayah ${n}` : `Play from ayah ${n}, leaving the range`
+              picking
+                ? `End the range at ayah ${n}`
+                : !isPlaying
+                  ? `Ayah ${n}: play from here`
+                  : track
+                    ? `Play ayah ${n}`
+                    : `Play from ayah ${n}, leaving the range`
             }
             memorizing={memorizing}
             hidden={hidden}

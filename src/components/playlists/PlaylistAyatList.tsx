@@ -18,8 +18,10 @@ type PlaylistAyatListProps = {
   /** The passage playing (or last played). */
   currentItem: number;
   activeTrackUrl: TrackUrl;
-  /** Play passage `itemIndex` from its ayah at `offset`. */
+  /** Play passage `itemIndex` from its ayah at `offset`: the passage heading. */
   onPlay: (itemIndex: number, offset: number) => void;
+  /** A tap on an ayah: plays it while audio plays, otherwise marks where Play starts. */
+  onTapAyah: (itemIndex: number, offset: number) => void;
   mode: PlayerMode;
   /** Shown ayahs in Memorize mode, keyed "passage:ayah". */
   revealed: Record<string, boolean>;
@@ -50,6 +52,7 @@ const PassageSection = ({
   ownsTrack,
   activeTrackUrl,
   onPlay,
+  onTapAyah,
   mode,
   revealed,
   onToggleReveal,
@@ -115,7 +118,7 @@ const PassageSection = ({
               isActive={isActive}
               inRange
               rangeEdge={[n === from && "from", n === to && "to"].filter(Boolean).join(" ")}
-              onPlay={() => onPlay(itemIndex, offset)}
+              onPlay={() => onTapAyah(itemIndex, offset)}
               playLabel={`Play ${surah.name} ayah ${n}`}
               memorizing={memorizing}
               hidden={hidden}

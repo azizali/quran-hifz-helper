@@ -28,6 +28,8 @@ type PlayerActionBarProps = {
   /** Overrides the ayah-number check, e.g. in a playlist whose next passage starts at ayah 1. */
   atStart?: boolean;
   restartLabel?: string;
+  /** The ayah a reader tapped: Play starts from it instead of where playback stands. */
+  playFrom?: { ayah: number; play: () => void };
   /** Who recites, beside Play. */
   reciter?: ReactNode;
 };
@@ -54,8 +56,10 @@ const PlayerActionBar = ({
   onOpenRepeat,
   atStart,
   restartLabel,
+  playFrom,
   reciter,
 }: PlayerActionBarProps) => {
+  const fromHere = !isPlaying && !isLoading ? playFrom : undefined;
   const pastStart = atStart === undefined ? activeAyatNumber > startingAyatNumber : !atStart;
   const showRestart = hasStarted && !isLoading && (pastStart || repeatCounters.rangePass > 1);
   const restartText = restartLabel ?? `Restart from ayah ${startingAyatNumber}`;
@@ -78,9 +82,11 @@ const PlayerActionBar = ({
             type="button"
             disabled={isLoading}
             aria-busy={isLoading || undefined}
-            aria-label={isLoading ? `Loading audio${count ? `, ${count}` : ""}` : undefined}
+            aria-label={
+              isLoading ? `Loading audio${count ? `, ${count}` : ""}` : fromHere ? `Play from ayah ${fromHere.ayah}` : undefined
+            }
             className="relative inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-lg bg-primary px-3 text-base font-semibold text-on-primary hover:bg-indigo-700 disabled:cursor-wait disabled:bg-indigo-400 disabled:hover:bg-indigo-400"
-            onClick={() => (isPlaying ? handlePause() : handlePlay({ activeTrackUrl }))}
+            onClick={() => (isPlaying ? handlePause() : fromHere ? fromHere.play() : handlePlay({ activeTrackUrl }))}
           >
             {isLoading ? (
               <>
@@ -95,7 +101,16 @@ const PlayerActionBar = ({
             ) : (
               <>
                 {isPlaying ? <PauseIcon width={16} height={16} /> : <PlayIcon width={16} height={16} />}
-                {isPlaying ? "Pause" : "Play"}
+                {isPlaying ? (
+                  "Pause"
+                ) : fromHere ? (
+                  // The number is the reader's tap answered: Play now starts there.
+                  <span className="truncate">
+                    Play from <span className="tabular-nums">{fromHere.ayah}</span>
+                  </span>
+                ) : (
+                  "Play"
+                )}
               </>
             )}
           </button>
