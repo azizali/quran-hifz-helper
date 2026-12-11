@@ -19,7 +19,7 @@ type SourceSwitchProps = {
 export const SourceSwitch = ({ source, onSurah, onPlaylist, todayCount }: SourceSwitchProps) => {
   const tab = (selected: boolean) =>
     `relative flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold ${
-      selected ? "bg-white text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
+      selected ? "bg-surface text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
     }`;
   return (
     <div className="flex gap-0.5 rounded-lg bg-slate-100 p-0.5" role="tablist" aria-label="What to play">
@@ -48,7 +48,7 @@ export const SourceSwitch = ({ source, onSurah, onPlaylist, todayCount }: Source
         <PlaylistIcon width={18} height={18} aria-hidden="true" />
         Playlist
         {source === "surah" && todayCount > 0 && (
-          <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold leading-[18px] text-white">
+          <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold leading-[18px] text-on-primary">
             {todayCount} today
           </span>
         )}

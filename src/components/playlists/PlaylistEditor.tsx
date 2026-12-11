@@ -199,7 +199,7 @@ export const PlaylistEditor = ({ draft, isNew, currentSelection, onSave, onCance
                   aria-label={DAY_NAMES[day]}
                   title={DAY_NAMES[day]}
                   className={`h-11 flex-1 rounded-lg text-sm font-semibold ${
-                    on ? "bg-primary text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    on ? "bg-primary text-on-primary" : "border border-slate-200 bg-surface text-slate-600 hover:bg-slate-50"
                   }`}
                 >
                   {letter}
@@ -259,7 +259,7 @@ export const PlaylistEditor = ({ draft, isNew, currentSelection, onSave, onCance
                 onClick={() => setAddMode(value)}
                 aria-pressed={addMode === value}
                 className={`min-h-9 flex-1 rounded-md px-3 text-xs font-semibold ${
-                  addMode === value ? "bg-white text-primary shadow-sm" : "text-slate-600"
+                  addMode === value ? "bg-surface text-primary shadow-sm" : "text-slate-600"
                 }`}
               >
                 {label}

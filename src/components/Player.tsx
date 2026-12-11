@@ -37,7 +37,6 @@ import NativeProgressBar from "./controls/NativeProgressBar";
 import OfflineStatus from "./controls/OfflineStatus";
 import { buttonFieldClass, buttonLabelClass } from "./controls/selectStyles";
 import PlayerActionBar from "./controls/PlayerActionBar";
-import PreloadProgress from "./controls/PreloadProgress";
 import { ReciterButton, ReciterSheet } from "./controls/QariSelector";
 import RangeBar, { type PlayerMode } from "./controls/RangeBar";
 import { RepeatSheet } from "./controls/RepeatControl";
@@ -45,14 +44,16 @@ import { SpeedSheet } from "./controls/PlaybackSpeedControl";
 import SurahSelector from "./controls/SurahSelector";
 import useQuranPlayer from "./hooks/useQuranPlayer";
 import { useMemorization } from "./hooks/useMemorization";
+import { useAppearance } from "./hooks/useAppearance";
 import ChevronDownIcon from "./icons/ChevronDownIcon";
 
 /**
  * Layout, top to bottom, in the order it is used:
  * 1. Surah or Playlist, with Text and Focus; then the surah with the offline button.
- * 2. The range: From and To, Save, and Listen / Memorize.
+ * 2. The range: From and To, Save, and Read / Memorize.
  * 3. The ayat, ayah by ayah or as mushaf pages. Only this list scrolls.
- * 4. Playback, always in reach, with the reciter.
+ * 4. Playback, always in reach, with the reciter. The progress bar joins it
+ *    only once playback has started, so a reader gets the room.
  */
 const QuranApp = () => {
   const {
@@ -81,6 +82,8 @@ const QuranApp = () => {
     tracksToPlay,
     audioPlayerRef,
     preloadProgress,
+    isLoading,
+    hasStarted,
     buildError,
     retryAudioBuild,
     playbackRate,
@@ -95,7 +98,10 @@ const QuranApp = () => {
     handleAyatClick,
   } = useQuranPlayer();
 
-  const [mode, setMode] = useLocalStorage<PlayerMode>("playerMode", "listen");
+  const [storedMode, setMode] = useLocalStorage<PlayerMode>("playerMode", "read");
+  // Read was called Listen before; anything but Memorize is Read.
+  const mode: PlayerMode = storedMode === "memorize" ? "memorize" : "read";
+  const { appearance, setAppearance, mushafPalette, setMushafPalette } = useAppearance();
   // The controls can be hidden for more reading room: in landscape they slide
   // away to an icon rail, in portrait they fold into a one-line bar.
   const [controlsHidden, setControlsHidden] = useLocalStorage<boolean>("controlsHidden", false);
@@ -315,7 +321,7 @@ const QuranApp = () => {
 
   return (
     <div
-      className="app-shell player-shell mx-auto w-full max-w-md md:max-w-4xl xl:max-w-6xl bg-white md:shadow-sm"
+      className="app-shell player-shell mx-auto w-full max-w-md md:max-w-4xl xl:max-w-6xl bg-surface md:shadow-sm"
       data-controls={controlsHidden ? "hidden" : "shown"}
     >
       <div className="player-controls shrink-0">
@@ -336,7 +342,7 @@ const QuranApp = () => {
             <button
               type="button"
               onClick={() => setShowTextSettings(true)}
-              aria-label="Text and layout: size, ayah by ayah or mushaf pages, script and translation"
+              aria-label="Text and appearance: size, layout, page colour, light or dark, script and translation"
               title="Text and layout"
               className={buttonFieldClass}
             >
@@ -439,7 +445,7 @@ const QuranApp = () => {
         <button
           type="button"
           onClick={() => setShowTextSettings(true)}
-          aria-label="Text and translation: size, script, tajweed and translation"
+          aria-label="Text and appearance: size, layout, page colour, light or dark, script and translation"
           className="grid min-h-11 w-10 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-50 hover:text-primary"
         >
           <TextStyleIcon />
@@ -490,6 +496,9 @@ const QuranApp = () => {
           mode={mode}
           revealed={revealed}
           onToggleReveal={(n) => setRevealed((current) => ({ ...current, [n]: !current[n] }))}
+          pendingStart={pendingStart}
+          onPickNumber={pickNumber}
+          onCancelPick={() => setPendingStart(null)}
           textScale={textScale}
         />
       ) : (
@@ -518,6 +527,7 @@ const QuranApp = () => {
       {controlsHidden && (
         <ControlsRail
           isPlaying={isPlaying}
+          isLoading={isLoading}
           onPlay={() => handlePlay({ activeTrackUrl })}
           onPause={handlePause}
           onRestart={handleReset}
@@ -569,8 +579,6 @@ const QuranApp = () => {
       />
 
       <div className="player-bottom shrink-0">
-      <PreloadProgress loaded={preloadProgress.loaded} total={preloadProgress.total} />
-
       {buildError && (
         <div className="px-4 py-2 bg-red-50 border border-red-300 text-red-800 text-sm">
           <div className="mb-1">{buildError}</div>
@@ -584,11 +592,13 @@ const QuranApp = () => {
       )}
 
       {isNativePlatform() ? (
-        <NativeProgressBar trackCount={tracksToPlay.length} />
+        (hasStarted || isPlaying) && <NativeProgressBar trackCount={tracksToPlay.length} />
       ) : (
+        // Stays mounted, since the player holds on to it; shown once playback starts.
         <audio
           ref={audioPlayerRef}
-          className="w-full px-4 pb-2"
+          className="w-full px-4 pt-2"
+          hidden={!(hasStarted || isPlaying)}
           controls
           playsInline
           webkit-playsinline="true"
@@ -598,6 +608,9 @@ const QuranApp = () => {
 
       <PlayerActionBar
         isPlaying={isPlaying}
+        isLoading={isLoading}
+        loadProgress={preloadProgress}
+        hasStarted={hasStarted}
         activeTrackUrl={activeTrackUrl}
         activeAyatNumber={activeAyatNumber}
         startingAyatNumber={startingAyatNumber}
@@ -627,6 +640,10 @@ const QuranApp = () => {
         onTextScaleChange={setTextScale}
         translationId={translation?.id ?? null}
         onTranslationChange={setTranslationId}
+        appearance={appearance}
+        onAppearanceChange={setAppearance}
+        mushafPalette={mushafPalette}
+        onMushafPaletteChange={setMushafPalette}
       />
       <ReciterSheet
         open={showReciter}

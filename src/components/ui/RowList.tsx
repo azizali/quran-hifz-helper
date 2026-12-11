@@ -69,7 +69,7 @@ export function RowList<T>({
 }: RowListProps<T>) {
   const List = numbered ? "ol" : "ul";
   return (
-    <List aria-label={ariaLabel} className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <List aria-label={ariaLabel} className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-surface">
       {items.map((item, index) => {
         const current = isCurrent?.(item, index) ?? false;
         const content = (
@@ -139,7 +139,7 @@ export function RowList<T>({
 
 /** Empty state in the same frame as a list. */
 export const RowListEmpty = ({ children }: { children: ReactNode }) => (
-  <p className="rounded-xl border border-dashed border-slate-300 bg-white p-3 text-sm text-slate-500">{children}</p>
+  <p className="rounded-xl border border-dashed border-slate-300 bg-surface p-3 text-sm text-slate-500">{children}</p>
 );
 
 export default RowList;

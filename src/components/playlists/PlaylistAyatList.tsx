@@ -74,12 +74,12 @@ const PassageSection = ({
         aria-label={`Play passage ${itemIndex + 1}, ${surah.name}, from the start`}
         aria-current={isCurrent ? "true" : undefined}
         className={`sticky top-0 z-10 flex w-full items-center gap-3 border-b px-3 py-2 text-left backdrop-blur ${
-          isCurrent ? "border-indigo-200 bg-indigo-50/95" : "border-slate-200 bg-white/95 hover:bg-slate-50"
+          isCurrent ? "border-indigo-200 bg-indigo-50/95" : "border-slate-200 bg-surface/95 hover:bg-slate-50"
         }`}
       >
         <span
           className={`grid h-8 min-w-8 shrink-0 place-items-center rounded-lg px-1 text-xs font-bold tabular-nums ${
-            isCurrent ? "bg-primary text-white" : "bg-slate-100 text-slate-600"
+            isCurrent ? "bg-primary text-on-primary" : "bg-slate-100 text-slate-600"
           }`}
         >
           {itemIndex + 1}

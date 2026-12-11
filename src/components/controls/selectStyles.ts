@@ -4,7 +4,7 @@
  * To) add a chevron. 16px text also stops iOS from zooming on a focused select.
  */
 export const selectFieldClass =
-  "h-11 w-full min-w-0 appearance-none truncate rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-base font-semibold text-slate-900 hover:border-slate-400 focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-indigo-200 disabled:bg-slate-50 disabled:text-slate-400 disabled:hover:border-slate-300";
+  "h-11 w-full min-w-0 appearance-none truncate rounded-lg border border-slate-300 bg-surface pl-3 pr-9 text-base font-semibold text-slate-900 hover:border-slate-400 focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-indigo-200 disabled:bg-slate-50 disabled:text-slate-400 disabled:hover:border-slate-300";
 
 export const selectFieldChevronClass = "pointer-events-none absolute right-3 text-slate-600";
 
@@ -15,4 +15,4 @@ export const buttonLabelClass = "text-center text-[13px] font-medium leading-4 t
 
 /** The same box for the icon buttons beside the dropdowns. */
 export const buttonFieldClass =
-  "flex h-11 w-[52px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:text-primary focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-indigo-200";
+  "flex h-11 w-[52px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-surface text-slate-700 hover:border-slate-400 hover:text-primary focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-indigo-200";

@@ -71,7 +71,7 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
           aria-labelledby={titleId}
           tabIndex={-1}
           data-size={size}
-          className="sheet-panel relative flex w-full max-w-md flex-col rounded-t-2xl bg-white shadow-xl outline-none animate-slide-in-up"
+          className="sheet-panel relative flex w-full max-w-md flex-col rounded-t-2xl bg-surface shadow-xl outline-none animate-slide-in-up"
         >
           <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-slate-300" aria-hidden="true" />
           {children}
@@ -162,10 +162,10 @@ export const SheetSectionLabel = ({ children, className = "" }: { children: Reac
 
 /** Shared button looks for sheet bodies. */
 export const sheetPrimaryButton =
-  "flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400";
+  "flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-on-primary hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400";
 export const sheetSecondaryButton =
-  "flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-700 hover:bg-slate-50";
+  "flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-surface px-4 font-semibold text-slate-700 hover:bg-slate-50";
 export const sheetDangerButton =
-  "flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 font-semibold text-red-700 hover:bg-red-50";
+  "flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-200 bg-surface px-4 font-semibold text-red-700 hover:bg-red-50";
 
 export default Sheet;

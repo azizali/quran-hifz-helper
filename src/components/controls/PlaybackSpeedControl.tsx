@@ -31,7 +31,7 @@ export const SpeedPill = ({ playbackRate, onClick }: { playbackRate: number; onC
       onClick={onClick}
       aria-label={`Playback speed: ${formatRate(playbackRate)} times. Change speed.`}
       className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-semibold tabular-nums ${
-        changed ? "border-indigo-200 bg-indigo-50 text-primary" : "border-slate-200 bg-white text-slate-700"
+        changed ? "border-indigo-200 bg-indigo-50 text-primary" : "border-slate-200 bg-surface text-slate-700"
       }`}
     >
       <SpeedIcon />
@@ -52,7 +52,7 @@ type SpeedSheetProps = {
 };
 
 const bigStep =
-  "grid h-14 w-14 shrink-0 place-items-center rounded-xl border border-slate-300 bg-white text-3xl font-medium leading-none text-slate-800 hover:bg-indigo-50 hover:text-primary disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-white";
+  "grid h-14 w-14 shrink-0 place-items-center rounded-xl border border-slate-300 bg-surface text-3xl font-medium leading-none text-slate-800 hover:bg-indigo-50 hover:text-primary disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-surface";
 
 /** Bottom sheet for the speed: large one-tap choices, and − / + for small steps. */
 export const SpeedSheet = ({
@@ -97,8 +97,8 @@ export const SpeedSheet = ({
               onClick={() => onChange(rate)}
               className={`flex min-h-14 flex-col items-center justify-center rounded-xl border text-lg font-semibold tabular-nums ${
                 selected
-                  ? "border-primary bg-primary text-white"
-                  : "border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50"
+                  ? "border-primary bg-primary text-on-primary"
+                  : "border-slate-200 bg-surface text-slate-800 hover:border-indigo-300 hover:bg-indigo-50"
               }`}
             >
               {formatRate(rate)}×

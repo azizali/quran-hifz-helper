@@ -122,7 +122,7 @@ export const juzPlaylists = (tradition: JuzTradition): Playlist[] =>
     })}`;
     return recommended({
       id: juzPlaylistId(juz),
-      name: `Juz ${juz} · Para ${juz}`,
+      name: `Juz/Para ${juz}`,
       description: tradition === "indopak" ? `${PARA_NAMES[i]}. ${span}` : span,
       items,
     });

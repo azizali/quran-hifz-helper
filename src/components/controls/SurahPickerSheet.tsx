@@ -82,7 +82,7 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
             aria-expanded="true"
             aria-controls="surah-results"
             aria-autocomplete="list"
-            className="surah-search h-11 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-10 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-indigo-200"
+            className="surah-search h-11 w-full rounded-lg border border-slate-300 bg-surface pl-10 pr-10 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-indigo-200"
           />
           {query && (
             <button

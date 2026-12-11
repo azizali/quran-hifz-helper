@@ -3,13 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/icon192_rounded.png" />
-    <link rel="mask-icon" href="/favicon.svg" color="#FFFFFF" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="mask-icon" href="/favicon.svg" color="#2B2A33" />
     <meta name="msapplication-TileColor" content="#FFFFFF" />
     <meta name="theme-color" content="#EDEDF4" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Quran Hifz Helper App" />
     <title>Hifz Helper</title>
+    <script>
+      // Dark or light before the first paint (see useAppearance).
+      try {
+        var a = JSON.parse(localStorage.getItem("appearance") || '"system"');
+        var dark = a === "dark" || (a === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.documentElement.dataset.mushafPalette = JSON.parse(localStorage.getItem("mushafPalette") || '"classic"');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,8 +1,9 @@
 import ChevronDownIcon from "../icons/ChevronDownIcon";
-import { Sheet, SheetBody, SheetHeader, SheetSectionLabel } from "../ui/Sheet";
-import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, type QuranScript, type Translation } from "../quranText";
+import { Sheet, SheetBody, SheetHeader, SheetSectionLabel, sheetSecondaryButton } from "../ui/Sheet";
+import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, findTranslation, type QuranScript, type Translation } from "../quranText";
 import { MUSHAF_LAYOUTS, type PageLayout } from "../mushaf/mushafLayouts";
 import { selectFieldChevronClass, selectFieldClass } from "./selectStyles";
+import { MUSHAF_PALETTES, type Appearance, type MushafPalette } from "../hooks/useAppearance";
 
 type TextSettingsSheetProps = {
   open: boolean;
@@ -19,7 +20,18 @@ type TextSettingsSheetProps = {
   /** Translation id, or null for Arabic only. */
   translationId: number | null;
   onTranslationChange: (id: number | null) => void;
+  appearance: Appearance;
+  onAppearanceChange: (appearance: Appearance) => void;
+  /** The colours of mushaf pages; offered only when pages are shown. */
+  mushafPalette: MushafPalette;
+  onMushafPaletteChange: (palette: MushafPalette) => void;
 };
+
+const APPEARANCES: { id: Appearance; label: string }[] = [
+  { id: "system", label: "Auto" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+];
 
 /** The bundled translations, grouped by language in list order. */
 const TRANSLATION_GROUPS = TRANSLATIONS.reduce<Map<string, Translation[]>>(
@@ -47,12 +59,17 @@ export const TextSettingsSheet = ({
   onTextScaleChange,
   translationId,
   onTranslationChange,
+  appearance,
+  onAppearanceChange,
+  mushafPalette,
+  onMushafPaletteChange,
 }: TextSettingsSheetProps) => {
   const tajweedAvailable = script === "uthmani";
   const asPages = pageLayout !== "list";
+  const chosenTranslation = findTranslation(translationId);
   const layoutOptions: { id: PageLayout; label: string; hint: string }[] = [
-    { id: "list", label: "Ayah by ayah", hint: "One ayah per row, with its translation" },
-    ...MUSHAF_LAYOUTS,
+    { id: "list", label: "Ayah by ayah", hint: "One ayah per row, with translation" },
+    ...MUSHAF_LAYOUTS.map((l) => ({ ...l, hint: `Arabic only · ${l.hint}` })),
   ];
   const scaleIndex = nearestScaleIndex(textScale);
   const sizeButton =
@@ -60,7 +77,7 @@ export const TextSettingsSheet = ({
 
   return (
     <Sheet open={open} onClose={() => onOpenChange(false)}>
-      <SheetHeader title="Text and translation" />
+      <SheetHeader title="Text and appearance" />
       <SheetBody>
           <div className="mb-5 flex items-center justify-between gap-3">
             <span>
@@ -100,6 +117,28 @@ export const TextSettingsSheet = ({
             </div>
           </div>
 
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-semibold text-slate-900">Appearance</span>
+              <span className="block text-xs text-slate-500">Auto follows your device</span>
+            </span>
+            <div className="flex shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Appearance">
+              {APPEARANCES.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={appearance === id}
+                  onClick={() => onAppearanceChange(id)}
+                  className={`min-h-10 rounded-md px-3 text-sm font-semibold ${
+                    appearance === id ? "bg-surface text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <fieldset className="mb-5">
             <legend className="contents">
               <SheetSectionLabel>Layout</SheetSectionLabel>
@@ -130,13 +169,78 @@ export const TextSettingsSheet = ({
                 );
               })}
             </div>
-            {asPages && (
-              <p className="mt-2 px-1 text-xs text-slate-500">
-                Pages are printed as in that mushaf, in its own script, line for line. Script, tajweed colours and
-                translation belong to the ayah by ayah layout. Playlists are shown as pages too.
-              </p>
-            )}
           </fieldset>
+
+          {asPages && (
+            <fieldset className="mb-5">
+              <legend className="contents">
+                <SheetSectionLabel>Page colour</SheetSectionLabel>
+              </legend>
+              <div className="grid grid-cols-5 gap-1.5">
+                {MUSHAF_PALETTES.map(({ id, label, hint, swatch: [paper, frame, gem] }) => {
+                  const selected = id === mushafPalette;
+                  return (
+                    <label
+                      key={id}
+                      title={hint}
+                      className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary ${
+                        selected ? "border-primary bg-indigo-50 text-primary" : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="mushaf-palette"
+                        value={id}
+                        checked={selected}
+                        onChange={() => onMushafPaletteChange(id)}
+                        className="sr-only"
+                        aria-describedby={`palette-${id}`}
+                      />
+                      {/* The page in small: paper, frame and the jewel of its border. */}
+                      <span
+                        className="grid h-7 w-7 place-items-center rounded-md border-2"
+                        style={{ background: paper, borderColor: frame }}
+                        aria-hidden="true"
+                      >
+                        <span className="h-2 w-2 rotate-45" style={{ background: gem }} />
+                      </span>
+                      {label}
+                      <span id={`palette-${id}`} className="sr-only">
+                        {hint}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          {/* On pages the translation is not lost, only not shown: say so where it is set. */}
+          {asPages && (
+            <section className="border-t border-slate-200 pt-4" aria-labelledby="translation-off">
+              <div className="flex items-center justify-between gap-3">
+                <span id="translation-off" className="text-sm font-semibold text-slate-900">
+                  Translation
+                </span>
+                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                  Not shown on pages
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-slate-600">
+                Mushaf pages show only the Arabic, line for line as printed, in that mushaf's own script.
+                {chosenTranslation
+                  ? ` Your translation, ${chosenTranslation.language}: ${chosenTranslation.name}, shows in Ayah by ayah.`
+                  : " Translation, script and tajweed colours are set in Ayah by ayah."}
+              </p>
+              <button
+                type="button"
+                onClick={() => onPageLayoutChange("list")}
+                className={`${sheetSecondaryButton} mt-3 w-full`}
+              >
+                {chosenTranslation ? "Switch to Ayah by ayah to read it" : "Switch to Ayah by ayah"}
+              </button>
+            </section>
+          )}
 
           {!asPages && (
             <>

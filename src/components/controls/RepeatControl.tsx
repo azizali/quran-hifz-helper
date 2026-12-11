@@ -79,7 +79,7 @@ export const RepeatPill = ({ repeat, onClick }: { repeat: RepeatSettings; onClic
       className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-semibold ${
         active
           ? "border-indigo-200 bg-indigo-50 text-primary"
-          : "border-slate-200 bg-white text-slate-700"
+          : "border-slate-200 bg-surface text-slate-700"
       }`}
     >
       <LoopIcon />
@@ -108,7 +108,7 @@ export const RepeatSheet = ({
 
   const choice = (selected: boolean) =>
     `min-h-10 flex-1 rounded-md px-3 text-sm font-semibold ${
-      selected ? "bg-white text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
+      selected ? "bg-surface text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
     }`;
 
   return (

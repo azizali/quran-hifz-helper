@@ -186,6 +186,26 @@ body {
 .tj-laam_shamsiyah,
 .tj-slnt { color: #9ca3af; }
 
+/* The same scheme lifted for a dark page: each hue kept, made light enough to read. */
+:root[data-theme="dark"] .tj-ghunnah { color: #ff9a52; }
+:root[data-theme="dark"] .tj-ikhafa { color: #da7ae6; }
+:root[data-theme="dark"] .tj-ikhafa_shafawi { color: #f26fd4; }
+:root[data-theme="dark"] .tj-idgham_ghunnah { color: #45cfa9; }
+:root[data-theme="dark"] .tj-idgham_shafawi { color: #99d457; }
+:root[data-theme="dark"] .tj-idgham_wo_ghunnah { color: #74c95a; }
+:root[data-theme="dark"] .tj-idgham_mutajanisayn,
+:root[data-theme="dark"] .tj-idgham_mutaqaribayn { color: #a3a3b5; }
+:root[data-theme="dark"] .tj-iqlab { color: #55c6f2; }
+:root[data-theme="dark"] .tj-qalaqah { color: #ff6b70; }
+:root[data-theme="dark"] .tj-madda_normal { color: #8eaaff; }
+:root[data-theme="dark"] .tj-madda_permissible { color: #9aa2ff; }
+:root[data-theme="dark"] .tj-madda_obligatory { color: #a9b4ff; }
+:root[data-theme="dark"] .tj-madda_necessary { color: #c3c8ff; }
+:root[data-theme="dark"] .tj-ham_wasl,
+:root[data-theme="dark"] .tj-laam_shamsiyah,
+:root[data-theme="dark"] .tj-slnt { color: #6e7383;
+}
+
 /*
  * The range is bracketed by two gold rules across the list: one above its From
  * ayah, one below its To ayah. Nothing in the gutter, so nothing sticks out.
@@ -220,7 +240,7 @@ body {
  */
 .ayah-mark {
   --mark-ring: theme("colors.gold.500");
-  --mark-fill: theme("colors.white");
+  --mark-fill: theme("colors.surface");
   --mark-inner: theme("colors.gold.300");
   position: relative;
   display: grid;
@@ -280,7 +300,7 @@ body {
   --mark-ring: theme("colors.primary");
   --mark-fill: theme("colors.primary");
   --mark-inner: theme("colors.indigo.300");
-  color: theme("colors.white");
+  color: theme("colors.on-primary");
 }
 
 /* Picking the end of a new range: every other ayah is a target. */
@@ -335,7 +355,7 @@ body {
  * Memorize mode: each row is tinted by its status and carries a bar of the
  * status colour down its leading edge, so a surah's progress reads at a glance.
  * Alternate rows sit a shade apart. The playing row keeps its own indigo, and
- * its bar still says its status. Listen mode has none of this.
+ * its bar still says its status. Read mode has none of this.
  */
 .ayah-row[data-status] {
   --status-bar: theme("colors.slate.300");
@@ -343,7 +363,7 @@ body {
 }
 
 .ayah-row[data-status]:not([data-active]) {
-  background: var(--status-tint, theme("colors.white"));
+  background: var(--status-tint, theme("colors.surface"));
 }
 
 .ayah-row[data-status="new"][data-alt] {
@@ -514,7 +534,7 @@ body {
   pointer-events: none;
   white-space: nowrap;
   background: theme("colors.slate.900");
-  color: #fff;
+  color: theme("colors.surface");
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.375rem 0.5rem;
@@ -564,16 +584,120 @@ body {
  * text at the line's start, so the slack becomes equal gaps and the line is
  * flush at both edges, as in print.
  */
+/* Mushaf palettes (generated: paper, ink and illumination, light then dark). */
+.mushaf {
+  --paper: #FFFCF3;
+  --page-ink: #1A1A2E;
+  --frame: #B0832A;
+  --frame-soft: #D9BA78;
+  --band-bg: #F8F1E0;
+  --title-ink: #7A5A17;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23F8F1E0' stroke='%23B0832A' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%233730A3'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .mushaf {
+  --paper: #1D1B17;
+  --page-ink: #ECE4CF;
+  --frame: #C49A45;
+  --frame-soft: #6E5A2E;
+  --band-bg: #262117;
+  --title-ink: #E2C27A;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23262117' stroke='%23C49A45' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%238B8FF7'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-mushaf-palette="green"] .mushaf {
+  --paper: #FDFDF6;
+  --page-ink: #16201A;
+  --frame: #2F6B45;
+  --frame-soft: #9CC3A5;
+  --band-bg: #E9F3EA;
+  --title-ink: #24543A;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23E9F3EA' stroke='%232F6B45' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23B0832A'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"][data-mushaf-palette="green"] .mushaf {
+  --paper: #151B17;
+  --page-ink: #E3ECE4;
+  --frame: #5FAE7B;
+  --frame-soft: #2F5A3D;
+  --band-bg: #1A261E;
+  --title-ink: #8FD0A6;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%231A261E' stroke='%235FAE7B' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23D9BA78'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-mushaf-palette="blue"] .mushaf {
+  --paper: #FBFCFF;
+  --page-ink: #141A2A;
+  --frame: #24508F;
+  --frame-soft: #A9BFE0;
+  --band-bg: #E8EEF8;
+  --title-ink: #1D4178;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23E8EEF8' stroke='%2324508F' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23B0832A'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"][data-mushaf-palette="blue"] .mushaf {
+  --paper: #141A26;
+  --page-ink: #E3E9F5;
+  --frame: #6F9BE0;
+  --frame-soft: #2B4470;
+  --band-bg: #19233A;
+  --title-ink: #A9C4F0;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%2319233A' stroke='%236F9BE0' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23D9BA78'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-mushaf-palette="maroon"] .mushaf {
+  --paper: #FFFAFA;
+  --page-ink: #231518;
+  --frame: #8A2433;
+  --frame-soft: #D9A3AB;
+  --band-bg: #F8E9EB;
+  --title-ink: #741D2A;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23F8E9EB' stroke='%238A2433' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23B0832A'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"][data-mushaf-palette="maroon"] .mushaf {
+  --paper: #1D1416;
+  --page-ink: #F1E4E6;
+  --frame: #D36B7B;
+  --frame-soft: #5A2A32;
+  --band-bg: #2A181C;
+  --title-ink: #EBA3AD;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%232A181C' stroke='%23D36B7B' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23D9BA78'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-mushaf-palette="plain"] .mushaf {
+  --paper: #FFFFFF;
+  --page-ink: #111118;
+  --frame: #C8C8DA;
+  --frame-soft: #DFDFEB;
+  --band-bg: #F6F6FA;
+  --title-ink: #50506A;
+  --frame-band: none;
+}
+:root[data-theme="dark"][data-mushaf-palette="plain"] .mushaf {
+  --paper: #17171F;
+  --page-ink: #ECECF2;
+  --frame: #3F3F5C;
+  --frame-soft: #2E2E47;
+  --band-bg: #1F1F2C;
+  --title-ink: #B3B3CB;
+  --frame-band: none;
+}
+
 .mushaf {
   --mushaf-font: "KFGQPC Uthmanic Hafs";
   --line-height: 2.05;
-  background: theme("colors.slate.100");
-  padding: 0.5rem 0.5rem 1rem;
+  /* Print is darker than a screen font: a hairline of extra ink. */
+  --ink-weight: 0.018em;
+  background: color-mix(in srgb, var(--band-bg) 40%, theme("colors.slate.100"));
+  padding: 0.5rem 0 1rem;
 }
 
 .mushaf[data-script="indopak"] {
   --mushaf-font: "IndoPak Nastaleeq";
-  --line-height: 2.45;
+  --line-height: 2.2;
+  /* IndoPak mushafs are printed heavy and dark. */
+  --ink-weight: 0.032em;
+}
+
+:root[data-theme="dark"] .mushaf {
+  --ink-weight: 0.008em;
+}
+
+:root[data-theme="dark"] .mushaf[data-script="indopak"] {
+  --ink-weight: 0.016em;
 }
 
 .mushaf-tip {
@@ -608,36 +732,124 @@ body {
   margin-top: 1.25rem;
 }
 
+/* Full width on a phone: the words get every pixel the screen has. */
 .mushaf-page {
   margin: 0 auto 0.75rem;
   /* The text size setting widens or narrows the page; the lines scale with it. */
   max-width: calc(34rem * var(--ayah-scale, 1));
-  padding: 0.375rem 0.875rem 0.5rem;
-  border: 1px solid theme("colors.slate.200");
-  border-radius: 0.5rem;
-  background: theme("colors.white");
+  padding: 0.125rem 0 0.25rem;
+  background: var(--paper);
+  box-shadow:
+    0 1px 2px rgb(40 30 10 / 0.08),
+    0 10px 24px -16px rgb(40 30 10 / 0.3);
 }
 
-.mushaf-page-head,
-.mushaf-page-foot {
+/* The top margin, as printed: the juz on one side, the surah on the other. */
+.mushaf-page-head {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
-  font-size: 0.75rem;
-  line-height: 1.5rem;
-  color: theme("colors.slate.500");
+  min-height: 1.625rem;
+  padding-inline: 0.625rem;
+  color: var(--title-ink);
 }
 
-.mushaf-page-head {
-  margin-bottom: 0.25rem;
-  border-bottom: 1px solid theme("colors.slate.100");
-}
-
-.mushaf-page-foot {
-  justify-content: center;
-  margin-top: 0.25rem;
+.mushaf-page-juz {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
   font-weight: 600;
-  color: theme("colors.slate.600");
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mushaf-page-surah {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "Amiri", "Geeza Pro", serif;
+  font-size: 0.9375rem;
+}
+
+/*
+ * The illuminated frame round the text block, flush with the page's edges: a
+ * band of jewels between fine rules (one tile, laid round by border-image so
+ * it closes evenly at any size), and a fine inner rule. Plain has neither.
+ */
+.mushaf-frame {
+  --band: 6px;
+  position: relative;
+  padding: calc(var(--band) + 0.5rem) calc(var(--band) + 0.3rem);
+}
+
+.mushaf-frame::before,
+.mushaf-frame::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.mushaf-frame::before {
+  inset: 0;
+  border: var(--band) solid transparent;
+  border-image: var(--frame-band) 7 round;
+}
+
+.mushaf-frame::after {
+  inset: calc(var(--band) + 2px);
+  border: 1px solid var(--frame-soft);
+}
+
+:root[data-mushaf-palette="plain"] .mushaf-frame {
+  padding: 0.375rem 0.25rem;
+}
+
+:root[data-mushaf-palette="plain"] .mushaf-frame::before {
+  display: none;
+}
+
+:root[data-mushaf-palette="plain"] .mushaf-frame::after {
+  inset: 0;
+  border-inline: 0;
+}
+
+/* The page number, in the mushaf's digits, set in an eight-pointed medallion. */
+.mushaf-page-foot {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.375rem;
+}
+
+.mushaf-page-number {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-family: "Amiri", "Geeza Pro", serif;
+  font-size: 0.875rem;
+  line-height: 1;
+  color: var(--title-ink);
+}
+
+.mushaf-page-number::before,
+.mushaf-page-number::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--mask) center / contain no-repeat;
+  mask: var(--mask) center / contain no-repeat;
+}
+
+.mushaf-page-number::before {
+  --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.1'%3E%3Crect x='7' y='7' width='22' height='22'/%3E%3Crect x='7' y='7' width='22' height='22' transform='rotate(45 18 18)'/%3E%3C/g%3E%3C/svg%3E");
+  background: var(--frame);
+}
+
+.mushaf-page-number::after {
+  --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='9' fill='none' stroke='%23000' stroke-width='.8'/%3E%3C/svg%3E");
+  background: var(--frame-soft);
 }
 
 .mushaf-lines {
@@ -653,7 +865,8 @@ body {
   font-size: calc(100cqw * 20 / var(--natural, 400));
   height: calc(var(--line-height) * 1em);
   line-height: 1;
-  color: theme("colors.slate.900");
+  color: var(--page-ink);
+  -webkit-text-stroke: var(--ink-weight) currentColor;
 }
 
 /* While measuring: natural width at the reference size, nothing stretched. */
@@ -710,23 +923,65 @@ body {
   cursor: default;
 }
 
-/* The surah's banner: a ruled band in the marker's gold, one line tall. */
+/*
+ * The surah's title, as the printed mushaf heads one: a band between double
+ * rules, patterned with small stars, and the name in a cartouche at its
+ * centre. One line tall, so the page keeps its line count.
+ */
 .mushaf-name {
+  position: relative;
   justify-content: center;
-  gap: 0.75em;
-  margin-block: 0.1em;
-  height: calc(var(--line-height) * 1em - 0.2em);
-  border-block: 1.5px solid theme("colors.gold.500");
-  background: theme("colors.gold.50");
-  color: theme("colors.gold.700");
+  gap: 0.5em;
+  margin-block: 0.12em;
+  height: calc(var(--line-height) * 1em - 0.24em);
+  border-block: 3px double var(--frame);
+  background: var(--band-bg);
+  color: var(--title-ink);
   font-family: "Amiri", "Geeza Pro", serif;
+  -webkit-text-stroke: 0;
+}
+
+.mushaf-name::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--frame-soft);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cg fill='none' stroke='%23000' stroke-width='.8'%3E%3Crect x='4' y='4' width='6' height='6'/%3E%3Crect x='4' y='4' width='6' height='6' transform='rotate(45 7 7)'/%3E%3C/g%3E%3C/svg%3E")
+    center / 0.7em auto repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cg fill='none' stroke='%23000' stroke-width='.8'%3E%3Crect x='4' y='4' width='6' height='6'/%3E%3Crect x='4' y='4' width='6' height='6' transform='rotate(45 7 7)'/%3E%3C/g%3E%3C/svg%3E")
+    center / 0.7em auto repeat;
+}
+
+.mushaf-name > span {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 1.5em;
+  padding-inline: 0.9em;
+  border: 1px solid var(--frame);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 0 0 0 0.15em var(--paper);
 }
 
 .mushaf-name-latin {
   font-family: theme("fontFamily.sans");
-  font-size: 0.55em;
+  font-size: 0.5em;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
+}
+
+.mushaf-name > .mushaf-name-latin {
+  height: 2.4em;
+  padding-inline: 1em;
+}
+
+:root[data-mushaf-palette="plain"] .mushaf-name {
+  border-block: 1px solid var(--frame-soft);
+}
+
+:root[data-mushaf-palette="plain"] .mushaf-name::before {
+  display: none;
 }
 
 .mushaf-ayah[data-state="out"] .w {
@@ -759,6 +1014,36 @@ body {
   .mushaf-ayah:is([data-state="in"], [data-state="out"]):hover .w {
     background: theme("colors.slate.100");
   }
+}
+
+/*
+ * An ayah's end mark is its number: a tap starts a new range. Gold, like the
+ * list's rosettes, so it reads as the thing to tap; indigo while it is a target
+ * for the end of a range being picked.
+ */
+.mushaf-ayah:is([data-state="in"], [data-state="active"], [data-state="concealed"]) .w[data-mark] {
+  color: theme("colors.gold.700");
+}
+
+@media (hover: hover) {
+  .mushaf-line .w[data-mark]:hover {
+    background: theme("colors.gold.50");
+    border-radius: 0.25rem;
+  }
+}
+
+.mushaf[data-picking] .mushaf-ayah:not([data-state="foreign"]) .w[data-mark] {
+  color: theme("colors.primary");
+}
+
+.mushaf-ayah[data-state="pending"] .w {
+  background: theme("colors.indigo.50");
+  color: theme("colors.indigo.950");
+}
+
+.mushaf-ayah[data-state="pending"] .w[data-mark] {
+  background: theme("colors.indigo.100");
+  color: theme("colors.primary");
 }
 
 .mushaf-line .w:focus-visible {
