@@ -3,7 +3,7 @@ import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { EyeIcon, EyeOffIcon } from "../icons/ControlIcons";
 import { selectFieldChevronClass, selectFieldClass, selectLabelClass } from "./selectStyles";
 
-export type PlayerMode = "listen" | "memorize";
+export type PlayerMode = "read" | "memorize";
 
 export type MemorizationSummaryProps = {
   counts: { memorized: number; revise: number; fresh: number };
@@ -11,10 +11,10 @@ export type MemorizationSummaryProps = {
   onToggleRevealAll: () => void;
 };
 
-/** Listen / Memorize, shared by the range bar and the playlist bar. */
+/** Read / Memorize, shared by the range bar and the playlist bar. */
 export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeChange: (mode: PlayerMode) => void }) => (
   <div className="flex shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode">
-    {(["listen", "memorize"] as const).map((value) => (
+    {(["read", "memorize"] as const).map((value) => (
       <button
         key={value}
         type="button"
@@ -24,7 +24,7 @@ export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeCha
           mode === value ? "bg-white text-primary shadow-sm" : "text-slate-600"
         }`}
       >
-        {value === "listen" ? "Listen" : "Memorize"}
+        {value === "read" ? "Read" : "Memorize"}
       </button>
     ))}
   </div>

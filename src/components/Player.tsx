@@ -50,7 +50,7 @@ import ChevronDownIcon from "./icons/ChevronDownIcon";
 /**
  * Layout, top to bottom, in the order it is used:
  * 1. Surah or Playlist, with Text and Focus; then the surah with the offline button.
- * 2. The range: From and To, Save, and Listen / Memorize.
+ * 2. The range: From and To, Save, and Read / Memorize.
  * 3. The ayat, ayah by ayah or as mushaf pages. Only this list scrolls.
  * 4. Playback, always in reach, with the reciter.
  */
@@ -95,7 +95,9 @@ const QuranApp = () => {
     handleAyatClick,
   } = useQuranPlayer();
 
-  const [mode, setMode] = useLocalStorage<PlayerMode>("playerMode", "listen");
+  const [storedMode, setMode] = useLocalStorage<PlayerMode>("playerMode", "read");
+  // Read was called Listen before; anything but Memorize is Read.
+  const mode: PlayerMode = storedMode === "memorize" ? "memorize" : "read";
   // The controls can be hidden for more reading room: in landscape they slide
   // away to an icon rail, in portrait they fold into a one-line bar.
   const [controlsHidden, setControlsHidden] = useLocalStorage<boolean>("controlsHidden", false);

@@ -335,7 +335,7 @@ body {
  * Memorize mode: each row is tinted by its status and carries a bar of the
  * status colour down its leading edge, so a surah's progress reads at a glance.
  * Alternate rows sit a shade apart. The playing row keeps its own indigo, and
- * its bar still says its status. Listen mode has none of this.
+ * its bar still says its status. Read mode has none of this.
  */
 .ayah-row[data-status] {
   --status-bar: theme("colors.slate.300");
