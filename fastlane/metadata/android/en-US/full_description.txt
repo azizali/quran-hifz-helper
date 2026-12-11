@@ -1,0 +1,45 @@
+Hifz Helper is a Quran player built for memorization. Pick a surah or a range of ayahs, choose your reciter, and let each ayah repeat until it stays with you. Then hide the text and recite from memory.
+
+REPEAT UNTIL IT STICKS
+• Play any ayah range within a surah, or tap a single ayah to hear it
+• Repeat each ayah 1 to 20 times before moving on
+• Repeat the whole passage up to 20 times, or loop it until you stop
+• Always know where you are: "Ayah 5 · play 2 of 3 · pass 4 of 10"
+• Speed up playback from 1x to 3x for faster revision
+
+TEST YOURSELF IN MEMORIZE MODE
+Memorize mode covers the Arabic text and translation of every ayah, so you can recite on your own and check yourself. Reveal one ayah at a time, or show them all at once. Mark each ayah as New, Memorized or To revise, and see how much of each surah you have memorized.
+
+READ THE WAY YOU LEARNED
+• Three Quran scripts: Uthmani, IndoPak (Nastaleeq) and Naskh
+• Printed mushaf page layouts that match the printed copy line for line: the 15-line Madinah mushaf, and the 15-line and 16-line IndoPak mushaf
+• Or read ayah by ayah, with the translation under each ayah
+• The ayah being recited is highlighted on the page, and tapping an ayah plays it
+• Tajweed colours with a legend for ghunnah, ikhfa, idgham, iqlab, qalqalah, madd and silent letters
+• Eight text sizes, from compact to large
+
+RECITERS
+Listen to Mishary Rashid Alafasy, Ali Al-Hudhaify or Mahmoud Khalil Al-Husary, streamed ayah by ayah in clear 128 kbps audio.
+
+TRANSLATIONS IN 11 LANGUAGES
+14 translations come built in, including Saheeh International, Al-Hilali & Khan, Yusuf Ali and Pickthall in English, plus Urdu, Indonesian, Malay, Turkish, Bengali, French, German, Spanish and Russian. The app starts with the translation for your phone's language.
+
+PLAYLISTS FOR YOUR DAILY ROUTINE
+• All 30 juz (para) as ready-made playlists, following the Madani or IndoPak divisions
+• Built-in playlists for Manzil, Ruqyah, before sleep, Surah Al-Kahf on Friday, and the last ten surahs
+• Build your own playlists from whole surahs or ayah ranges, and plan them for days of the week
+• Bookmark any surah or passage to come back to it
+
+LISTEN ANYWHERE
+• Recitation keeps playing with the screen off or while you use other apps
+• Control playback from the lock screen and notification
+• Download whole surahs or individual ayahs for offline listening
+• The Quran text, translations and mushaf pages are all built in, so you can read without an internet connection
+
+FIND ANY SURAH QUICKLY
+Search by surah number, name or English meaning. Search understands different spellings and alternative names, such as Ad-Dahr for Al-Insan, or Al-Lahab for Al-Masad.
+
+PRIVATE BY DESIGN
+No account, no sign-in and no tracking. Your bookmarks, playlists, progress and settings stay on your phone.
+
+Whether you are starting hifz, revising your daily portion, or listening to your favorite reciter on the way to work, Hifz Helper helps you spend more time with the Quran.

@@ -116,7 +116,38 @@ If you add a plugin method, update all three.
 
 - **Web**: deploy the `dist/` folder from `pnpm build`.
 - **iOS**: in Xcode, Product > Archive, then upload to App Store Connect. Needs an Apple Developer account.
-- **Android**: in Android Studio, Build > Generate Signed Bundle / APK. Needs a keystore and a Google Play developer account. Keep the keystore safe, Google needs the same one for every update.
+- **Android**: see below.
+
+### Google Play
+
+The app is published from the iLoveCoding Inc. organization account, with Play App Signing (Google holds the app signing key; we sign uploads with an upload key).
+
+1. Increase `versionCode` (and `versionName` if it is a user-visible release) in `android/app/build.gradle`.
+2. Build the signed bundle:
+
+   ```bash
+   pnpm sync
+   cd android
+   JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew bundleRelease
+   ```
+
+   The bundle is `android/app/build/outputs/bundle/release/app-release.aab`.
+3. Write the release notes in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters max) and paste them into the Play Console release.
+
+Signing reads `android/keystore.properties`, which is gitignored and points at the upload keystore in `~/.android-keys/hifz-helper-upload.jks`. Neither file is in the repo, so keep a backup of both (and the password) in a password manager. If the upload key is lost, Google can reset it through Play Console support.
+
+### Store listing and privacy policy
+
+| File | Used for |
+| :-- | :-- |
+| `fastlane/metadata/android/en-US/title.txt` | App name (30 characters max) |
+| `fastlane/metadata/android/en-US/short_description.txt` | Play short description (80 characters max) |
+| `fastlane/metadata/android/en-US/full_description.txt` | Play full description (4,000 characters max) |
+| `fastlane/metadata/android/en-US/changelogs/` | Release notes, one file per `versionCode` |
+| `store-assets/` | Store screenshots, feature graphic and Play icon. Rebuild them from the live app with `pnpm store-assets` (see `.claude/skills/store-assets/SKILL.md`) |
+| `docs/privacy-policy.md` | The Hifz Helper section of https://ilovecoding.org/pages/privacy, used by both stores |
+
+The folders follow fastlane's layout, so `fastlane supply` can upload them later if releases get automated. Play does not allow "best", "#1", "free", "no ads", emojis or ALL CAPS in listing text. Keep feature claims in sync with the app when features change.
 
 ## Notes and todo
 

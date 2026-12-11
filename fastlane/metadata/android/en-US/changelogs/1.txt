@@ -1,0 +1,8 @@
+First release of Hifz Helper, a Quran player built for memorization.
+• Listen to any surah or ayah range with your choice of reciter
+• Repeat each ayah or the whole passage up to 20 times
+• Memorize mode hides the text so you can test yourself
+• Mushaf page layouts, tajweed colours and translations
+• Juz playlists, bookmarks and playback speed up to 3x
+• Download recitations for offline listening
+• Keeps playing in the background, with lock screen and notification controls
