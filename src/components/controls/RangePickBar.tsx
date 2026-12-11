@@ -41,7 +41,7 @@ export const RangePickBar = ({ as: Tag, pendingStart, onCancel, className = "" }
   if (tipSeen) return null;
   return (
     <Tag
-      className={`sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white py-1.5 pl-4 pr-2 text-sm text-slate-600 ${className}`}
+      className={`sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-surface py-1.5 pl-4 pr-2 text-sm text-slate-600 ${className}`}
     >
       <span className="min-w-0 flex-1">
         Tap an ayah <b className="font-semibold text-slate-900">number</b> to start a new range.

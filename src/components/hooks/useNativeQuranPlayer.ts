@@ -56,6 +56,12 @@ const useNativeQuranPlayer = () => {
   const [isReady, setIsReady] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
   const [preloadProgress] = useState({ loaded: 0, total: 0 });
+  // A play request is waiting for the queue to be set.
+  const [isLoading, setIsLoading] = useState(false);
+  // Playback has begun since the queue was set, so its position is worth showing.
+  const [hasStarted, setHasStarted] = useState(false);
+  // True while a queue is being set, so a second play request joins it.
+  const buildingRef = useRef(false);
 
   const isPlayingRef = useRef(false);
   const activeTrackUrlRef = useRef<TrackUrl>("" as TrackUrl);
@@ -142,13 +148,18 @@ const useNativeQuranPlayer = () => {
   const buildAndSetQueue = useCallback(
     async (requestedStartIndex = 0, keepTrackUrl?: TrackUrl) => {
       const thisBuildId = ++buildIdRef.current;
+      buildingRef.current = true;
       isReadyRef.current = false;
       setIsReady(false);
       setBuildError(null);
 
       try {
         const tracks = buildQueueTracks();
-        if (tracks.length === 0) return;
+        if (tracks.length === 0) {
+          buildingRef.current = false;
+          setIsLoading(false);
+          return;
+        }
 
         const localPaths = await getLocalPaths();
         const entries = expandForQueue(tracks, repeat, !continuesToNextSurah);
@@ -195,23 +206,51 @@ const useNativeQuranPlayer = () => {
         setActiveTrackUrl(activeTrack.trackUrl);
         resetQueueCounting();
         publishQueueIndex(entries[startIndex] ? startIndex : 0);
+        buildingRef.current = false;
         isReadyRef.current = true;
         setIsReady(true);
+        setIsLoading(false);
         if (autoPlayRef.current) {
           autoPlayRef.current = false;
           NativeQuranAudio.play().catch(console.error);
         }
       } catch (error) {
         console.error("Failed to build native queue:", error);
+        if (buildIdRef.current === thisBuildId) {
+          buildingRef.current = false;
+          autoPlayRef.current = false;
+          setIsLoading(false);
+        }
         setBuildError(QUEUE_ERROR_MESSAGE);
       }
     },
     [buildQueueTracks, playbackRate, repeat, continuesToNextSurah, resetQueueCounting, publishQueueIndex]
   );
 
-  // Rebuild the queue whenever what plays changes: selection, playlist, qari or auto-advance.
+  // When what plays changes (selection, playlist, qari or auto-advance), the
+  // old queue is dropped. The new one is set on the next play request, or now
+  // if one is waiting: nothing streams for someone who only reads.
   useEffect(() => {
-    buildAndSetQueue(0);
+    if (autoPlayRef.current) {
+      setIsLoading(true);
+      buildAndSetQueue(0);
+      return;
+    }
+    buildIdRef.current++; // a queue being set for the old tracks is now stale
+    buildingRef.current = false;
+    isReadyRef.current = false;
+    setIsReady(false);
+    setIsLoading(false);
+    setHasStarted(false);
+    setBuildError(null);
+    if (isPlayingRef.current) NativeQuranAudio.pause().catch(console.error);
+    const first = tracksToPlay[pendingStartIndexRef.current ?? 0] ?? tracksToPlay[0];
+    if (first) {
+      activeTrackUrlRef.current = first.trackUrl;
+      setActiveTrackUrl(first.trackUrl);
+    }
+    resetQueueCounting();
+    setRepeatCounters(freshRepeatCounters());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tracksToPlay, continuesToNextSurah]);
 
@@ -223,6 +262,7 @@ const useNativeQuranPlayer = () => {
       isFirstRepeatRun.current = false;
       return;
     }
+    if (!isReadyRef.current) return; // no queue yet: the next one is built with these counts
     buildAndSetQueue(0, activeTrackUrlRef.current || undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repeat.each, repeat.whole]);
@@ -236,6 +276,7 @@ const useNativeQuranPlayer = () => {
   // the next rebuild rather than interrupting playback.
   useEffect(() => {
     return subscribeToDownloadChanges((change) => {
+      if (!isReadyRef.current) return; // no queue yet
       if (change === "added" && isPlayingRef.current) return;
       const index = queueEntriesRef.current.findIndex(
         ({ track }) => track.trackUrl === activeTrackUrlRef.current
@@ -256,6 +297,7 @@ const useNativeQuranPlayer = () => {
       NativeQuranAudio.addListener("playbackState", ({ isPlaying: playing }) => {
         isPlayingRef.current = playing;
         setIsPlaying(playing);
+        if (playing) setHasStarted(true);
       }),
       NativeQuranAudio.addListener("queueEnded", () => {
         isPlayingRef.current = false;
@@ -290,35 +332,64 @@ const useNativeQuranPlayer = () => {
     NativeQuranAudio.pause().catch(console.error);
   }, []);
 
+  /** Sets the queue, then plays from a track (an index into tracksToPlay). */
+  const loadThenPlay = useCallback(
+    (index: number) => {
+      pendingStartIndexRef.current = Math.max(index, 0);
+      autoPlayRef.current = true;
+      setIsLoading(true);
+      if (!buildingRef.current) buildAndSetQueue(0);
+    },
+    [buildAndSetQueue]
+  );
+
+  const indexInTracks = useCallback(
+    (trackUrl: TrackUrl) => tracksToPlay.findIndex((t) => t.trackUrl === trackUrl),
+    [tracksToPlay]
+  );
+
   const seekToTrack = useCallback(
     (trackUrl: TrackUrl) => {
+      if (!isReadyRef.current) {
+        const first = indexInTracks(trackUrl);
+        if (first >= 0) loadThenPlay(first);
+        return;
+      }
       const index = queueEntriesRef.current.findIndex(({ track }) => track.trackUrl === trackUrl);
       if (index === -1) return;
       resetQueueCounting();
       NativeQuranAudio.seek({ index }).then(startPlayback).catch(console.error);
     },
-    [startPlayback, resetQueueCounting]
+    [startPlayback, resetQueueCounting, indexInTracks, loadThenPlay]
   );
 
   const handlePlay = useCallback(
     ({ activeTrackUrl: trackUrl }: { activeTrackUrl: TrackUrl }) => {
+      if (!isReadyRef.current) {
+        loadThenPlay(trackUrl ? indexInTracks(trackUrl) : 0);
+        return;
+      }
       if (!trackUrl) {
         startPlayback();
         return;
       }
       seekToTrack(trackUrl);
     },
-    [seekToTrack, startPlayback]
+    [seekToTrack, startPlayback, loadThenPlay, indexInTracks]
   );
 
   const handlePause = useCallback(() => pauseAyat(), [pauseAyat]);
 
   const handleReset = useCallback(() => {
+    if (!isReadyRef.current) {
+      loadThenPlay(0);
+      return;
+    }
     const first = queueEntriesRef.current[0];
     if (!first) return;
     resetQueueCounting();
     NativeQuranAudio.seek({ index: 0 }).then(startPlayback).catch(console.error);
-  }, [startPlayback, resetQueueCounting]);
+  }, [startPlayback, resetQueueCounting, loadThenPlay]);
 
   const handleAyatClick = useCallback((trackUrl: TrackUrl) => seekToTrack(trackUrl), [seekToTrack]);
 
@@ -361,18 +432,22 @@ const useNativeQuranPlayer = () => {
   /** Plays the playlist from a track (an index into its queue). Already queued, it just seeks. */
   const playPlaylist = useCallback(
     (next: Playlist, startIndex = 0) => {
-      if (samePlayback(playlist, next) && isReadyRef.current) {
+      if (samePlayback(playlist, next)) {
         if (playlist !== next) setPlaylist(next); // a new name or days, same queue
+        if (!isReadyRef.current) {
+          loadThenPlay(startIndex);
+          return;
+        }
         resetQueueCounting();
         NativeQuranAudio.seek({ index: startIndex * repeat.each }).then(startPlayback).catch(console.error);
         return;
       }
-      // Plays once the queue is set (or, for the same passages, once the build under way ends).
+      // The tracks change, so the queue is set for them and plays once ready.
       pendingStartIndexRef.current = startIndex;
       autoPlayRef.current = true;
-      if (playlist !== next) setPlaylist(next);
+      setPlaylist(next);
     },
-    [playlist, setPlaylist, repeat.each, resetQueueCounting, startPlayback]
+    [playlist, setPlaylist, repeat.each, resetQueueCounting, startPlayback, loadThenPlay]
   );
 
   /** Keeps the playing copy in step after the playlist is edited, without starting playback. */
@@ -426,8 +501,8 @@ const useNativeQuranPlayer = () => {
   );
 
   const retryAudioBuild = useCallback(() => {
-    buildAndSetQueue(0);
-  }, [buildAndSetQueue]);
+    loadThenPlay(indexInTracks(activeTrackUrlRef.current));
+  }, [loadThenPlay, indexInTracks]);
 
   useEffect(() => {
     document.title = `${title} - ${appName}`;
@@ -468,6 +543,8 @@ const useNativeQuranPlayer = () => {
     audioPlayerRef: nullAudioRef,
     preloadProgress,
     isReady,
+    isLoading,
+    hasStarted,
     buildError,
     handlePlay,
     handlePause,

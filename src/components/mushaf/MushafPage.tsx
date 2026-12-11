@@ -2,6 +2,7 @@ import { memo } from "react";
 import { ayahKey } from "./mushafView";
 import { surahs } from "../../_main/config";
 import { arabicName } from "../../_main/surahSearch";
+import type { QuranScript } from "../quranText";
 import type { MushafGroup, MushafLine, MushafPage as MushafPageData } from "./mushafLayouts";
 
 /**
@@ -27,6 +28,18 @@ export type PageView = {
    * number does in the ayah by ayah layout. Gives the mark's label.
    */
   markLabel?: (ayah: number) => string;
+  /** Which mushaf the page comes from: it sets the digits of the page number. */
+  script: QuranScript;
+};
+
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+// The Urdu forms of 4, 6 and 7 differ, as printed in IndoPak mushafs.
+const URDU_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+
+/** "٥٦٢" or "۵۶۲": the page number as the printed mushaf writes it. */
+const printedNumber = (n: number, script: PageView["script"]) => {
+  const digits = script === "indopak" ? URDU_DIGITS : ARABIC_DIGITS;
+  return String(n).replace(/\d/g, (d) => digits[Number(d)]);
 };
 
 
@@ -134,26 +147,38 @@ const Line = ({ line, view, active }: { line: MushafLine; view: PageView; active
   );
 };
 
-/** One printed page: its surahs and juz on top, the lines, and its number below. */
+/**
+ * One printed page, laid out as the printed mushaf is: the juz and the surah
+ * in the top margin, the lines inside an illuminated frame, and the page number
+ * below in the mushaf's own digits, set in a small eight-pointed medallion.
+ */
 export const MushafPage = memo(({ page, view, active }: PageProps) => {
-  const names = [...new Set(page.lines.map((l) => l.surah))].map((n) => surahs[n - 1].name).join(", ");
+  const pageSurahs = [...new Set(page.lines.map((l) => l.surah))];
+  const names = pageSurahs.map((n) => surahs[n - 1].name).join(", ");
   return (
     <section className="mushaf-page" aria-label={`Page ${page.page}`} data-page={page.page}>
       <header className="mushaf-page-head">
-        <span className="truncate">{names}</span>
         {/* Both words every time: many readers know only one of them. */}
-        {page.juz > 0 && (
-          <span className="shrink-0 tabular-nums">
-            Juz {page.juz} · Para {page.juz}
+        <span className="mushaf-page-juz">{page.juz > 0 && `Juz/Para ${page.juz}`}</span>
+        <span className="mushaf-page-surah" title={names}>
+          <span className="sr-only">{names}</span>
+          <span lang="ar" dir="rtl" aria-hidden="true">
+            {pageSurahs.map((n) => `سورة ${arabicName(n)}`).join(" · ")}
           </span>
-        )}
+        </span>
       </header>
-      <div className="mushaf-lines">
-        {page.lines.map((line) => (
-          <Line key={line.number} line={line} view={view} active={active} />
-        ))}
+      <div className="mushaf-frame">
+        <div className="mushaf-lines">
+          {page.lines.map((line) => (
+            <Line key={line.number} line={line} view={view} active={active} />
+          ))}
+        </div>
       </div>
-      <footer className="mushaf-page-foot tabular-nums">{page.page}</footer>
+      <footer className="mushaf-page-foot">
+        <span className="mushaf-page-number" lang="ar" aria-label={`Page ${page.page}`}>
+          {printedNumber(page.page, view.script)}
+        </span>
+      </footer>
     </section>
   );
 });

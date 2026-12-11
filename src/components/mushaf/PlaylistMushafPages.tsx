@@ -141,6 +141,7 @@ export const PlaylistMushafPages = ({
             if (!slot) return shownSurahs.has(surah) ? "out" : "foreign";
             return memorizing && !revealed[revealKey(slot.item, ayah)] ? "concealed" : "in";
           },
+          script,
           trackUrlOf: (surah, ayah) => {
             const slot = block.slots.get(ayahKey(surah, ayah));
             if (!slot) return undefined;
@@ -153,7 +154,7 @@ export const PlaylistMushafPages = ({
           },
         };
       }),
-    [blocks, memorizing, revealed, tracks, itemStarts, currentItem, currentUrls]
+    [blocks, memorizing, revealed, tracks, itemStarts, currentItem, currentUrls, script]
   );
 
   const fits = useMushafFit(rootRef, blocks);

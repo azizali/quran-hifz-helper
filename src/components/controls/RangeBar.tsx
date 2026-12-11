@@ -21,7 +21,7 @@ export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeCha
         onClick={() => onModeChange(value)}
         aria-pressed={mode === value}
         className={`min-h-9 flex-auto rounded-md px-2.5 text-xs font-semibold ${
-          mode === value ? "bg-white text-primary shadow-sm" : "text-slate-600"
+          mode === value ? "bg-surface text-primary shadow-sm" : "text-slate-600"
         }`}
       >
         {value === "read" ? "Read" : "Memorize"}
@@ -50,7 +50,7 @@ export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: 
     <button
       type="button"
       onClick={onToggleRevealAll}
-      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:text-primary"
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-surface px-3 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:text-primary"
     >
       {anyRevealed ? <EyeOffIcon /> : <EyeIcon />}
       {anyRevealed ? "Hide all" : "Show all"}
@@ -132,7 +132,7 @@ export const RangeBar = ({
   const isWholeSurah = start === 1 && end === numberOfAyats;
 
   return (
-    <div className="shrink-0 border-b border-slate-200 bg-white px-3 pt-1 pb-2">
+    <div className="shrink-0 border-b border-slate-200 bg-surface px-3 pt-1 pb-2">
       <div className="flex items-end gap-1.5">
         <AyahSelect
           id="range-from"
@@ -159,7 +159,7 @@ export const RangeBar = ({
           <span className={selectLabelClass} aria-hidden="true">
             Bookmark
           </span>
-          <div className="flex h-11 divide-x divide-slate-300 rounded-lg border border-slate-300 bg-white">
+          <div className="flex h-11 divide-x divide-slate-300 rounded-lg border border-slate-300 bg-surface">
             <button
               type="button"
               onClick={onToggleBookmark}

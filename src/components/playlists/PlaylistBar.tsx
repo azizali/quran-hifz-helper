@@ -35,13 +35,13 @@ export const PlaylistBar = ({
   const item = playlist.items[itemIndex];
 
   return (
-    <div className="shrink-0 border-b border-slate-200 bg-white px-3 pb-2 pt-1">
+    <div className="shrink-0 border-b border-slate-200 bg-surface px-3 pb-2 pt-1">
       <span className={`${selectLabelClass} mb-0.5 block`}>Playlist</span>
       <button
         type="button"
         onClick={onOpenPlaylist}
         aria-label={`Playlist ${playlist.name}, passage ${itemIndex + 1} of ${count}: see all passages or choose another playlist`}
-        className="flex min-h-12 w-full items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-left hover:border-slate-400"
+        className="flex min-h-12 w-full items-center gap-2 rounded-lg border border-slate-300 bg-surface px-3 text-left hover:border-slate-400"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-semibold text-slate-900">{playlist.name}</span>

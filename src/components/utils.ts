@@ -1,5 +1,5 @@
 import type { TrackObject, TrackUrl } from "../_main/types";
-import qaris, { type QariKey } from "./controls/qari";
+import qaris, { defaultQariKey, type QariKey } from "./controls/qari";
 
 const audioExtention = "mp3"; // 'opus' | 'mp3'
 const audioSrcBaseUrl = `https://everyayah.com/data`;
@@ -21,7 +21,7 @@ export const getTracksToPlay = (
       .toString()
       .padStart(3, "0")}`;
 
-    const qariUrlPath = qaris[qariKey].urlPath;
+    const qariUrlPath = (qaris[qariKey] ?? qaris[defaultQariKey]).urlPath;
     const trackUrl: TrackUrl =
       `${audioSrcBaseUrl}/${qariUrlPath}/${track}.${audioExtention}` as TrackUrl;
 

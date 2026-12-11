@@ -1,4 +1,3 @@
-import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 import qaris, { type QariKey } from "./qari";
 
@@ -12,21 +11,23 @@ const ReciterIcon = () => (
 );
 
 /**
- * The reciter, in the playback bar beside what is playing: it is chosen once
- * and seldom changed, so it sits with the audio rather than above the text.
+ * The reciter, beside Play: it is chosen once and seldom changed, so it sits
+ * with the audio rather than above the text. On narrow phones only the icon
+ * shows; the full name is always in its label.
  */
 export const ReciterButton = ({ qariKey, onClick }: { qariKey: QariKey; onClick: () => void }) => {
-  const name = qaris[qariKey]?.name ?? "Reciter";
+  const qari = qaris[qariKey];
+  const name = qari?.name ?? "Reciter";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={`Reciter: ${name}. Change reciter.`}
-      className="-my-1 flex min-h-10 min-w-0 shrink items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-primary"
+      title={name}
+      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-surface px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-primary"
     >
       <ReciterIcon />
-      <span className="truncate">{name}</span>
-      <ChevronDownIcon width={14} height={14} className="shrink-0 text-slate-500" />
+      <span className="hidden min-[400px]:inline">{qari?.shortName ?? "Reciter"}</span>
     </button>
   );
 };

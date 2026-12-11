@@ -10,6 +10,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Quran Hifz Helper App" />
     <title>Hifz Helper</title>
+    <script>
+      // Dark or light before the first paint (see useAppearance).
+      try {
+        var a = JSON.parse(localStorage.getItem("appearance") || '"system"');
+        var dark = a === "dark" || (a === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.documentElement.dataset.mushafPalette = JSON.parse(localStorage.getItem("mushafPalette") || '"classic"');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

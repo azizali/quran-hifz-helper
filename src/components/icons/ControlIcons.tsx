@@ -37,6 +37,14 @@ export const PlayIcon = (props: IconProps) => (
   </svg>
 );
 
+/** A quarter arc on a faint ring; spins unless reduced motion is asked for. */
+export const SpinnerIcon = ({ className = "", ...props }: IconProps) => (
+  <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden="true" className={`motion-safe:animate-spin ${className}`} {...props}>
+    <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2.5" />
+    <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+  </svg>
+);
+
 export const PauseIcon = (props: IconProps) => (
   <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden="true" {...props}>
     <rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor" />

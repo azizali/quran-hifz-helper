@@ -94,9 +94,10 @@ export const MushafPages = ({
         return ayah >= start && ayah <= end ? "in" : "out";
       },
       trackUrlOf: (surah, ayah) => (surah === surahNumber ? trackOf.get(ayah) : undefined),
+      script,
       markLabel: (ayah) => (picking ? `End the range at ayah ${ayah}` : `Start a new range at ayah ${ayah}`),
     }),
-    [surahNumber, memorizing, revealed, start, end, trackOf, pendingStart, picking]
+    [surahNumber, memorizing, revealed, start, end, trackOf, pendingStart, picking, script]
   );
 
   // Counts the fits: a fit changes every line's height, so the scroll position is set again after it.
@@ -110,10 +111,20 @@ export const MushafPages = ({
       (start === 1 && root?.querySelector<HTMLElement>(`.mushaf-name[data-surah="${surahNumber}"]`)) ||
       root?.querySelector<HTMLElement>(`[data-ayah-start="${start}"]`);
     if (!root || !target) return;
-    const offset = target.getBoundingClientRect().top - root.getBoundingClientRect().top;
+    // A banner near the top of its page shows the whole page, margin and all.
+    const page = target.classList.contains("mushaf-name") ? target.closest<HTMLElement>(".mushaf-page") : null;
+    const nearTop =
+      page && target.getBoundingClientRect().top - page.getBoundingClientRect().top < root.clientHeight * 0.4;
+    // On the first page, start at the very top so the tip above it shows too.
+    if (nearTop && page === root.querySelector(".mushaf-page")) {
+      root.scrollTop = 0;
+      return;
+    }
+    const anchor = nearTop ? page : target;
+    const offset = anchor.getBoundingClientRect().top - root.getBoundingClientRect().top;
     // Keep the ayah clear of the pick bar when it is pinned at the top.
     const pinned = root.querySelector<HTMLElement>(":scope > .sticky")?.offsetHeight ?? 0;
-    root.scrollTop += offset - 40 - pinned;
+    root.scrollTop += offset - (nearTop ? 12 : 40) - pinned;
   }, [start, surahNumber, pages, layout, fits]);
 
   const act = (target: EventTarget) => {

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { LoopIcon, PanelOpenIcon, PauseIcon, PlayIcon, RestartIcon } from "../icons/ControlIcons";
+import { LoopIcon, PanelOpenIcon, PauseIcon, PlayIcon, RestartIcon, SpinnerIcon } from "../icons/ControlIcons";
 
 type ControlsRailProps = {
   isPlaying: boolean;
+  /** Audio is downloading after a play request. */
+  isLoading: boolean;
   onPlay: () => void;
   onPause: () => void;
   onRestart: () => void;
@@ -25,6 +27,7 @@ const LABELS_VISIBLE_MS = 3500;
  */
 export const ControlsRail = ({
   isPlaying,
+  isLoading,
   onPlay,
   onPause,
   onRestart,
@@ -59,11 +62,13 @@ export const ControlsRail = ({
       <button
         type="button"
         onClick={isPlaying ? onPause : onPlay}
-        data-label={isPlaying ? "Pause" : "Play"}
-        aria-label={isPlaying ? "Pause" : "Play"}
-        className={`${button} bg-primary text-white hover:bg-indigo-700`}
+        disabled={isLoading}
+        aria-busy={isLoading || undefined}
+        data-label={isLoading ? "Loading" : isPlaying ? "Pause" : "Play"}
+        aria-label={isLoading ? "Loading audio" : isPlaying ? "Pause" : "Play"}
+        className={`${button} bg-primary text-on-primary hover:bg-indigo-700 disabled:cursor-wait disabled:bg-indigo-400`}
       >
-        {isPlaying ? <PauseIcon /> : <PlayIcon />}
+        {isLoading ? <SpinnerIcon /> : isPlaying ? <PauseIcon /> : <PlayIcon />}
       </button>
       <button
         type="button"

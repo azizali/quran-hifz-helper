@@ -33,9 +33,9 @@ const ROSETTE =
 
 /** The status button takes its status's colour, so the row's tint and its button agree. */
 const STATUS_BUTTON: Record<string, string> = {
-  new: "border-slate-300 bg-white text-slate-700 hover:border-slate-400",
-  revise: "border-revise-500/40 bg-white text-revise-700 hover:border-revise-500",
-  memorized: "border-memorized-500/40 bg-white text-memorized-700 hover:border-memorized-500",
+  new: "border-slate-300 bg-surface text-slate-700 hover:border-slate-400",
+  revise: "border-revise-500/40 bg-surface text-revise-700 hover:border-revise-500",
+  memorized: "border-memorized-500/40 bg-surface text-memorized-700 hover:border-memorized-500",
 };
 
 export type AyahRowProps = {
@@ -100,7 +100,7 @@ export const AyahRow = ({
 }: AyahRowProps) => {
   const statusKey = status ?? "new";
   // The rule between rows and the marker at each start separate the ayat, as in a mushaf.
-  const rowClass = isActive ? "bg-indigo-50" : "bg-white hover:bg-slate-50";
+  const rowClass = isActive ? "bg-indigo-50" : "bg-surface hover:bg-slate-50";
   const textClass = isActive ? "text-indigo-950" : dim ? "text-slate-500" : "text-slate-900";
   const markState: AyahMarkState = mark ?? (isActive ? "active" : dim ? "out" : "in");
 
@@ -215,7 +215,7 @@ export const AyahRow = ({
               type="button"
               onClick={onToggleReveal}
               aria-pressed={!hidden}
-              className="flex min-h-11 min-w-[5.5rem] items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-semibold text-primary hover:border-primary hover:bg-indigo-50"
+              className="flex min-h-11 min-w-[5.5rem] items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-surface px-3 text-sm font-semibold text-primary hover:border-primary hover:bg-indigo-50"
             >
               {hidden ? <EyeIcon /> : <EyeOffIcon />}
               {hidden ? "Show" : "Hide"}

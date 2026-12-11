@@ -225,7 +225,7 @@ const PlaylistsViews = ({
           type="button"
           onClick={() => onPlay(p, 0)}
           aria-label={`Play ${p.name}`}
-          className="mx-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-white hover:bg-indigo-700"
+          className="mx-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-on-primary hover:bg-indigo-700"
         >
           <PlayIcon width={18} height={18} />
         </button>
@@ -272,7 +272,7 @@ const PlaylistsViews = ({
 
         {/* Thirty rows would bury the rest, so the juz are a grid of numbers; a tap shows its surahs. */}
         <section className="mt-5">
-          <SheetSectionLabel>Juz (Para)</SheetSectionLabel>
+          <SheetSectionLabel>Juz/Para</SheetSectionLabel>
           <p className="mb-2 px-1 text-xs text-slate-500">
             The 30 parts of the Quran. A juz and a para are the same part.
           </p>
@@ -286,8 +286,8 @@ const PlaylistsViews = ({
                   aria-current={isActive(p) ? "true" : undefined}
                   className={`grid h-11 w-full place-items-center rounded-lg border text-sm font-semibold tabular-nums ${
                     isActive(p)
-                      ? "border-primary bg-primary text-white"
-                      : "border-slate-200 bg-white text-slate-800 hover:border-primary hover:text-primary"
+                      ? "border-primary bg-primary text-on-primary"
+                      : "border-slate-200 bg-surface text-slate-800 hover:border-primary hover:text-primary"
                   }`}
                 >
                   {i + 1}

@@ -101,7 +101,7 @@ export const DownloadSheet = ({
 
         {isShort && !picking ? (
           <>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
+            <div className="rounded-xl border border-slate-200 bg-surface p-3">
               <div className="font-semibold">Whole surah</div>
               <div className="text-sm text-slate-500">
                 {numberOfAyats} ayahs · about {formatSize(numberOfAyats * avgBytes)}
@@ -145,7 +145,7 @@ export const DownloadSheet = ({
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
               <span className="flex items-center gap-1"><i className="inline-block h-3 w-3 rounded border border-emerald-600 bg-emerald-100" />On device</span>
-              <span className="flex items-center gap-1"><i className="inline-block h-3 w-3 rounded border border-slate-300 bg-white" />Streams</span>
+              <span className="flex items-center gap-1"><i className="inline-block h-3 w-3 rounded border border-slate-300 bg-surface" />Streams</span>
               <span className="flex items-center gap-1"><i className="inline-block h-3 w-3 rounded border border-primary bg-primary" />Selected</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -205,15 +205,15 @@ export const DownloadSheet = ({
                       }}
                       className={`relative h-9 rounded-md border-[1.5px] text-xs tabular-nums ${
                         isSelected
-                          ? "border-primary bg-primary text-white"
+                          ? "border-primary bg-primary text-on-primary"
                           : isSaved
                             ? "border-emerald-600 bg-emerald-100 text-emerald-900"
-                            : "border-slate-300 bg-white"
+                            : "border-slate-300 bg-surface"
                       }`}
                     >
                       {n}
                       {isSaved && (
-                        <span className={`absolute right-[3px] top-[3px] h-1.5 w-1.5 rounded-full ${isSelected ? "bg-white" : "bg-emerald-600"}`} />
+                        <span className={`absolute right-[3px] top-[3px] h-1.5 w-1.5 rounded-full ${isSelected ? "bg-surface" : "bg-emerald-600"}`} />
                       )}
                     </button>
                   );
