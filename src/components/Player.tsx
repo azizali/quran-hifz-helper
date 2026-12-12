@@ -117,6 +117,8 @@ const QuranApp = () => {
   const mushafLayout = findMushafLayout(pageLayout);
   const [showTextSettings, setShowTextSettings] = useState(false);
   const [textScale, setTextScale] = useLocalStorage<number>("ayahTextScale", 1);
+  // Mushaf pages keep their printed lines, so they zoom instead (pinch, or Page size in the Text sheet).
+  const [mushafZoom, setMushafZoom] = useLocalStorage<number>("mushafZoom", 1);
   // On from the first launch, so the feature is seen. Null = Arabic only, once
   // the reader turns it off. An id no longer bundled falls back to none.
   const [translationId, setTranslationId] = useLocalStorage<number | null>("translationId", defaultTranslationId);
@@ -518,7 +520,8 @@ const QuranApp = () => {
           mode={mode}
           revealed={revealed}
           onToggleReveal={(key) => setRevealed((current) => ({ ...current, [key]: !current[key] }))}
-          textScale={textScale}
+          zoom={mushafZoom}
+          onZoomChange={setMushafZoom}
         />
       ) : playlist ? (
         <PlaylistAyatList
@@ -553,7 +556,8 @@ const QuranApp = () => {
           pendingStart={pendingStart}
           onPickNumber={pickNumber}
           onCancelPick={() => setPendingStart(null)}
-          textScale={textScale}
+          zoom={mushafZoom}
+          onZoomChange={setMushafZoom}
         />
       ) : (
         <AyatList
@@ -695,6 +699,8 @@ const QuranApp = () => {
         onTajweedChange={setTajweed}
         textScale={textScale}
         onTextScaleChange={setTextScale}
+        pageZoom={mushafZoom}
+        onPageZoomChange={setMushafZoom}
         translationId={translation?.id ?? null}
         onTranslationChange={setTranslationId}
         appearance={appearance}

@@ -18,7 +18,7 @@ type SourceSwitchProps = {
  */
 export const SourceSwitch = ({ source, onSurah, onPlaylist, todayCount }: SourceSwitchProps) => {
   const tab = (selected: boolean) =>
-    `relative flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold ${
+    `relative flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-semibold ${
       selected ? "bg-surface text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
     }`;
   return (
@@ -45,13 +45,20 @@ export const SourceSwitch = ({ source, onSurah, onPlaylist, todayCount }: Source
         }
         className={tab(source === "playlist")}
       >
-        <PlaylistIcon width={18} height={18} aria-hidden="true" />
+        {/* Today's count sits on the icon's corner, so it fits beside the word on
+            the narrowest phone; "planned for today" is in the label. */}
+        <span className="relative shrink-0">
+          <PlaylistIcon width={18} height={18} aria-hidden="true" />
+          {source === "surah" && todayCount > 0 && (
+            <span
+              className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none tabular-nums text-on-primary ring-2 ring-slate-100"
+              aria-hidden="true"
+            >
+              {todayCount}
+            </span>
+          )}
+        </span>
         Playlist
-        {source === "surah" && todayCount > 0 && (
-          <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold leading-[18px] text-on-primary">
-            {todayCount} today
-          </span>
-        )}
       </button>
     </div>
   );

@@ -4,6 +4,7 @@ import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, findTranslation, type Qura
 import { MUSHAF_LAYOUTS, type PageLayout } from "../mushaf/mushafLayouts";
 import { selectFieldChevronClass, selectFieldClass } from "./selectStyles";
 import { MUSHAF_PALETTES, type Appearance, type MushafPalette } from "../hooks/useAppearance";
+import { PAGE_ZOOM_STEPS } from "../mushaf/useMushafZoom";
 
 type TextSettingsSheetProps = {
   open: boolean;
@@ -17,6 +18,9 @@ type TextSettingsSheetProps = {
   onTajweedChange: (tajweed: boolean) => void;
   textScale: number;
   onTextScaleChange: (scale: number) => void;
+  /** Mushaf page zoom: the size control when pages are shown. */
+  pageZoom: number;
+  onPageZoomChange: (zoom: number) => void;
   /** Translation id, or null for Arabic only. */
   translationId: number | null;
   onTranslationChange: (id: number | null) => void;
@@ -57,6 +61,8 @@ export const TextSettingsSheet = ({
   onTajweedChange,
   textScale,
   onTextScaleChange,
+  pageZoom,
+  onPageZoomChange,
   translationId,
   onTranslationChange,
   appearance,
@@ -71,7 +77,29 @@ export const TextSettingsSheet = ({
     { id: "list", label: "Ayah by ayah", hint: "One ayah per row, with translation" },
     ...MUSHAF_LAYOUTS.map((l) => ({ ...l, hint: `Arabic only · ${l.hint}` })),
   ];
-  const scaleIndex = nearestScaleIndex(textScale);
+  // Text size in the list; in the mushaf, the page itself grows (a pinch can land between steps).
+  const size = asPages
+    ? {
+        title: "Page size",
+        hint: "or pinch the page",
+        percent: Math.round(pageZoom * 100),
+        isDefault: pageZoom === 1,
+        smaller: [...PAGE_ZOOM_STEPS].reverse().find((z) => z < pageZoom - 0.01),
+        larger: PAGE_ZOOM_STEPS.find((z) => z > pageZoom + 0.01),
+        set: onPageZoomChange,
+      }
+    : (() => {
+        const i = nearestScaleIndex(textScale);
+        return {
+          title: "Text size",
+          hint: "",
+          percent: Math.round(TEXT_SCALES[i] * 100),
+          isDefault: i === 1,
+          smaller: TEXT_SCALES[i - 1],
+          larger: TEXT_SCALES[i + 1],
+          set: onTextScaleChange,
+        };
+      })();
   const sizeButton =
     "grid h-11 w-12 place-items-center bg-slate-50 font-semibold text-slate-700 hover:bg-indigo-50 hover:text-primary disabled:text-slate-300 disabled:hover:bg-slate-50";
 
@@ -81,13 +109,13 @@ export const TextSettingsSheet = ({
       <SheetBody>
           <div className="mb-5 flex items-center justify-between gap-3">
             <span>
-              <span className="block text-sm font-semibold text-slate-900">Text size</span>
+              <span className="block text-sm font-semibold text-slate-900">{size.title}</span>
               <span className="block text-xs tabular-nums text-slate-500">
-                {Math.round(TEXT_SCALES[scaleIndex] * 100)}%
-                {scaleIndex !== 1 && (
+                {size.percent}%{size.hint && ` · ${size.hint}`}
+                {!size.isDefault && (
                   <button
                     type="button"
-                    onClick={() => onTextScaleChange(1)}
+                    onClick={() => size.set(1)}
                     className="ml-2 font-semibold text-primary"
                   >
                     Reset
@@ -95,22 +123,22 @@ export const TextSettingsSheet = ({
                 )}
               </span>
             </span>
-            <div className="flex overflow-hidden rounded-lg border border-slate-200" role="group" aria-label="Text size">
+            <div className="flex overflow-hidden rounded-lg border border-slate-200" role="group" aria-label={size.title}>
               <button
                 type="button"
                 className={`${sizeButton} text-sm`}
-                aria-label="Smaller text"
-                disabled={scaleIndex === 0}
-                onClick={() => onTextScaleChange(TEXT_SCALES[scaleIndex - 1])}
+                aria-label={asPages ? "Smaller page" : "Smaller text"}
+                disabled={size.smaller === undefined}
+                onClick={() => size.smaller !== undefined && size.set(size.smaller)}
               >
                 A−
               </button>
               <button
                 type="button"
                 className={`${sizeButton} border-l border-slate-200 text-lg`}
-                aria-label="Larger text"
-                disabled={scaleIndex === TEXT_SCALES.length - 1}
-                onClick={() => onTextScaleChange(TEXT_SCALES[scaleIndex + 1])}
+                aria-label={asPages ? "Larger page" : "Larger text"}
+                disabled={size.larger === undefined}
+                onClick={() => size.larger !== undefined && size.set(size.larger)}
               >
                 A+
               </button>

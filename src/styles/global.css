@@ -698,6 +698,38 @@ body,
   --ink-weight: 0.018em;
   background: color-mix(in srgb, var(--band-bg) 40%, theme("colors.slate.100"));
   padding: 0.5rem 0 1rem;
+  /* Zoomed pages are wider than the screen. Right to left, so the scroll
+     starts at the right edge, where each line begins. Panning is the
+     browser's; a pinch is the page's own (useMushafZoom), never the app's. */
+  direction: rtl;
+  touch-action: pan-x pan-y;
+}
+
+/* Everything inside reads left to right again; only the page's parent stays
+   right to left, so a page wider than the screen overflows to the left. */
+.mushaf > :not(.mushaf-sheet),
+.mushaf-sheet > :not(.mushaf-block),
+.mushaf-block > * {
+  direction: ltr;
+}
+
+.mushaf-sheet {
+  transform-origin: 0 0;
+}
+
+/* The zoom while pinching, centred at the top of the pages. */
+.mushaf-zoom-badge {
+  position: fixed;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: theme("colors.slate.900");
+  color: theme("colors.surface");
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 .mushaf[data-script="indopak"] {
@@ -717,7 +749,7 @@ body,
 
 .mushaf-tip {
   margin: 0 auto 0.5rem;
-  max-width: calc(34rem * var(--ayah-scale, 1));
+  max-width: 34rem;
   font-size: 0.8125rem;
   color: theme("colors.slate.600");
   text-align: center;
@@ -731,7 +763,7 @@ body,
   width: 100%;
   min-height: 2.75rem;
   margin: 0 auto 0.25rem;
-  max-width: calc(34rem * var(--ayah-scale, 1));
+  max-width: 34rem;
   padding-inline: 0.5rem;
   border-radius: 0.5rem;
   font-size: 0.875rem;
@@ -750,8 +782,8 @@ body,
 /* Full width on a phone: the words get every pixel the screen has. */
 .mushaf-page {
   margin: 0 auto 0.75rem;
-  /* The text size setting widens or narrows the page; the lines scale with it. */
-  max-width: calc(34rem * var(--ayah-scale, 1));
+  /* Full width (at most 34rem), times the zoom; the lines scale with the page. */
+  width: calc(min(100%, 34rem) * var(--zoom, 1));
   padding: 0.125rem 0 0.25rem;
   background: var(--paper);
   box-shadow:

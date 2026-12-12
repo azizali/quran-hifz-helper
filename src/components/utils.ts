@@ -52,13 +52,23 @@ export const scrollTrackIntoView = (trackUrl: string) => {
   const listBox = list.getBoundingClientRect();
   const rowBox = row.getBoundingClientRect();
   const margin = 8;
-  if (rowBox.top >= listBox.top + margin && rowBox.bottom <= listBox.bottom - margin) return;
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const behavior = reduceMotion ? "auto" : "smooth";
+
+  // A zoomed mushaf page is wider than the screen: bring the ayah's start
+  // (its right edge, the text being Arabic) into view sideways too.
+  const wide = list.scrollWidth > list.clientWidth + 1;
+  const offSide = wide && (rowBox.right > listBox.right - margin || rowBox.right < listBox.left + margin * 4);
+  const left = offSide ? list.scrollLeft + rowBox.right - (listBox.right - margin) : list.scrollLeft;
+  if (rowBox.top >= listBox.top + margin && rowBox.bottom <= listBox.bottom - margin) {
+    if (offSide) list.scrollTo({ left, behavior });
+    return;
+  }
 
   const rowTop = list.scrollTop + (rowBox.top - listBox.top);
   const fitsCentred = rowBox.height < listBox.height * 0.6;
   const top = fitsCentred ? rowTop - (listBox.height - rowBox.height) / 2 : rowTop - margin;
-  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  list.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? "auto" : "smooth" });
+  list.scrollTo({ top: Math.max(0, top), left, behavior });
 };
 
 export const getActiveAyatNumber = (activeTrackUrl: TrackUrl): number => {

@@ -8,6 +8,8 @@ import { itemAyahCount, itemLabel, revealKey, scrollPassageIntoView, type Playli
 import { MushafPage, type PageView } from "./MushafPage";
 import { ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
 import { findMushafLayout, type MushafLayout, type MushafPage as MushafPageData } from "./mushafLayouts";
+import { useMushafZoom } from "./useMushafZoom";
+import ZoomBadge from "./ZoomBadge";
 
 type PlaylistMushafPagesProps = {
   layout: MushafLayout;
@@ -27,7 +29,9 @@ type PlaylistMushafPagesProps = {
   /** Shown ayahs in Memorize mode, keyed "passage:ayah". */
   revealed: Record<string, boolean>;
   onToggleReveal: (key: string) => void;
-  textScale: number;
+  /** Page zoom, 1 = the page fits the screen. Pinching the pages changes it. */
+  zoom: number;
+  onZoomChange: (zoom: number) => void;
 };
 
 /** An ayah of the playlist printed in a block: which passage it belongs to, and where in it. */
@@ -101,9 +105,12 @@ export const PlaylistMushafPages = ({
   mode,
   revealed,
   onToggleReveal,
-  textScale,
+  zoom,
+  onZoomChange,
 }: PlaylistMushafPagesProps) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const { badge } = useMushafZoom(rootRef, sheetRef, zoom, onZoomChange);
   const memorizing = mode === "memorize";
   const script = findMushafLayout(layout)?.script ?? "uthmani";
   const pagesBySurah = useMushafPagesOf(
@@ -188,7 +195,7 @@ export const PlaylistMushafPages = ({
       data-script={script}
       data-layout={layout}
       className="player-list mushaf min-h-0 flex-1 overflow-y-auto"
-      style={{ "--ayah-scale": textScale } as React.CSSProperties}
+      style={{ "--zoom": zoom } as React.CSSProperties}
       aria-label="Pages of the playlist"
       onPointerDown={() => (touchedRef.current = true)}
       onWheel={() => (touchedRef.current = true)}
@@ -199,7 +206,8 @@ export const PlaylistMushafPages = ({
     >
       {memorizing && blocks && <p className="mushaf-tip">Tap an ayah to show it. Tap it again to hide it.</p>}
       {blocks ? (
-        blocks.map((block, b) => {
+        <div ref={sheetRef} className="mushaf-sheet">
+        {blocks.map((block, b) => {
           const isCurrent = currentItem >= block.first && currentItem <= block.last;
           const surah = surahs[items[block.first].surahNumber - 1];
           return (
@@ -232,10 +240,12 @@ export const PlaylistMushafPages = ({
               ))}
             </div>
           );
-        })
+        })}
+        </div>
       ) : (
         <p className="px-4 py-6 text-sm text-slate-500">Loading the pages…</p>
       )}
+      <ZoomBadge zoom={badge} anchorRef={rootRef} />
     </div>
   );
 };

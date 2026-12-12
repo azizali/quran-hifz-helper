@@ -7,6 +7,8 @@ import { useMushafPages } from "../hooks/useSurahText";
 import { MushafPage, type PageView } from "./MushafPage";
 import { ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
 import { findMushafLayout, type MushafLayout } from "./mushafLayouts";
+import { useMushafZoom } from "./useMushafZoom";
+import ZoomBadge from "./ZoomBadge";
 
 type MushafPagesProps = {
   layout: MushafLayout;
@@ -27,8 +29,9 @@ type MushafPagesProps = {
   pendingStart: number | null;
   onPickNumber: (ayatNumber: number) => void;
   onCancelPick: () => void;
-  /** Reader's text size, 1 = default. Here it sets how wide a page may grow. */
-  textScale: number;
+  /** Page zoom, 1 = the page fits the screen. Pinching the pages changes it. */
+  zoom: number;
+  onZoomChange: (zoom: number) => void;
 };
 
 /**
@@ -60,10 +63,13 @@ export const MushafPages = ({
   pendingStart,
   onPickNumber,
   onCancelPick,
-  textScale,
+  zoom,
+  onZoomChange,
 }: MushafPagesProps) => {
   const pages = useMushafPages(surahNumber, layout);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const { badge } = useMushafZoom(rootRef, sheetRef, zoom, onZoomChange);
   const [start, end] = ayatRange;
   const memorizing = mode === "memorize";
   const script = findMushafLayout(layout)?.script ?? "uthmani";
@@ -151,7 +157,7 @@ export const MushafPages = ({
       data-layout={layout}
       data-picking={picking || undefined}
       className="player-list mushaf min-h-0 flex-1 overflow-y-auto"
-      style={{ "--ayah-scale": textScale } as React.CSSProperties}
+      style={{ "--zoom": zoom } as React.CSSProperties}
       onClick={(e) => act(e.target)}
       onKeyDown={(e) => {
         if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
@@ -164,17 +170,20 @@ export const MushafPages = ({
         <p className="mushaf-tip">Tap an ayah to show it. Tap it again to hide it.</p>
       )}
       {pages ? (
-        pages.map((page) => (
-          <MushafPage
-            key={page.page}
-            page={page}
-            view={view}
-            active={activeAyah && pageHasAyah(page, surahNumber, activeAyah) ? ayahKey(surahNumber, activeAyah) : ""}
-          />
-        ))
+        <div ref={sheetRef} className="mushaf-sheet">
+          {pages.map((page) => (
+            <MushafPage
+              key={page.page}
+              page={page}
+              view={view}
+              active={activeAyah && pageHasAyah(page, surahNumber, activeAyah) ? ayahKey(surahNumber, activeAyah) : ""}
+            />
+          ))}
+        </div>
       ) : (
         <p className="px-4 py-6 text-sm text-slate-500">Loading the pages…</p>
       )}
+      <ZoomBadge zoom={badge} anchorRef={rootRef} />
     </div>
   );
 };
