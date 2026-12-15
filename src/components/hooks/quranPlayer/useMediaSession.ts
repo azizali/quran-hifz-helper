@@ -1,15 +1,15 @@
 import { useCallback, useEffect, type MutableRefObject, type RefObject } from "react";
-import type { TrackUrl } from "../../../_main/types";
+import type { TrackObject, TrackUrl } from "../../../_main/types";
 import { surahs } from "../../../_main/config";
 import { getActiveAyatNumber, getTrackSurahNumber } from "../../utils";
-import type { TrackOffset } from "./types";
 
 type UseMediaSessionParams = {
   artistName: string;
   audioPlayerRef: RefObject<HTMLAudioElement | null>;
   intentToPlayRef: MutableRefObject<boolean>;
   activeTrackUrlRef: MutableRefObject<TrackUrl>;
-  trackOffsetsRef: MutableRefObject<TrackOffset[]>;
+  /** Every track of the range, so next and previous reach past the piece of audio loaded. */
+  tracksRef: MutableRefObject<TrackObject[]>;
   startPlaybackRef: MutableRefObject<() => void>;
   seekToTrackRef: MutableRefObject<(trackUrl: TrackUrl) => void>;
   setIsPlaying: (isPlaying: boolean) => void;
@@ -20,7 +20,7 @@ export function useMediaSession({
   audioPlayerRef,
   intentToPlayRef,
   activeTrackUrlRef,
-  trackOffsetsRef,
+  tracksRef,
   startPlaybackRef,
   seekToTrackRef,
   setIsPlaying,
@@ -65,25 +65,15 @@ export function useMediaSession({
       setPlaybackState("paused");
     });
 
-    navigator.mediaSession.setActionHandler("nexttrack", () => {
-      const offsets = trackOffsetsRef.current;
-      const currentUrl = activeTrackUrlRef.current;
-      const index = offsets.findIndex((offset) => offset.trackUrl === currentUrl);
-
-      if (index >= 0 && index < offsets.length - 1) {
-        seekToTrackRef.current(offsets[index + 1].trackUrl);
-      }
-    });
-
-    navigator.mediaSession.setActionHandler("previoustrack", () => {
-      const offsets = trackOffsetsRef.current;
-      const currentUrl = activeTrackUrlRef.current;
-      const index = offsets.findIndex((offset) => offset.trackUrl === currentUrl);
-
-      if (index > 0) {
-        seekToTrackRef.current(offsets[index - 1].trackUrl);
-      }
-    });
+    // One ayah forward or back from the one playing, within the range.
+    const step = (by: number) => {
+      const tracks = tracksRef.current;
+      const index = tracks.findIndex((track) => track.trackUrl === activeTrackUrlRef.current);
+      const target = index >= 0 ? tracks[index + by] : undefined;
+      if (target) seekToTrackRef.current(target.trackUrl);
+    };
+    navigator.mediaSession.setActionHandler("nexttrack", () => step(1));
+    navigator.mediaSession.setActionHandler("previoustrack", () => step(-1));
 
     return () => {
       navigator.mediaSession.setActionHandler("play", null);
@@ -95,7 +85,7 @@ export function useMediaSession({
     audioPlayerRef,
     intentToPlayRef,
     activeTrackUrlRef,
-    trackOffsetsRef,
+    tracksRef,
     startPlaybackRef,
     seekToTrackRef,
     setIsPlaying,

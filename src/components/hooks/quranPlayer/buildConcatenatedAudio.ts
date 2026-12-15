@@ -12,7 +12,8 @@ type BuildOptions = {
   isStale: () => boolean;
 };
 
-type BuildResult = {
+/** One piece of audio: a playable file and where each of its tracks starts and ends. */
+export type BuiltAudio = {
   blobUrl: string;
   offsets: TrackOffset[];
   duration: number;
@@ -100,7 +101,7 @@ export async function buildConcatenatedAudio({
   tracks,
   onProgress,
   isStale,
-}: BuildOptions): Promise<BuildResult | null> {
+}: BuildOptions): Promise<BuiltAudio | null> {
   try {
     if (tracks.length === 0) {
       return null;

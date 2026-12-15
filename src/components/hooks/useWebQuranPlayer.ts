@@ -12,7 +12,8 @@ import type { Bookmark, SelectionRange } from "../controls/libraryTypes";
 import { defaultQariKey, type QariKey } from "../controls/qari";
 import { getPlaylistTracks, playbackKey, samePlayback, type Playlist } from "../playlists/playlists";
 import { getActiveAyatNumber, getTracksToPlay, scrollTrackIntoView } from "../utils";
-import { buildConcatenatedAudio } from "./quranPlayer/buildConcatenatedAudio";
+import { buildConcatenatedAudio, type BuiltAudio } from "./quranPlayer/buildConcatenatedAudio";
+import { chunkAt, chunkHolds, nextChunkStart } from "./quranPlayer/chunks";
 import type { TrackOffset } from "./quranPlayer/types";
 import {
   freshRepeatCounters,
@@ -59,17 +60,18 @@ const getSelectionLabel = (
  * ARCHITECTURE: Concatenated Audio Playback
  *
  * Instead of swapping audio.src between tracks (which Android kills when
- * the screen is locked), we concatenate ALL track MP3 data into a single
- * blob and set it as the src ONCE. During playback, we use timeupdate
- * to track which ayat is active based on cumulative duration offsets.
+ * the screen is locked), we decode the tracks into a single blob and set it
+ * as the src once. A long range is split into pieces of up to CHUNK_AYAHS
+ * (see chunks.ts), each built while the one before it plays, so memory stays
+ * bounded and Play starts after one piece; src changes only between pieces.
+ * During playback, timeupdate tracks which ayat is active from each track's
+ * offset in the piece.
  *
  * This means:
- * - ZERO src changes during playback
- * - Audio plays as one continuous stream (like a podcast)
- * - Android has no opportunity to kill the audio session
- * - Seeking to a specific ayat = seeking to its time offset
- * - Repeat = seek back to the ayat's start (per-ayat repeat) or to 0 when
- *   the concatenated audio ends (range repeat)
+ * - No src changes within a piece, so a locked Android screen keeps playing
+ * - Seeking to an ayat = seeking to its offset, or loading its piece
+ * - Repeat = seek back to the ayat's start (per-ayat repeat), or back to the
+ *   range's first piece when the last one ends (range repeat)
  *
  * The track list is built WITHOUT repeat settings — repeats are handled
  * purely by seeking. This avoids rebuilding audio when they change.
@@ -158,64 +160,126 @@ const useQuranPlayer = () => {
   // Playback has begun since the audio was loaded, so its position is worth showing.
   const [hasStarted, setHasStarted] = useState(false);
 
-  const buildAndAttachAudio = useCallback(async (tracks: TrackObject[]) => {
-    const audioRef = audioPlayerRef.current;
-    if (!audioRef || tracks.length === 0) return;
+  // ─── Pieces of a long range (see chunks.ts) ───
+  // The audio holds the tracks from chunkStartRef on; trackOffsetsRef[i] is tracksToPlay[chunkStart + i].
+  const chunkStartRef = useRef(0);
+  // Where a build under way starts, so a play request inside it joins it.
+  const buildingStartRef = useRef(0);
+  // The next piece, built while this one plays, and the tracks it was built for.
+  const nextChunkRef = useRef<{ start: number; tracks: TrackObject[]; result: Promise<BuiltAudio | null> } | null>(null);
 
-    const thisBuildId = ++buildIdRef.current;
+  /** Forgets the piece built ahead, freeing its audio once it is ready. */
+  const dropNextChunk = useCallback(() => {
+    nextChunkRef.current?.result.then((built) => built && URL.revokeObjectURL(built.blobUrl));
+    nextChunkRef.current = null;
+  }, []);
 
-    buildingRef.current = true;
-    isReadyRef.current = false;
-    setIsReady(false);
-    setBuildError(null);
+  /**
+   * Builds the piece that follows the one starting at `start`, ready for when
+   * it ends: the next one, or the first again when the range repeats.
+   */
+  const buildNextChunk = useCallback(
+    (start: number) => {
+      dropNextChunk();
+      const tracks = tracksToPlayRef.current;
+      const repeats = repeatRef.current.whole !== 1;
+      const next = nextChunkStart(start, tracks.length) ?? (repeats && start !== 0 ? 0 : null);
+      if (next === null) return;
+      nextChunkRef.current = {
+        start: next,
+        tracks,
+        result: buildConcatenatedAudio({
+          tracks: chunkAt(tracks, next),
+          onProgress: () => {},
+          isStale: () => tracksToPlayRef.current !== tracks,
+        }),
+      };
+    },
+    [dropNextChunk]
+  );
 
-    const result = await buildConcatenatedAudio({
-      tracks,
-      onProgress: setPreloadProgress,
-      isStale: () => buildIdRef.current !== thisBuildId,
-    });
+  /**
+   * Loads the piece of the range that starts at track `start` into the audio
+   * element: the one built ahead if it is that piece, otherwise built now.
+   * `keepProgress` carries the repeat count over, for the next piece of the
+   * same pass; a new position starts it again.
+   */
+  const loadChunk = useCallback(
+    async (start: number, keepProgress = false) => {
+      const audioRef = audioPlayerRef.current;
+      const tracks = tracksToPlayRef.current;
+      if (!audioRef || tracks.length === 0) return;
 
-    if (buildIdRef.current !== thisBuildId) {
-      return;
-    }
-    buildingRef.current = false;
+      const thisBuildId = ++buildIdRef.current;
+      buildingRef.current = true;
+      buildingStartRef.current = start;
+      isReadyRef.current = false;
+      setIsReady(false);
+      setBuildError(null);
 
-    if (!result) {
-      autoPlayAfterBuildRef.current = false;
+      const ahead = nextChunkRef.current;
+      const prebuilt = ahead && ahead.start === start && ahead.tracks === tracks ? ahead.result : null;
+      if (prebuilt) nextChunkRef.current = null;
+      else setIsLoading(true);
+      const result = await (prebuilt ??
+        buildConcatenatedAudio({
+          tracks: chunkAt(tracks, start),
+          onProgress: setPreloadProgress,
+          isStale: () => buildIdRef.current !== thisBuildId,
+        }));
+
+      if (buildIdRef.current !== thisBuildId) {
+        if (result) URL.revokeObjectURL(result.blobUrl);
+        return;
+      }
+      buildingRef.current = false;
+
+      if (!result) {
+        autoPlayAfterBuildRef.current = false;
+        setIsLoading(false);
+        setBuildError(
+          "Failed to load audio. Some tracks may be unavailable or your network is too slow. Please try again."
+        );
+        return;
+      }
+
+      if (concatenatedBlobUrlRef.current) {
+        URL.revokeObjectURL(concatenatedBlobUrlRef.current);
+      }
+      concatenatedBlobUrlRef.current = result.blobUrl;
+      audioRef.src = result.blobUrl;
+      trackOffsetsRef.current = result.offsets;
+      chunkStartRef.current = start;
+
+      // A play request for a later ayah of this piece starts there.
+      const startOffset = result.offsets[startIndexAfterBuildRef.current - start] ?? result.offsets[0];
+      startIndexAfterBuildRef.current = 0;
+      if (startOffset) {
+        if (startOffset.startTime > 0) audioRef.currentTime = startOffset.startTime;
+        setActiveTrackUrl(startOffset.trackUrl);
+        activeTrackUrlRef.current = startOffset.trackUrl;
+      }
+
+      if (keepProgress) {
+        repeatProgressRef.current.ayatIndex = -1;
+        repeatProgressRef.current.ayatPlay = 1;
+        publishRepeatProgress();
+      } else {
+        resetRepeatProgress();
+      }
+      isReadyRef.current = true;
+      setIsReady(true);
       setIsLoading(false);
-      setBuildError(
-        "Failed to load audio. Some tracks may be unavailable or your network is too slow. Please try again."
-      );
-      return;
-    }
+      setBuildError(null);
+      buildNextChunk(start);
 
-    if (concatenatedBlobUrlRef.current) {
-      URL.revokeObjectURL(concatenatedBlobUrlRef.current);
-    }
-
-    concatenatedBlobUrlRef.current = result.blobUrl;
-    audioRef.src = result.blobUrl;
-    trackOffsetsRef.current = result.offsets;
-
-    const startOffset = result.offsets[startIndexAfterBuildRef.current] ?? result.offsets[0];
-    startIndexAfterBuildRef.current = 0;
-    if (startOffset) {
-      if (startOffset.startTime > 0) audioRef.currentTime = startOffset.startTime;
-      setActiveTrackUrl(startOffset.trackUrl);
-      activeTrackUrlRef.current = startOffset.trackUrl;
-    }
-
-    resetRepeatProgress();
-    isReadyRef.current = true;
-    setIsReady(true);
-    setIsLoading(false);
-    setBuildError(null);
-
-    if (autoPlayAfterBuildRef.current) {
-      autoPlayAfterBuildRef.current = false;
-      startPlaybackRef.current();
-    }
-  }, [resetRepeatProgress]);
+      if (autoPlayAfterBuildRef.current) {
+        autoPlayAfterBuildRef.current = false;
+        startPlaybackRef.current();
+      }
+    },
+    [resetRepeatProgress, publishRepeatProgress, buildNextChunk]
+  );
 
   // ─── Document title reflects active ayat ───
   const title = useMemo(
@@ -232,7 +296,7 @@ const useQuranPlayer = () => {
     audioPlayerRef,
     intentToPlayRef,
     activeTrackUrlRef,
-    trackOffsetsRef,
+    tracksRef: tracksToPlayRef,
     startPlaybackRef,
     seekToTrackRef,
     setIsPlaying,
@@ -266,16 +330,19 @@ const useQuranPlayer = () => {
 
   /**
    * Downloads the audio, then plays from a track (an index into tracksToPlay).
-   * A build already under way for the same tracks is joined, not restarted.
+   * A build already under way for the piece holding that track is joined, not restarted.
    */
   const loadThenPlay = useCallback(
     (index: number) => {
-      startIndexAfterBuildRef.current = Math.max(index, 0);
+      const target = Math.max(index, 0);
+      startIndexAfterBuildRef.current = target;
       autoPlayAfterBuildRef.current = true;
       setIsLoading(true);
-      if (!buildingRef.current) buildAndAttachAudio(tracksToPlayRef.current);
+      const joining =
+        buildingRef.current && chunkHolds(buildingStartRef.current, target, tracksToPlayRef.current.length);
+      if (!joining) loadChunk(target);
     },
-    [buildAndAttachAudio]
+    [loadChunk]
   );
 
   /** Stops a download a play request started; the audio is fetched again on the next Play. */
@@ -309,14 +376,17 @@ const useQuranPlayer = () => {
       return;
     }
 
-    const offset = trackOffsetsRef.current[index];
-    if (offset) {
-      audioRef.currentTime = offset.startTime;
-      resetRepeatProgress();
-      setActiveTrackUrl(offset.trackUrl);
-      activeTrackUrlRef.current = offset.trackUrl;
-      startPlayback();
+    // An ayah in another piece of the range loads that piece.
+    const offset = trackOffsetsRef.current[index - chunkStartRef.current];
+    if (!offset) {
+      loadThenPlay(index);
+      return;
     }
+    audioRef.currentTime = offset.startTime;
+    resetRepeatProgress();
+    setActiveTrackUrl(offset.trackUrl);
+    activeTrackUrlRef.current = offset.trackUrl;
+    startPlayback();
   }, [startPlayback, resetRepeatProgress, loadThenPlay]);
 
   // Offsets match tracksToPlay once built; before that, the track list itself gives the index.
@@ -378,22 +448,7 @@ const useQuranPlayer = () => {
 
   const handlePause = useCallback(() => pauseAyat(), [pauseAyat]);
 
-  const handleReset = useCallback(() => {
-    const audioRef = audioPlayerRef.current;
-    if (!audioRef) return;
-    if (!isReadyRef.current) {
-      seekToIndex(0);
-      return;
-    }
-    audioRef.currentTime = 0;
-    resetRepeatProgress();
-    if (trackOffsetsRef.current.length > 0) {
-      const first = trackOffsetsRef.current[0];
-      setActiveTrackUrl(first.trackUrl);
-      activeTrackUrlRef.current = first.trackUrl;
-    }
-    startPlayback();
-  }, [startPlayback, resetRepeatProgress, seekToIndex]);
+  const handleReset = useCallback(() => seekToIndex(0), [seekToIndex]);
 
   const handleAyatClick = useCallback(
     (trackUrl: TrackUrl) => seekToTrack(trackUrl),
@@ -415,6 +470,17 @@ const useQuranPlayer = () => {
     },
     onPlaybackStopped: () => setPlaybackState("none"),
     onRepeatProgress: publishRepeatProgress,
+    playNextChunk: () => {
+      const next = nextChunkStart(chunkStartRef.current, tracksToPlayRef.current.length);
+      if (next === null) return false;
+      loadChunk(next, true).then(() => startPlayback());
+      return true;
+    },
+    replayRange: () => {
+      if (chunkStartRef.current === 0 && nextChunkStart(0, tracksToPlayRef.current.length) === null) return false;
+      loadChunk(0, true).then(() => startPlayback());
+      return true;
+    },
   });
 
   // ─── Drop the old audio when the tracks change ───
@@ -428,6 +494,8 @@ const useQuranPlayer = () => {
     handleStopAll();
     buildIdRef.current++; // a build of the old tracks is now stale
     buildingRef.current = false;
+    dropNextChunk();
+    chunkStartRef.current = 0;
     isReadyRef.current = false;
     setIsReady(false);
     setHasStarted(false);
@@ -448,12 +516,11 @@ const useQuranPlayer = () => {
     activeTrackUrlRef.current = first.trackUrl;
     resetRepeatProgress();
     if (autoPlayAfterBuildRef.current) {
-      setIsLoading(true);
-      buildAndAttachAudio(tracksToPlay);
+      loadChunk(startIndexAfterBuildRef.current);
     } else {
       setIsLoading(false);
     }
-  }, [tracksToPlay, handleStopAll, buildAndAttachAudio, resetRepeatProgress]);
+  }, [tracksToPlay, handleStopAll, loadChunk, dropNextChunk, resetRepeatProgress]);
 
   useEffect(() => {
     if (!isReady || !intentToPlayRef.current || isPlaying) return;

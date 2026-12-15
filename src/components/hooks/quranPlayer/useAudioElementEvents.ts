@@ -1,4 +1,4 @@
-import { useEffect, type MutableRefObject, type RefObject } from "react";
+import { useEffect, useEffectEvent, type MutableRefObject, type RefObject } from "react";
 import type { TrackUrl } from "../../../_main/types";
 import { REPEAT_FOREVER, type RepeatSettings } from "./repeatSettings";
 import type { TrackOffset } from "./types";
@@ -33,6 +33,13 @@ type UseAudioElementEventsParams = {
   onPlaybackStopped: () => void;
   /** Called whenever repeatProgressRef changes, so the counters on screen can follow. */
   onRepeatProgress: () => void;
+  /**
+   * The audio holds one piece of a long range: at its end, the player moves
+   * on to the next piece and returns true, or returns false at the range's end.
+   */
+  playNextChunk: () => boolean;
+  /** A range pass repeats: the player goes back to its first piece and returns true, or false when it is already loaded. */
+  replayRange: () => boolean;
 };
 
 export function useAudioElementEvents({
@@ -47,7 +54,16 @@ export function useAudioElementEvents({
   onTrackChanged,
   onPlaybackStopped,
   onRepeatProgress,
+  playNextChunk,
+  replayRange,
 }: UseAudioElementEventsParams) {
+  // The player's callbacks, always the latest, so the listeners are added once per audio element.
+  const trackChanged = useEffectEvent(onTrackChanged);
+  const playbackStopped = useEffectEvent(onPlaybackStopped);
+  const repeatProgressed = useEffectEvent(onRepeatProgress);
+  const nextChunk = useEffectEvent(playNextChunk);
+  const replay = useEffectEvent(replayRange);
+
   useEffect(() => {
     const audioElement = audioPlayerRef.current;
     if (!audioElement) return;
@@ -63,7 +79,7 @@ export function useAudioElementEvents({
           if (trackUrl !== activeTrackUrlRef.current) {
             activeTrackUrlRef.current = trackUrl;
             setActiveTrackUrl(trackUrl);
-            onTrackChanged();
+            trackChanged();
           }
 
           break;
@@ -86,13 +102,13 @@ export function useAudioElementEvents({
       if (index !== progress.ayatIndex) {
         progress.ayatIndex = index;
         progress.ayatPlay = 1;
-        onRepeatProgress();
+        repeatProgressed();
         return;
       }
       if (each > 1 && progress.ayatPlay < each && time >= offsets[index].endTime - 0.06) {
         progress.ayatPlay++;
         audioElement.currentTime = offsets[index].startTime;
-        onRepeatProgress();
+        repeatProgressed();
       }
     };
     const startRepeatWatch = () => {
@@ -103,28 +119,34 @@ export function useAudioElementEvents({
 
     const onEnded = () => {
       stopRepeatWatch();
+      // The end of one piece of a long range is not the end of the range.
+      if (nextChunk()) return;
       const { whole } = repeatRef.current;
       const progress = repeatProgressRef.current;
       progress.rangePasses++;
       if (whole === REPEAT_FOREVER || progress.rangePasses < whole) {
         progress.ayatIndex = -1;
         progress.ayatPlay = 1;
+        if (replay()) {
+          repeatProgressed();
+          return;
+        }
         audioElement.currentTime = 0;
         const firstTrack = trackOffsetsRef.current[0];
         if (firstTrack) {
           setActiveTrackUrl(firstTrack.trackUrl);
           activeTrackUrlRef.current = firstTrack.trackUrl;
         }
-        onRepeatProgress();
+        repeatProgressed();
         audioElement.play().catch(console.error);
         return;
       }
 
       repeatProgressRef.current = freshRepeatProgress();
-      onRepeatProgress();
+      repeatProgressed();
       intentToPlayRef.current = false;
       setIsPlaying(false);
-      onPlaybackStopped();
+      playbackStopped();
     };
 
     const onPause = () => {
@@ -162,8 +184,5 @@ export function useAudioElementEvents({
     activeTrackUrlRef,
     setActiveTrackUrl,
     setIsPlaying,
-    onTrackChanged,
-    onPlaybackStopped,
-    onRepeatProgress,
   ]);
 }
