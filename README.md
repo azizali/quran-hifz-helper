@@ -17,9 +17,11 @@ A Quran memorization practice player built with React, Vite, TypeScript and Tail
 
 | For | You need |
 | :-- | :-- |
-| Everything | Node 20+ and [pnpm](https://pnpm.io) (`corepack enable` picks up the pinned version) |
-| iOS | macOS, Xcode (full app, not just Command Line Tools), an iOS simulator or device |
-| Android | Android Studio (SDK + an emulator or device). JDK 21 is downloaded automatically by Gradle |
+| Everything | Node 24+ and [pnpm](https://pnpm.io) (`corepack enable` picks up the pinned version) |
+| iOS | macOS, Xcode 27+ (full app, not just Command Line Tools), an iOS simulator or device |
+| Android | Android Studio 2026.1.4+ (SDK + an emulator or device). JDK 21 is downloaded automatically by Gradle |
+
+The apps run on iOS 16+ and Android 8.0+ (API 26).
 
 Then install dependencies once:
 
@@ -101,7 +103,7 @@ The two platforms play audio differently on purpose. The web player stitches aya
 
 The native audio plugin is a local plugin. Its code lives in the app projects, not in `node_modules`:
 
-- iOS: `ios/App/App/NativeQuranAudioPlugin.swift`, registered in `ios/App/App/AppBridgeViewController.swift`
+- iOS: `ios/App/App/NativeQuranAudioPlugin.swift`, registered in `ios/App/App/AppBridgeViewController.swift` (which `CapacitorView.swift` hosts; keep it that way, or the plugin is missing)
 - Android: `android/app/src/main/java/com/azizali/quran/NativeQuranAudioPlugin.kt` and `QuranPlaybackService.kt`, registered in `MainActivity.java`
 - TypeScript contract: `src/native-audio/definitions.ts`
 
@@ -177,4 +179,4 @@ Additional features
 
 ## Tech stack
 
-React 18, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, usehooks-ts, Capacitor 8 (iOS via Swift Package Manager), AVFoundation (iOS), Media3 ExoPlayer (Android).
+React 19, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, usehooks-ts, Capacitor 9 (iOS via Swift Package Manager), AVFoundation (iOS), Media3 ExoPlayer (Android).
