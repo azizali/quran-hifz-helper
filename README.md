@@ -75,6 +75,7 @@ All commands run from the project root.
 | `pnpm build` | Type-check and build the web app to `dist/` |
 | `pnpm preview` | Preview the production web build |
 | `pnpm lint` | Run ESLint |
+| `pnpm test` | Run the unit tests once (`pnpm test:watch` reruns them on save) |
 | `pnpm sync` | Build the web app and copy it into both native projects |
 | `pnpm ios` | Build, sync, and open the iOS project in Xcode |
 | `pnpm android` | Build, sync, and open the Android project in Android Studio |

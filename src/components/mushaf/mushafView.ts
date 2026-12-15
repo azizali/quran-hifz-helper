@@ -24,13 +24,43 @@ export const ayahKey = (surah: number, ayah: number) => `${surah}:${ayah}`;
 export const pageHasAyah = (page: MushafPage, surah: number, ayah: number) =>
   page.lines.some((l) => l.surah === surah && l.kind === "text" && l.groups.some((g) => g.ayah === ayah));
 
+/** A page's line as measured: its natural width, and what kind of line it is. */
+export type MeasuredLine = { width: number; isText: boolean; mayCentre: boolean };
+
+/** How a page is fitted: its measure, and per line whether it is centred and how its letters scale. */
+export type PageFit = { measure: number; lines: { short: boolean; fitX: number }[] };
+
+/**
+ * Fits one page from its lines' natural widths. The measure is the median of
+ * the lines stretched to the width, but never under the widest line squeezed
+ * as far as it may go. Each text line's letters then scale towards the measure
+ * (fitX: under 1 draws them narrower, over 1 wider), within the limits above.
+ */
+export const fitPage = (lines: MeasuredLine[]): PageFit => {
+  const widest = Math.max(1, ...lines.map((l) => l.width));
+  const short = lines.map((l) => l.mayCentre && l.width < widest * SHORT_LINE);
+  const full = lines
+    .filter((l, i) => l.isText && !short[i])
+    .map((l) => l.width)
+    .sort((a, b) => a - b);
+  const median = full.length ? full[Math.floor(full.length / 2)] : widest;
+  const measure = Math.max(median, widest * MAX_SQUEEZE);
+  return {
+    measure,
+    lines: lines.map((l, i) => ({
+      short: short[i],
+      fitX: l.isText && !short[i] && l.width > 0 ? Math.min(MAX_STRETCH, measure / l.width) : 1,
+    })),
+  };
+};
+
 /**
  * Fits the pages under `rootRef` to its width: every line is laid out at one
  * size and measured once. A page's measure is its typical line (the median),
  * not its widest, so most lines need little space added between words: CSS
  * scales the page so a line of that measure fills the width (see .mushaf-line),
- * and each line's letters take up some of the difference (--fit-x). Runs again when `content` changes and once the
- * mushaf font arrives. Returns a count of fits, since each changes line heights.
+ * and each line's letters take up some of the difference (--fit-x; see
+ * fitPage). Runs again when `content` changes and once the mushaf font arrives. Returns a count of fits, since each changes line heights.
  */
 export const useMushafFit = (rootRef: RefObject<HTMLElement>, content: unknown) => {
   const [fits, setFits] = useState(0);
@@ -42,28 +72,23 @@ export const useMushafFit = (rootRef: RefObject<HTMLElement>, content: unknown) 
       if (cancelled) return;
       root.dataset.fit = "measuring";
       root.querySelectorAll<HTMLElement>(".mushaf-line").forEach((line) => line.style.removeProperty("--fit-x"));
+      // Measure every page before changing any, so the layout is read once.
       const measured = Array.from(root.querySelectorAll<HTMLElement>(".mushaf-page"), (pageEl) => {
         const lines = Array.from(pageEl.querySelectorAll<HTMLElement>('.mushaf-line:not([data-kind="name"])'));
-        return { pageEl, lines, widths: lines.map((line) => line.offsetWidth) };
-      });
-      for (const { pageEl, lines, widths } of measured) {
-        const widest = Math.max(1, ...widths);
-        const isShort = lines.map(
-          (line, i) => line.hasAttribute("data-may-centre") && widths[i] < widest * SHORT_LINE
+        const fit = fitPage(
+          lines.map((line) => ({
+            width: line.offsetWidth,
+            isText: line.dataset.kind === "text",
+            mayCentre: line.hasAttribute("data-may-centre"),
+          }))
         );
-        // Lines that are stretched to the width: what the measure is taken from.
-        const full = lines
-          .map((line, i) => (line.dataset.kind === "text" && !isShort[i] ? widths[i] : 0))
-          .filter(Boolean)
-          .sort((a, b) => a - b);
-        const median = full.length ? full[Math.floor(full.length / 2)] : widest;
-        // The widest line may only be squeezed so far; that sets how small the measure can go.
-        const measure = Math.max(median, widest * MAX_SQUEEZE);
-        pageEl.style.setProperty("--natural", String(measure));
+        return { pageEl, lines, fit };
+      });
+      for (const { pageEl, lines, fit } of measured) {
+        pageEl.style.setProperty("--natural", String(fit.measure));
         lines.forEach((line, i) => {
-          line.toggleAttribute("data-short", isShort[i]);
-          if (line.dataset.kind !== "text" || isShort[i]) return;
-          const fitX = Math.min(MAX_STRETCH, measure / widths[i]);
+          const { short, fitX } = fit.lines[i];
+          line.toggleAttribute("data-short", short);
           if (Math.abs(fitX - 1) > 0.002) line.style.setProperty("--fit-x", fitX.toFixed(4));
         });
       }
