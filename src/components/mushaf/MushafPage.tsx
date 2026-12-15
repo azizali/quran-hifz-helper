@@ -176,7 +176,12 @@ export const MushafPage = memo(({ page, view, active }: PageProps) => {
         </div>
       </div>
       <footer className="mushaf-page-foot">
-        <span className="mushaf-page-number" lang="ar" aria-label={`Page ${page.page}`}>
+        <span
+          className="mushaf-page-number"
+          lang="ar"
+          aria-label={`Page ${page.page}`}
+          data-digits={String(page.page).length}
+        >
           {printedNumber(page.page, view.script)}
         </span>
       </footer>
