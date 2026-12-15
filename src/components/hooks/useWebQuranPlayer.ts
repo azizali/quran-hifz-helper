@@ -278,6 +278,15 @@ const useQuranPlayer = () => {
     [buildAndAttachAudio]
   );
 
+  /** Stops a download a play request started; the audio is fetched again on the next Play. */
+  const cancelLoading = useCallback(() => {
+    buildIdRef.current++; // the build under way is now stale and stops fetching
+    buildingRef.current = false;
+    autoPlayAfterBuildRef.current = false;
+    setIsLoading(false);
+    setPreloadProgress({ loaded: 0, total: 0 });
+  }, []);
+
   useEffect(() => {
     startPlaybackRef.current = () => {
       if (isReadyRef.current) startPlayback();
@@ -638,6 +647,7 @@ const useQuranPlayer = () => {
     handlePause,
     handleReset,
     handleAyatClick,
+    cancelLoading,
     retryAudioBuild,
   };
 };

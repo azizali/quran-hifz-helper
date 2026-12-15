@@ -343,6 +343,15 @@ const useNativeQuranPlayer = () => {
     [buildAndSetQueue]
   );
 
+  /** Stops setting up the queue a play request started; Play starts it again. */
+  const cancelLoading = useCallback(() => {
+    buildIdRef.current++; // the queue being set is now stale
+    buildingRef.current = false;
+    autoPlayRef.current = false;
+    pendingStartIndexRef.current = null;
+    setIsLoading(false);
+  }, []);
+
   const indexInTracks = useCallback(
     (trackUrl: TrackUrl) => tracksToPlay.findIndex((t) => t.trackUrl === trackUrl),
     [tracksToPlay]
@@ -550,6 +559,7 @@ const useNativeQuranPlayer = () => {
     handlePause,
     handleReset,
     handleAyatClick,
+    cancelLoading,
     retryAudioBuild,
   };
 };
