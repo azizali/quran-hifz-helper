@@ -6,7 +6,7 @@ import { useMushafPagesOf } from "../hooks/useSurahText";
 import { PlayIcon } from "../icons/ControlIcons";
 import { itemAyahCount, itemLabel, revealKey, scrollPassageIntoView, type PlaylistItem } from "../playlists/playlists";
 import { MushafPage, type PageView } from "./MushafPage";
-import { ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
+import { MEMORIZE_TIP, ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
 import { findMushafLayout, type MushafLayout, type MushafPage as MushafPageData } from "./mushafLayouts";
 import { useMushafZoom } from "./useMushafZoom";
 import ZoomBadge from "./ZoomBadge";
@@ -183,7 +183,9 @@ export const PlaylistMushafPages = ({
     if (!hit || !blocks || !blockEl) return false;
     const slot = blocks[Number(blockEl.dataset.block)]?.slots.get(ayahKey(hit.surah, hit.ayah));
     if (!slot) return false;
-    if (memorizing) onToggleReveal(revealKey(slot.item, hit.ayah));
+    // In Memorize mode the words show and hide, so only the end mark selects.
+    const onMark = Boolean((target as HTMLElement).closest(".w.e"));
+    if (memorizing && !onMark) onToggleReveal(revealKey(slot.item, hit.ayah));
     else onTapAyah(slot.item, slot.offset);
     return true;
   };
@@ -204,7 +206,7 @@ export const PlaylistMushafPages = ({
         if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
       }}
     >
-      {memorizing && blocks && <p className="mushaf-tip">Tap an ayah to show it. Tap it again to hide it.</p>}
+      {memorizing && blocks && <p className="mushaf-tip">{MEMORIZE_TIP}</p>}
       {blocks ? (
         <div ref={sheetRef} className="mushaf-sheet">
         {blocks.map((block, b) => {

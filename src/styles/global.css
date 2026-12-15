@@ -318,18 +318,6 @@ body,
   color: theme("colors.on-primary");
 }
 
-.group\/num:hover .ayah-mark:is([data-mark="in"], [data-mark="out"], [data-mark="edge"]) {
-  --mark-ring: theme("colors.primary");
-  --mark-fill: theme("colors.indigo.50");
-  color: theme("colors.primary");
-}
-
-.group\/num:focus-visible {
-  outline: 2px solid theme("colors.primary");
-  outline-offset: -2px;
-  border-radius: 0.5rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ayah-mark,
   .ayah-mark path {
@@ -927,9 +915,9 @@ body,
  * (--fit-x, set by useMushafFit): the line is laid out at the width that,
  * once scaled, exactly fills the page, and its words justify within that.
  */
-.mushaf-line[style*="--fit-x"] {
-  width: calc(100% / var(--fit-x));
-  transform: scaleX(var(--fit-x));
+.mushaf-line[data-kind="text"] {
+  width: calc(100% / var(--fit-x, 1));
+  transform: scaleX(var(--fit-x, 1));
   transform-origin: left center;
 }
 

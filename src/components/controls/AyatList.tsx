@@ -4,6 +4,7 @@ import type { MemorizationStatus } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
 import AyahRow, { type AyahMarkState } from "./AyahRow";
+import { describeAyahTap } from "../hooks/useAyahSelection";
 import type { PlayerMode } from "./RangeBar";
 
 interface AyatListProps {
@@ -18,8 +19,8 @@ interface AyatListProps {
   selectedAyah: number | null;
   /** Audio is playing: a tap moves playback. Otherwise a tap selects. */
   isPlaying: boolean;
-  /** A tap on an ayah, its words or its number alike. `track` is missing outside the range. */
-  onTapAyah: (ayatNumber: number, track: TrackUrl | undefined) => void;
+  /** A tap on an ayah, its words or its number alike. */
+  onTapAyah: (ayatNumber: number) => void;
   mode: PlayerMode;
   revealed: Record<string, boolean>;
   onToggleReveal: (ayatNumber: number) => void;
@@ -92,14 +93,6 @@ export const AyatList: React.FC<AyatListProps> = ({
         const isFrom = selected && n === start;
         const isTo = selected && n === end;
         const mark: AyahMarkState = isSelected ? "pending" : isActive ? "active" : isFrom || isTo ? "edge" : selected ? "in" : "out";
-        const tapLabel =
-          selectedAyah !== null
-            ? isSelected
-              ? `Select ayah ${n} alone`
-              : `Select ayahs ${Math.min(n, selectedAyah)} to ${Math.max(n, selectedAyah)}`
-            : isPlaying && track
-              ? `Play ayah ${n}`
-              : `Select ayah ${n}`;
 
         return (
           <AyahRow
@@ -116,8 +109,8 @@ export const AyatList: React.FC<AyatListProps> = ({
             mark={mark}
             rangeEdge={[isFrom && "from", isTo && "to"].filter(Boolean).join(" ")}
             edgeLabel={isEdge ? (isFrom ? "From" : "To") : undefined}
-            onPlay={() => onTapAyah(n, track?.trackUrl)}
-            playLabel={tapLabel}
+            onPlay={() => onTapAyah(n)}
+            playLabel={describeAyahTap(n, selectedAyah, isPlaying && Boolean(track))}
             memorizing={memorizing}
             hidden={hidden}
             status={statuses[n]}

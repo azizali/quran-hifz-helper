@@ -57,9 +57,6 @@ export type AyahRowProps = {
   rangeEdge?: string;
   /** "From" or "To" under the numeral. */
   edgeLabel?: string;
-  /** The numeral as a button (pick a range); without it, plain text. */
-  onNumber?: () => void;
-  numberLabel?: string;
   onPlay: () => void;
   playLabel: string;
   memorizing: boolean;
@@ -87,8 +84,6 @@ export const AyahRow = ({
   mark,
   rangeEdge,
   edgeLabel,
-  onNumber,
-  numberLabel,
   onPlay,
   playLabel,
   memorizing,
@@ -164,22 +159,10 @@ export const AyahRow = ({
       className={`ayah-row flex cursor-pointer border-b border-slate-200 last:border-b-0 ${rowClass}`}
     >
       <div className="ayat-gutter flex w-14 shrink-0 flex-col items-center pt-1.5">
-        {onNumber ? (
-          // A 44px tap target around a small numeral; no circle.
-          <button
-            type="button"
-            onClick={onNumber}
-            aria-label={numberLabel}
-            title={numberLabel}
-            className="group/num grid h-11 min-w-11 place-items-center"
-          >
-            {numeralBox}
-          </button>
-        ) : (
-          <span className="grid h-11 min-w-11 place-items-center" aria-hidden="true">
-            {numeralBox}
-          </span>
-        )}
+        {/* Part of the row's tap target, as the words are. */}
+        <span className="grid h-11 min-w-11 place-items-center" aria-hidden="true">
+          {numeralBox}
+        </span>
         {edgeLabel && <span className="range-tag">{edgeLabel}</span>}
       </div>
       <div className="min-w-0 flex-1 py-1.5 pr-3">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { PlayTarget } from "../hooks/useAyahSelection";
 import { CloseIcon, LoopIcon, PanelOpenIcon, PauseIcon, PlayIcon, RestartIcon, SpinnerIcon } from "../icons/ControlIcons";
 
 type ControlsRailProps = {
@@ -8,8 +9,8 @@ type ControlsRailProps = {
   onPlay: () => void;
   /** Stops a download started by Play. */
   onCancelLoading: () => void;
-  /** The ayah a reader tapped, which Play starts from. */
-  playFromAyah?: number;
+  /** What Play will play, as the Play bar names it. */
+  playTarget?: PlayTarget;
   onPause: () => void;
   onRestart: () => void;
   onOpenRepeat: () => void;
@@ -34,7 +35,7 @@ export const ControlsRail = ({
   isLoading,
   onPlay,
   onCancelLoading,
-  playFromAyah,
+  playTarget,
   onPause,
   onRestart,
   onOpenRepeat,
@@ -50,6 +51,14 @@ export const ControlsRail = ({
     const timer = window.setTimeout(() => setLabelsShown(false), LABELS_VISIBLE_MS);
     return () => window.clearTimeout(timer);
   }, []);
+
+  const playLabel = isLoading
+    ? { shown: "Loading: tap to cancel", spoken: "Loading audio. Tap to cancel." }
+    : isPlaying
+      ? { shown: "Pause", spoken: "Pause" }
+      : playTarget
+        ? { shown: `Play ${playTarget.text}`, spoken: `Play ${playTarget.spoken}` }
+        : { shown: "Play", spoken: "Play" };
 
   const button = "rail-tip grid h-11 w-11 place-items-center rounded-[10px]";
 
@@ -69,8 +78,8 @@ export const ControlsRail = ({
         type="button"
         onClick={isLoading ? onCancelLoading : isPlaying ? onPause : onPlay}
         aria-busy={isLoading || undefined}
-        data-label={isLoading ? "Loading: tap to cancel" : isPlaying ? "Pause" : playFromAyah ? `Play from ${playFromAyah}` : "Play"}
-        aria-label={isLoading ? "Loading audio. Tap to cancel." : isPlaying ? "Pause" : playFromAyah ? `Play from ayah ${playFromAyah}` : "Play"}
+        data-label={playLabel.shown}
+        aria-label={playLabel.spoken}
         className={`${button} relative text-on-primary ${isLoading ? "bg-indigo-400" : "bg-primary hover:bg-indigo-700"}`}
       >
         {isLoading ? (

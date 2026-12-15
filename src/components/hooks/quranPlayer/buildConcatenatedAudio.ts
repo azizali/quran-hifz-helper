@@ -133,7 +133,9 @@ export async function buildConcatenatedAudio({
     throw error;
   }
 
-  const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+  // Older Safari has it only under its prefixed name.
+  const AudioContextClass =
+    window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext!;
   const audioCtx = new AudioContextClass();
   const sampleRate = audioCtx.sampleRate;
   const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));

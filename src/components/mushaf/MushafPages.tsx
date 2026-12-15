@@ -3,10 +3,11 @@ import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
 import { useMushafPages } from "../hooks/useSurahText";
 import { MushafPage, type PageView } from "./MushafPage";
-import { ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
+import { MEMORIZE_TIP, ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
 import { findMushafLayout, type MushafLayout } from "./mushafLayouts";
 import { useMushafZoom } from "./useMushafZoom";
 import ZoomBadge from "./ZoomBadge";
+import { describeAyahTap } from "../hooks/useAyahSelection";
 
 type MushafPagesProps = {
   layout: MushafLayout;
@@ -18,8 +19,8 @@ type MushafPagesProps = {
   activeTrackUrl: TrackUrl;
   /** The ayah the reader tapped: where Play starts, and the first end of a range. */
   selectedAyah: number | null;
-  /** A tap on an ayah, its words or its end mark alike. `track` is missing outside the range. */
-  onTapAyah: (ayatNumber: number, track: TrackUrl | undefined) => void;
+  /** A tap on an ayah, its words or its end mark alike. */
+  onTapAyah: (ayatNumber: number) => void;
   mode: PlayerMode;
   revealed: Record<string, boolean>;
   onToggleReveal: (ayatNumber: number) => void;
@@ -87,12 +88,7 @@ export const MushafPages = ({
       },
       trackUrlOf: (surah, ayah) => (surah === surahNumber ? trackOf.get(ayah) : undefined),
       script,
-      markLabel: (ayah) =>
-        selectedAyah === null
-          ? `Select ayah ${ayah}`
-          : selectedAyah === ayah
-            ? `Select ayah ${ayah} alone`
-            : `Select ayahs ${Math.min(ayah, selectedAyah)} to ${Math.max(ayah, selectedAyah)}`,
+      markLabel: (ayah) => describeAyahTap(ayah, selectedAyah, false),
     }),
     [surahNumber, memorizing, revealed, start, end, trackOf, selectedAyah, script]
   );
@@ -129,7 +125,7 @@ export const MushafPages = ({
     // In Memorize mode the words show and hide, so only the end mark selects.
     const onMark = Boolean((target as HTMLElement).closest(".w.e"));
     if (memorizing && !onMark) onToggleReveal(ayah);
-    else onTapAyah(ayah, trackOf.get(ayah));
+    else onTapAyah(ayah);
     return true;
   };
 
@@ -147,7 +143,7 @@ export const MushafPages = ({
       }}
     >
       {memorizing && pages && (
-        <p className="mushaf-tip">Tap an ayah to show or hide it. Tap its number to select it.</p>
+        <p className="mushaf-tip">{MEMORIZE_TIP}</p>
       )}
       {pages ? (
         <div ref={sheetRef} className="mushaf-sheet">

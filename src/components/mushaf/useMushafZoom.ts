@@ -8,6 +8,13 @@ export const PAGE_ZOOM_STEPS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 export const clampZoom = (zoom: number) =>
   Math.round(Math.min(MAX_PAGE_ZOOM, Math.max(MIN_PAGE_ZOOM, zoom)) * 100) / 100;
 
+/** Ends a pinch's preview: the sheet is drawn at its laid-out size again. */
+const clearPreview = (sheet: HTMLElement | null) => {
+  if (!sheet) return;
+  sheet.style.transform = "";
+  sheet.style.willChange = "";
+};
+
 /** How long the percentage stays on screen after a pinch ends. */
 const BADGE_MS = 900;
 
@@ -63,8 +70,7 @@ export const useMushafZoom = (
     const sheet = sheetRef.current;
     const focus = focusRef.current;
     if (!root || !sheet) return;
-    sheet.style.transform = "";
-    sheet.style.willChange = "";
+    clearPreview(sheet);
     if (!focus) return;
     focusRef.current = null;
     root.scrollLeft += pageOf(sheet).getBoundingClientRect().left - (focus.x - focus.fx * focus.s);
@@ -85,8 +91,9 @@ export const useMushafZoom = (
     };
 
     const commit = (focus: Focus, next: number) => {
+      // No change, so no new layout follows to clear the preview.
       if (next === zoomRef.current) {
-        sheetRef.current?.style.setProperty("transform", "");
+        clearPreview(sheetRef.current);
         return;
       }
       focusRef.current = focus;

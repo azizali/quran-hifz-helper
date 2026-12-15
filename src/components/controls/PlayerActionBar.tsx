@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { type TrackUrl } from "../../_main/types";
+import type { PlayTarget, SelectionChip } from "../hooks/useAyahSelection";
 import { describeProgress, isPlayOnce, type RepeatSettings } from "../hooks/quranPlayer/repeatSettings";
 import type { RepeatCounters } from "../hooks/quranPlayer/useAudioElementEvents";
 import { CloseIcon, PauseIcon, PlayIcon, SpinnerIcon } from "../icons/ControlIcons";
@@ -8,7 +9,7 @@ import { RepeatPill } from "./RepeatControl";
 
 type PlayerActionBarProps = {
   isPlaying: boolean;
-  /** Audio is downloading after a play request: Play shows it and waits. */
+  /** Audio is downloading after a play request: Play shows it, and a tap cancels. */
   isLoading: boolean;
   /** Tracks downloaded so far, when the player can count them (web). */
   loadProgress?: { loaded: number; total: number };
@@ -20,38 +21,46 @@ type PlayerActionBarProps = {
   onOpenSpeed: () => void;
   handlePlay: (args: { activeTrackUrl: TrackUrl }) => void;
   handlePause: () => void;
-  /** Stops a download started by Play. */
   onCancelLoading: () => void;
   repeat: RepeatSettings;
   repeatCounters: RepeatCounters;
   onOpenRepeat: () => void;
-  /** The ayah a reader tapped: Play starts from it instead of where playback stands. */
-  playFrom?: { ayah: number; play: () => void };
-  /** What Play will play, e.g. "3–5"; the button reads "Play 3–5". Empty for the whole surah. */
-  playRange?: { text: string; spoken: string };
-  /** What a tap has selected, shown above Play as a chip whose × undoes it. */
-  selection?: Selection;
-  /** A hint in place of the chip, until the reader has tapped an ayah once. */
+  /** What Play will play, named on the button; none for the whole surah. */
+  playTarget?: PlayTarget;
+  /** What a tap has selected, as a chip above Play whose × undoes it. */
+  selection?: SelectionChip;
+  /** A hint in the chip's place, until the reader has tapped an ayah once. */
   hint?: { text: string; onDismiss: () => void };
   /** Who recites, beside Play. */
   reciter?: ReactNode;
 };
 
-export type Selection = {
-  /** The chip's words, e.g. "From 12" or "Ayahs 5–12". */
-  label: ReactNode;
-  /** Muted words after the chip, saying what a tap does next. */
-  next?: string;
-  /** For the × button, e.g. "Clear: play the whole surah". */
-  clearLabel: string;
-  onClear: () => void;
-  /** Shown during playback too: a start tapped while listening, waiting for its end. */
-  whilePlaying?: boolean;
-};
+/** A small × with a 44px target, for the chip and the hint. */
+const DismissButton = ({ label, onClick, className }: { label: string; onClick: () => void; className: string }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    title={label}
+    className={`-my-1.5 grid h-11 w-9 shrink-0 place-items-center ${className}`}
+  >
+    <CloseIcon width={14} height={14} />
+  </button>
+);
+
+const Chip = ({ label, next, clearLabel, onClear }: SelectionChip) => (
+  <>
+    <span className="inline-flex h-8 min-w-0 shrink-0 items-center rounded-full bg-indigo-50 pl-3 font-semibold text-indigo-900">
+      <span className="truncate tabular-nums">{label}</span>
+      <DismissButton label={clearLabel} onClick={onClear} className="rounded-full text-indigo-700 hover:text-primary" />
+    </span>
+    {next && <span className="min-w-0 truncate">{next}</span>}
+  </>
+);
 
 /**
- * One row: speed, Play, reciter, repeat. Someone who only reads sees nothing
- * else; the repeat count appears above it only while repeats are counting.
+ * One row: speed, Play, reciter, repeat. Above it, one line at most: the
+ * selection chip, the repeat count while repeats are counting, or a first-use hint.
  */
 const PlayerActionBar = ({
   isPlaying,
@@ -68,57 +77,46 @@ const PlayerActionBar = ({
   repeat,
   repeatCounters,
   onOpenRepeat,
-  playFrom,
-  playRange,
+  playTarget,
   selection,
   hint,
   reciter,
 }: PlayerActionBarProps) => {
-  const fromHere = !isPlaying && !isLoading ? playFrom : undefined;
-  const counting = hasStarted && !isPlayOnce(repeat) && activeAyatNumber > 0;
+  const idle = !isPlaying && !isLoading;
+  // The line above Play: a selection outranks the repeat count, which outranks the hint.
+  const chip = selection && (idle || (isPlaying && selection.whilePlaying)) ? selection : undefined;
+  const counting = !chip && hasStarted && !isPlayOnce(repeat) && activeAyatNumber > 0;
+  const tip = !chip && !counting && idle ? hint : undefined;
+
   const count = loadProgress && loadProgress.total > 1 ? `${loadProgress.loaded} of ${loadProgress.total}` : "";
   // How far the download has got, shown as the button filling up.
   const filled = loadProgress && loadProgress.total > 0 ? loadProgress.loaded / loadProgress.total : 0;
+  const target = idle ? playTarget : undefined;
+
+  const onPlayButton = () => {
+    if (isLoading) onCancelLoading();
+    else if (isPlaying) handlePause();
+    else if (target?.play) target.play();
+    else handlePlay({ activeTrackUrl });
+  };
 
   return (
     <div className="border-t border-slate-200 bg-surface px-2 pt-2 pb-2">
-      {!isLoading && ((selection && (!isPlaying || selection.whilePlaying)) || (!counting && !isPlaying && hint)) && (
+      {(chip || tip) && (
         <div className="flex min-h-9 items-center gap-2 px-1 pb-1.5 text-[13px] text-slate-500" aria-live="polite">
-          {selection && (!isPlaying || selection.whilePlaying) ? (
-            <>
-              <span className="inline-flex h-8 min-w-0 shrink-0 items-center rounded-full bg-indigo-50 pl-3 font-semibold text-indigo-900">
-                <span className="truncate tabular-nums">{selection.label}</span>
-                <button
-                  type="button"
-                  onClick={selection.onClear}
-                  aria-label={selection.clearLabel}
-                  title={selection.clearLabel}
-                  // The chip is 32px; the button reaches past it to a 44px target.
-                  className="relative -my-1.5 grid h-11 w-9 shrink-0 place-items-center rounded-full text-indigo-700 hover:text-primary"
-                >
-                  <CloseIcon width={14} height={14} />
-                </button>
-              </span>
-              {selection.next && <span className="min-w-0 truncate">{selection.next}</span>}
-            </>
+          {chip ? (
+            <Chip {...chip} />
           ) : (
-            hint && (
+            tip && (
               <>
-                <span className="min-w-0 flex-1">{hint.text}</span>
-                <button
-                  type="button"
-                  onClick={hint.onDismiss}
-                  aria-label="Dismiss the tip"
-                  className="-my-1.5 grid h-11 w-9 shrink-0 place-items-center text-slate-400 hover:text-slate-700"
-                >
-                  <CloseIcon width={14} height={14} />
-                </button>
+                <span className="min-w-0 flex-1">{tip.text}</span>
+                <DismissButton label="Dismiss the tip" onClick={tip.onDismiss} className="text-slate-400 hover:text-slate-700" />
               </>
             )
           )}
         </div>
       )}
-      {counting && !(isPlaying && selection?.whilePlaying) && (
+      {counting && (
         <p className="truncate px-1 pb-1.5 text-xs tabular-nums text-slate-500" aria-live="polite">
           {describeProgress(activeAyatNumber, repeat, repeatCounters)}
         </p>
@@ -132,22 +130,14 @@ const PlayerActionBar = ({
             aria-label={
               isLoading
                 ? `Loading audio${count ? `, ${count}` : ""}. Tap to cancel.`
-                : !isPlaying && playRange
-                  ? `Play ${playRange.spoken}`
+                : target
+                  ? `Play ${target.spoken}`
                   : undefined
             }
             className={`relative inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-lg px-3 text-base font-semibold text-on-primary ${
               isLoading ? "bg-indigo-400" : "bg-primary hover:bg-indigo-700"
             }`}
-            onClick={() =>
-              isLoading
-                ? onCancelLoading()
-                : isPlaying
-                  ? handlePause()
-                  : fromHere
-                    ? fromHere.play()
-                    : handlePlay({ activeTrackUrl })
-            }
+            onClick={onPlayButton}
           >
             {isLoading ? (
               <>
@@ -161,19 +151,18 @@ const PlayerActionBar = ({
                 {/* The button cancels while it loads: the × says so without more words. */}
                 <CloseIcon width={14} height={14} className="relative ml-auto shrink-0 opacity-80" />
               </>
+            ) : isPlaying ? (
+              <>
+                <PauseIcon width={16} height={16} />
+                Pause
+              </>
             ) : (
               <>
-                {isPlaying ? (
-                  <PauseIcon width={16} height={16} />
-                ) : (
-                  <PlayIcon width={16} height={16} className={playRange ? "player-play-icon shrink-0" : "shrink-0"} />
-                )}
-                {/* What Play plays: the range, or from a tapped ayah to the range's end. */}
-                {isPlaying ? (
-                  "Pause"
-                ) : playRange ? (
+                {/* Where the button is narrow, the icon gives way to the range (see .player-play-icon). */}
+                <PlayIcon width={16} height={16} className={`shrink-0 ${target ? "player-play-icon" : ""}`} />
+                {target ? (
                   <span className="truncate">
-                    Play <span className="tabular-nums">{playRange.text}</span>
+                    Play <span className="tabular-nums">{target.text}</span>
                   </span>
                 ) : (
                   "Play"

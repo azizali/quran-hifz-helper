@@ -15,6 +15,9 @@ const SHORT_LINE = 0.8;
 const MAX_SQUEEZE = 0.9;
 const MAX_STRETCH = 1.06;
 
+/** Above the pages in Memorize mode, where a tap on the words shows or hides them. */
+export const MEMORIZE_TIP = "Tap an ayah to show or hide it. Tap its number to select it.";
+
 export const ayahKey = (surah: number, ayah: number) => `${surah}:${ayah}`;
 
 /** Whether the playing ayah is printed on this page. */
@@ -38,7 +41,7 @@ export const useMushafFit = (rootRef: RefObject<HTMLElement>, content: unknown) 
     const measure = () => {
       if (cancelled) return;
       root.dataset.fit = "measuring";
-      root.querySelectorAll<HTMLElement>(".mushaf-line[style]").forEach((line) => line.style.removeProperty("--fit-x"));
+      root.querySelectorAll<HTMLElement>(".mushaf-line").forEach((line) => line.style.removeProperty("--fit-x"));
       const measured = Array.from(root.querySelectorAll<HTMLElement>(".mushaf-page"), (pageEl) => {
         const lines = Array.from(pageEl.querySelectorAll<HTMLElement>('.mushaf-line:not([data-kind="name"])'));
         return { pageEl, lines, widths: lines.map((line) => line.offsetWidth) };

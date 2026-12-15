@@ -77,25 +77,22 @@ const range = (from: number, to: number) => Array.from({ length: to - from + 1 }
 type AyahSelectProps = {
   id: string;
   label: string;
-  value: number | "";
+  value: number;
   options: number[];
-  disabled?: boolean;
   onChange: (value: number) => void;
 };
 
 /** Native select: one tap opens the system picker, which scrolls well even with 286 ayat. */
-const AyahSelect = ({ id, label, value, options, disabled, onChange }: AyahSelectProps) => (
+const AyahSelect = ({ id, label, value, options, onChange }: AyahSelectProps) => (
   <label className="flex flex-col gap-0.5" htmlFor={id}>
     <span className={selectLabelClass}>{label}</span>
     <span className="relative flex w-[4.5rem] items-center">
       <select
         id={id}
         value={value}
-        disabled={disabled}
         onChange={(e) => onChange(parseInt(e.target.value, 10))}
         className={`${selectFieldClass} !pl-2.5 !pr-7 tabular-nums`}
       >
-        {value === "" && <option value="">–</option>}
         {options.map((n) => (
           <option key={n} value={n}>
             {n}
@@ -159,7 +156,7 @@ export const RangeBar = ({
               onClick={onToggleBookmark}
               aria-pressed={isBookmarked}
               aria-label={isBookmarked ? "Remove this range from bookmarks" : "Bookmark this range"}
-              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-l-[7px] px-1.5 text-sm font-semibold hover:bg-slate-50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:text-slate-400 disabled:hover:bg-transparent ${
+              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-l-[7px] px-1.5 text-sm font-semibold hover:bg-slate-50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
                 isBookmarked ? "text-primary" : "text-slate-700"
               }`}
             >
