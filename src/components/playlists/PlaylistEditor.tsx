@@ -178,7 +178,7 @@ export const PlaylistEditor = ({ draft, isNew, currentSelection, onSave, onCance
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Monday revision"
             autoFocus={isNew}
-            className="h-11 rounded-lg border border-slate-300 px-3 text-base text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-indigo-200"
+            className="h-11 rounded-lg border border-slate-300 bg-surface px-3 text-base text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-indigo-200"
           />
         </label>
 
@@ -259,7 +259,7 @@ export const PlaylistEditor = ({ draft, isNew, currentSelection, onSave, onCance
                 onClick={() => setAddMode(value)}
                 aria-pressed={addMode === value}
                 className={`min-h-9 flex-1 rounded-md px-3 text-xs font-semibold ${
-                  addMode === value ? "bg-surface text-primary shadow-sm" : "text-slate-600"
+                  addMode === value ? "bg-surface text-primary shadow-xs" : "text-slate-600"
                 }`}
               >
                 {label}

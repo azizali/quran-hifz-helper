@@ -21,7 +21,7 @@ export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeCha
         onClick={() => onModeChange(value)}
         aria-pressed={mode === value}
         className={`min-h-9 flex-auto rounded-md px-2.5 text-xs font-semibold ${
-          mode === value ? "bg-surface text-primary shadow-sm" : "text-slate-600"
+          mode === value ? "bg-surface text-primary shadow-xs" : "text-slate-600"
         }`}
       >
         {value === "read" ? "Read" : "Memorize"}
@@ -150,13 +150,13 @@ export const RangeBar = ({
           <span className={selectLabelClass} aria-hidden="true">
             Bookmark
           </span>
-          <div className="flex h-11 divide-x divide-slate-300 rounded-lg border border-slate-300 bg-surface">
+          <div className="flex h-11 rounded-lg border border-slate-300 bg-surface">
             <button
               type="button"
               onClick={onToggleBookmark}
               aria-pressed={isBookmarked}
               aria-label={isBookmarked ? "Remove this range from bookmarks" : "Bookmark this range"}
-              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-l-[7px] px-1.5 text-sm font-semibold hover:bg-slate-50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-l-[7px] px-1.5 text-sm font-semibold hover:bg-slate-50 hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
                 isBookmarked ? "text-primary" : "text-slate-700"
               }`}
             >
@@ -168,7 +168,7 @@ export const RangeBar = ({
               onClick={onOpenBookmarks}
               aria-label={`Open bookmarks: ${bookmarkCount} saved`}
               title="Bookmarks"
-              className="flex min-w-11 shrink-0 items-center justify-center gap-1 rounded-r-[7px] px-2 text-sm font-semibold tabular-nums text-slate-700 hover:bg-slate-50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              className="flex min-w-11 shrink-0 items-center justify-center gap-1 rounded-r-[7px] border-l border-slate-300 px-2 text-sm font-semibold tabular-nums text-slate-700 hover:bg-slate-50 hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               {bookmarkCount}
               <ChevronDownIcon />

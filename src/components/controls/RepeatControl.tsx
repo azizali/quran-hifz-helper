@@ -107,7 +107,7 @@ export const RepeatSheet = ({
 
   const choice = (selected: boolean) =>
     `min-h-10 flex-1 rounded-md px-3 text-sm font-semibold ${
-      selected ? "bg-surface text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
+      selected ? "bg-surface text-primary shadow-xs" : "text-slate-600 hover:text-slate-900"
     }`;
 
   return (

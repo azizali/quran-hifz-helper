@@ -71,7 +71,7 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
           aria-labelledby={titleId}
           tabIndex={-1}
           data-size={size}
-          className="sheet-panel relative flex w-full max-w-md flex-col rounded-t-2xl bg-surface shadow-xl outline-none animate-slide-in-up"
+          className="sheet-panel relative flex w-full max-w-md flex-col rounded-t-2xl bg-surface shadow-xl outline-hidden animate-slide-in-up"
         >
           <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-slate-300" aria-hidden="true" />
           {children}

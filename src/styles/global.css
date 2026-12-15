@@ -1,3 +1,6 @@
+@import "tailwindcss";
+@import "./theme.css";
+
 @keyframes slide-in-right {
   from {
     transform: translateX(100%);
@@ -63,16 +66,20 @@
 .animate-slide-in-right {
   animation: slide-in-right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@layer base {
+  /* Tailwind 4 leaves buttons with the default arrow; keep the hand that says "tap me". */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 html {
-  font-family: theme("fontFamily.sans");
-  background: theme("colors.slate.100");
-  color: theme("colors.slate.900");
-  /* The browser's own controls (the web audio bar, checkboxes) in the app's teal. */
-  accent-color: theme("colors.primary");
+  font-family: var(--font-sans);
+  background: var(--color-slate-100);
+  color: var(--color-slate-900);
+  /* The browser's own controls (the web audio bar, checkboxes) in the app's accent. */
+  accent-color: var(--color-primary);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -226,15 +233,15 @@ body,
  * ayah, one below its To ayah. Nothing in the gutter, so nothing sticks out.
  */
 [data-range-edge~="from"] {
-  box-shadow: inset 0 2px 0 theme("colors.gold.500");
+  box-shadow: inset 0 2px 0 var(--color-gold-500);
 }
 
 [data-range-edge~="to"] {
-  box-shadow: inset 0 -2px 0 theme("colors.gold.500");
+  box-shadow: inset 0 -2px 0 var(--color-gold-500);
 }
 
 [data-range-edge~="from"][data-range-edge~="to"] {
-  box-shadow: inset 0 2px 0 theme("colors.gold.500"), inset 0 -2px 0 theme("colors.gold.500");
+  box-shadow: inset 0 2px 0 var(--color-gold-500), inset 0 -2px 0 var(--color-gold-500);
 }
 
 /* "From" and "To" under the edge markers, as small gold tags. */
@@ -242,8 +249,8 @@ body,
   margin-top: 0.125rem;
   padding: 0.0625rem 0.375rem;
   border-radius: 0.25rem;
-  background: theme("colors.gold.50");
-  color: theme("colors.gold.700");
+  background: var(--color-gold-50);
+  color: var(--color-gold-700);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1rem;
@@ -254,9 +261,9 @@ body,
  * line like the ayah-end marks of a printed mushaf. Filled with the accent while it plays.
  */
 .ayah-mark {
-  --mark-ring: theme("colors.gold.500");
-  --mark-fill: theme("colors.surface");
-  --mark-inner: theme("colors.gold.300");
+  --mark-ring: var(--color-gold-500);
+  --mark-fill: var(--color-surface);
+  --mark-inner: var(--color-gold-300);
   position: relative;
   display: grid;
   place-items: center;
@@ -266,7 +273,7 @@ body,
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
-  color: theme("colors.slate.800");
+  color: var(--color-slate-800);
   transition: color 120ms ease-out;
 }
 
@@ -299,23 +306,23 @@ body,
 
 /* Outside the range: the same mark, faded into the page. */
 .ayah-mark[data-mark="out"] {
-  --mark-ring: theme("colors.slate.300");
+  --mark-ring: var(--color-slate-300);
   --mark-inner: transparent;
-  color: theme("colors.slate.400");
+  color: var(--color-slate-400);
 }
 
 /* From and To: the gold line starts and ends here, so the mark takes the gold. */
 .ayah-mark[data-mark="edge"] {
-  --mark-fill: theme("colors.gold.50");
-  color: theme("colors.gold.700");
+  --mark-fill: var(--color-gold-50);
+  color: var(--color-gold-700);
 }
 
 .ayah-mark[data-mark="active"],
 .ayah-mark[data-mark="pending"] {
-  --mark-ring: theme("colors.primary");
-  --mark-fill: theme("colors.primary");
-  --mark-inner: theme("colors.indigo.300");
-  color: theme("colors.on-primary");
+  --mark-ring: var(--color-primary);
+  --mark-fill: var(--color-primary);
+  --mark-inner: var(--color-indigo-300);
+  color: var(--color-on-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -335,16 +342,16 @@ body,
 }
 
 .status-mark[data-status="new"] {
-  border: 1.5px solid theme("colors.slate.400");
+  border: 1.5px solid var(--color-slate-400);
 }
 
 .status-mark[data-status="revise"] {
-  border: 1.5px solid theme("colors.revise.500");
-  background: linear-gradient(90deg, theme("colors.revise.500") 50%, transparent 50%);
+  border: 1.5px solid var(--color-revise-500);
+  background: linear-gradient(90deg, var(--color-revise-500) 50%, transparent 50%);
 }
 
 .status-mark[data-status="memorized"] {
-  background: theme("colors.memorized.500");
+  background: var(--color-memorized-500);
 }
 
 /*
@@ -354,34 +361,34 @@ body,
  * its bar still says its status. Read mode has none of this.
  */
 .ayah-row[data-status] {
-  --status-bar: theme("colors.slate.300");
+  --status-bar: var(--color-slate-300);
   border-inline-start: 4px solid var(--status-bar);
 }
 
 .ayah-row[data-status]:not([data-active]) {
-  background: var(--status-tint, theme("colors.surface"));
+  background: var(--status-tint, var(--color-surface));
 }
 
 .ayah-row[data-status="new"][data-alt] {
-  --status-tint: theme("colors.slate.50");
+  --status-tint: var(--color-slate-50);
 }
 
 .ayah-row[data-status="revise"] {
-  --status-bar: theme("colors.revise.500");
-  --status-tint: theme("colors.revise.50");
+  --status-bar: var(--color-revise-500);
+  --status-tint: var(--color-revise-50);
 }
 
 .ayah-row[data-status="revise"][data-alt] {
-  --status-tint: theme("colors.revise.100");
+  --status-tint: var(--color-revise-100);
 }
 
 .ayah-row[data-status="memorized"] {
-  --status-bar: theme("colors.memorized.500");
-  --status-tint: theme("colors.memorized.50");
+  --status-bar: var(--color-memorized-500);
+  --status-tint: var(--color-memorized-50);
 }
 
 .ayah-row[data-status="memorized"][data-alt] {
-  --status-tint: theme("colors.memorized.100");
+  --status-tint: var(--color-memorized-100);
 }
 
 /*
@@ -399,7 +406,7 @@ body,
 }
 
 .ayat-concealed p {
-  --bar: color-mix(in srgb, theme("colors.slate.400") 28%, transparent);
+  --bar: color-mix(in srgb, var(--color-slate-400) 28%, transparent);
   border-radius: 0.375rem;
   background: var(--bar);
 }
@@ -413,7 +420,7 @@ body,
 
 .player-list {
   scrollbar-width: thin;
-  scrollbar-color: theme("colors.slate.300") transparent;
+  scrollbar-color: var(--color-slate-300) transparent;
 }
 
 /*
@@ -443,15 +450,21 @@ body,
   }
 }
 
+/* A phone on its side is narrower than the tablet breakpoint, so the portrait
+   width cap (max-w-md) would squeeze the ayat column. From md up, the md: and
+   xl: caps on the shell take over. */
+@media (orientation: landscape) and (width < 48rem) {
+  .player-shell {
+    max-width: 72rem;
+  }
+}
+
 @media (orientation: landscape) {
   .player-shell {
     display: grid;
     grid-template-columns: 20rem minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     transition: grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1);
-    /* A phone on its side is narrower than the tablet breakpoint, so the
-       portrait width cap (max-w-md) would squeeze the ayat column. */
-    max-width: 72rem;
   }
 
   /* Drawer hidden: the controls give way to a slim rail and the ayat take the rest. */
@@ -474,8 +487,8 @@ body,
     align-items: center;
     gap: 0.375rem;
     padding-block: 0.5rem;
-    background: theme("colors.slate.50");
-    border-right: 1px solid theme("colors.slate.200");
+    background: var(--color-slate-50);
+    border-right: 1px solid var(--color-slate-200);
   }
 
   .player-controls {
@@ -483,7 +496,7 @@ body,
     grid-row: 1;
     min-height: 0;
     overflow-y: auto;
-    border-right: 1px solid theme("colors.slate.200");
+    border-right: 1px solid var(--color-slate-200);
   }
 
   .player-list {
@@ -495,7 +508,7 @@ body,
   .player-bottom {
     grid-column: 1;
     grid-row: 2;
-    border-right: 1px solid theme("colors.slate.200");
+    border-right: 1px solid var(--color-slate-200);
   }
 
   /* The column is too narrow for one row: Play first, speed and repeat below. */
@@ -529,8 +542,8 @@ body,
   opacity: 0;
   pointer-events: none;
   white-space: nowrap;
-  background: theme("colors.slate.900");
-  color: theme("colors.surface");
+  background: var(--color-slate-900);
+  color: var(--color-surface);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.375rem 0.5rem;
@@ -552,10 +565,10 @@ body,
 }
 
 .header-action-btn {
-  border: 1px solid theme("colors.slate.300");
+  border: 1px solid var(--color-slate-300);
   border-radius: 0.5rem;
-  background: theme("colors.slate.50");
-  color: theme("colors.slate.900");
+  background: var(--color-slate-50);
+  color: var(--color-slate-900);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;
@@ -563,7 +576,7 @@ body,
 }
 
 .header-action-btn:hover {
-  background: theme("colors.slate.100");
+  background: var(--color-slate-100);
 }
 
 
@@ -677,7 +690,7 @@ body,
   --line-height: 2.05;
   /* Print is darker than a screen font: a hairline of extra ink. */
   --ink-weight: 0.018em;
-  background: color-mix(in srgb, var(--band-bg) 40%, theme("colors.slate.100"));
+  background: color-mix(in srgb, var(--band-bg) 40%, var(--color-slate-100));
   padding: 0.5rem 0 1rem;
   /* Zoomed pages are wider than the screen. Right to left, so the scroll
      starts at the right edge, where each line begins. Panning is the
@@ -705,8 +718,8 @@ body,
   transform: translateX(-50%);
   padding: 0.25rem 0.625rem;
   border-radius: 999px;
-  background: theme("colors.slate.900");
-  color: theme("colors.surface");
+  background: var(--color-slate-900);
+  color: var(--color-surface);
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -732,7 +745,7 @@ body,
   margin: 0 auto 0.5rem;
   max-width: 34rem;
   font-size: 0.8125rem;
-  color: theme("colors.slate.600");
+  color: var(--color-slate-600);
   text-align: center;
 }
 
@@ -753,7 +766,7 @@ body,
 }
 
 .mushaf-block-head:hover {
-  background: theme("colors.slate.200");
+  background: var(--color-slate-200);
 }
 
 .mushaf-block + .mushaf-block {
@@ -1018,7 +1031,7 @@ body,
 }
 
 .mushaf-name-latin {
-  font-family: theme("fontFamily.sans");
+  font-family: var(--font-sans);
   font-size: 0.5em;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -1038,17 +1051,17 @@ body,
 }
 
 .mushaf-ayah[data-state="out"] .w {
-  color: theme("colors.slate.400");
+  color: var(--color-slate-400);
 }
 
 .mushaf-ayah[data-state="foreign"] .w {
-  color: theme("colors.slate.300");
+  color: var(--color-slate-300);
   cursor: default;
 }
 
 .mushaf-ayah[data-state="active"] .w {
-  background: theme("colors.indigo.100");
-  color: theme("colors.indigo.950");
+  background: var(--color-indigo-100);
+  color: var(--color-indigo-950);
 }
 
 /* A hidden ayah keeps its words' places; only its end mark stays readable. */
@@ -1056,7 +1069,7 @@ body,
   color: transparent;
   background: linear-gradient(
       transparent 32%,
-      color-mix(in srgb, theme("colors.slate.400") 28%, transparent) 32% 68%,
+      color-mix(in srgb, var(--color-slate-400) 28%, transparent) 32% 68%,
       transparent 68%
     );
   user-select: none;
@@ -1065,7 +1078,7 @@ body,
 
 @media (hover: hover) {
   .mushaf-ayah:is([data-state="in"], [data-state="out"]):hover .w {
-    background: theme("colors.slate.100");
+    background: var(--color-slate-100);
   }
 }
 
@@ -1074,28 +1087,28 @@ body,
  * list's rosettes, so it reads as the thing to tap.
  */
 .mushaf-ayah:is([data-state="in"], [data-state="active"], [data-state="concealed"]) .w[data-mark] {
-  color: theme("colors.gold.700");
+  color: var(--color-gold-700);
 }
 
 @media (hover: hover) {
   .mushaf-line .w[data-mark]:hover {
-    background: theme("colors.gold.50");
+    background: var(--color-gold-50);
     border-radius: 0.25rem;
   }
 }
 
 .mushaf-ayah[data-state="pending"] .w {
-  background: theme("colors.indigo.50");
-  color: theme("colors.indigo.950");
+  background: var(--color-indigo-50);
+  color: var(--color-indigo-950);
 }
 
 .mushaf-ayah[data-state="pending"] .w[data-mark] {
-  background: theme("colors.indigo.100");
-  color: theme("colors.primary");
+  background: var(--color-indigo-100);
+  color: var(--color-primary);
 }
 
 .mushaf-line .w:focus-visible {
-  outline: 2px solid theme("colors.primary");
+  outline: 2px solid var(--color-primary);
   outline-offset: -2px;
   border-radius: 0.25rem;
 }

@@ -158,7 +158,7 @@ export const TextSettingsSheet = ({
                   aria-pressed={appearance === id}
                   onClick={() => onAppearanceChange(id)}
                   className={`min-h-10 rounded-md px-3 text-sm font-semibold ${
-                    appearance === id ? "bg-surface text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
+                    appearance === id ? "bg-surface text-primary shadow-xs" : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   {label}

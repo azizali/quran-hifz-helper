@@ -308,7 +308,7 @@ const QuranApp = () => {
 
   return (
     <div
-      className="app-shell player-shell mx-auto w-full max-w-md md:max-w-4xl xl:max-w-6xl bg-surface md:shadow-sm"
+      className="app-shell player-shell mx-auto w-full max-w-md md:max-w-4xl xl:max-w-6xl bg-surface md:shadow-xs"
       data-controls={controlsHidden ? "hidden" : "shown"}
     >
       <div className="player-controls shrink-0">

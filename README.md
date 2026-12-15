@@ -179,4 +179,4 @@ Additional features
 
 ## Tech stack
 
-React 19, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, usehooks-ts, Capacitor 9 (iOS via Swift Package Manager), AVFoundation (iOS), Media3 ExoPlayer (Android).
+React 19, TypeScript, Vite, Tailwind CSS 4, vite-plugin-pwa, usehooks-ts, Capacitor 9 (iOS via Swift Package Manager), AVFoundation (iOS), Media3 ExoPlayer (Android).
