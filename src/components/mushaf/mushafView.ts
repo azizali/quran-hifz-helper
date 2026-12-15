@@ -5,6 +5,15 @@ import type { MushafPage } from "./mushafLayouts";
 const MEASURE_PX = 20;
 /** A closing line this much narrower than its page's widest is centred instead of stretched. */
 const SHORT_LINE = 0.8;
+/**
+ * How far a line's letters may be drawn narrower or wider to meet the page's
+ * width. A printed mushaf evens its lines in the writing; here a line wider
+ * than the page's measure is drawn a little narrower, and a shorter one a
+ * little wider before the rest of the gap goes between its words. Kept small,
+ * so the script still looks like itself.
+ */
+const MAX_SQUEEZE = 0.9;
+const MAX_STRETCH = 1.06;
 
 export const ayahKey = (surah: number, ayah: number) => `${surah}:${ayah}`;
 
@@ -14,8 +23,10 @@ export const pageHasAyah = (page: MushafPage, surah: number, ayah: number) =>
 
 /**
  * Fits the pages under `rootRef` to its width: every line is laid out at one
- * size and measured once, then CSS scales each page so its widest line fills
- * the width (see .mushaf-line). Runs again when `content` changes and once the
+ * size and measured once. A page's measure is its typical line (the median),
+ * not its widest, so most lines need little space added between words: CSS
+ * scales the page so a line of that measure fills the width (see .mushaf-line),
+ * and each line's letters take up some of the difference (--fit-x). Runs again when `content` changes and once the
  * mushaf font arrives. Returns a count of fits, since each changes line heights.
  */
 export const useMushafFit = (rootRef: RefObject<HTMLElement>, content: unknown) => {
@@ -27,16 +38,31 @@ export const useMushafFit = (rootRef: RefObject<HTMLElement>, content: unknown) 
     const measure = () => {
       if (cancelled) return;
       root.dataset.fit = "measuring";
+      root.querySelectorAll<HTMLElement>(".mushaf-line[style]").forEach((line) => line.style.removeProperty("--fit-x"));
       const measured = Array.from(root.querySelectorAll<HTMLElement>(".mushaf-page"), (pageEl) => {
         const lines = Array.from(pageEl.querySelectorAll<HTMLElement>('.mushaf-line:not([data-kind="name"])'));
         return { pageEl, lines, widths: lines.map((line) => line.offsetWidth) };
       });
       for (const { pageEl, lines, widths } of measured) {
         const widest = Math.max(1, ...widths);
-        pageEl.style.setProperty("--natural", String(widest));
-        lines.forEach((line, i) =>
-          line.toggleAttribute("data-short", line.hasAttribute("data-may-centre") && widths[i] < widest * SHORT_LINE)
+        const isShort = lines.map(
+          (line, i) => line.hasAttribute("data-may-centre") && widths[i] < widest * SHORT_LINE
         );
+        // Lines that are stretched to the width: what the measure is taken from.
+        const full = lines
+          .map((line, i) => (line.dataset.kind === "text" && !isShort[i] ? widths[i] : 0))
+          .filter(Boolean)
+          .sort((a, b) => a - b);
+        const median = full.length ? full[Math.floor(full.length / 2)] : widest;
+        // The widest line may only be squeezed so far; that sets how small the measure can go.
+        const measure = Math.max(median, widest * MAX_SQUEEZE);
+        pageEl.style.setProperty("--natural", String(measure));
+        lines.forEach((line, i) => {
+          line.toggleAttribute("data-short", isShort[i]);
+          if (line.dataset.kind !== "text" || isShort[i]) return;
+          const fitX = Math.min(MAX_STRETCH, measure / widths[i]);
+          if (Math.abs(fitX - 1) > 0.002) line.style.setProperty("--fit-x", fitX.toFixed(4));
+        });
       }
       root.dataset.fit = "done";
       setFits((n) => n + 1);
