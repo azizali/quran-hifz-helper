@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { LoopIcon, PanelOpenIcon, PauseIcon, PlayIcon, RestartIcon, SpinnerIcon } from "../icons/ControlIcons";
+import { CloseIcon, LoopIcon, PanelOpenIcon, PauseIcon, PlayIcon, RestartIcon, SpinnerIcon } from "../icons/ControlIcons";
 
 type ControlsRailProps = {
   isPlaying: boolean;
   /** Audio is downloading after a play request. */
   isLoading: boolean;
   onPlay: () => void;
+  /** Stops a download started by Play. */
+  onCancelLoading: () => void;
   /** The ayah a reader tapped, which Play starts from. */
   playFromAyah?: number;
   onPause: () => void;
@@ -31,6 +33,7 @@ export const ControlsRail = ({
   isPlaying,
   isLoading,
   onPlay,
+  onCancelLoading,
   playFromAyah,
   onPause,
   onRestart,
@@ -64,14 +67,18 @@ export const ControlsRail = ({
       <div className="my-0.5 h-px w-7 bg-slate-200" aria-hidden="true" />
       <button
         type="button"
-        onClick={isPlaying ? onPause : onPlay}
-        disabled={isLoading}
+        onClick={isLoading ? onCancelLoading : isPlaying ? onPause : onPlay}
         aria-busy={isLoading || undefined}
-        data-label={isLoading ? "Loading" : isPlaying ? "Pause" : playFromAyah ? `Play from ${playFromAyah}` : "Play"}
-        aria-label={isLoading ? "Loading audio" : isPlaying ? "Pause" : playFromAyah ? `Play from ayah ${playFromAyah}` : "Play"}
-        className={`${button} bg-primary text-on-primary hover:bg-indigo-700 disabled:cursor-wait disabled:bg-indigo-400`}
+        data-label={isLoading ? "Loading: tap to cancel" : isPlaying ? "Pause" : playFromAyah ? `Play from ${playFromAyah}` : "Play"}
+        aria-label={isLoading ? "Loading audio. Tap to cancel." : isPlaying ? "Pause" : playFromAyah ? `Play from ayah ${playFromAyah}` : "Play"}
+        className={`${button} relative text-on-primary ${isLoading ? "bg-indigo-400" : "bg-primary hover:bg-indigo-700"}`}
       >
-        {isLoading ? <SpinnerIcon /> : isPlaying ? <PauseIcon /> : <PlayIcon />}
+        {isLoading ? (
+          <>
+            <SpinnerIcon className="absolute" width={30} height={30} />
+            <CloseIcon width={14} height={14} />
+          </>
+        ) : isPlaying ? <PauseIcon /> : <PlayIcon />}
       </button>
       <button
         type="button"

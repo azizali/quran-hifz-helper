@@ -22,10 +22,9 @@ const AyahWords = ({ text }: { text: AyahText }) =>
 
 /**
  * The ayah marker's states (drawn in global.css, .ayah-mark):
- * in / out of the range, playing, the range's From or To, the start picked
- * for a new range, and the other ayat as targets for its end.
+ * in / out of the range, playing, the range's From or To, and the ayah the reader selected.
  */
-export type AyahMarkState = "in" | "out" | "active" | "edge" | "pending" | "target";
+export type AyahMarkState = "in" | "out" | "active" | "edge" | "pending";
 
 /** An eight-pointed rosette, the shape of the ayah-end marker in a printed mushaf. */
 const ROSETTE =
@@ -72,7 +71,7 @@ export type AyahRowProps = {
 
 /**
  * One ayah of a list: the number on the left, the Arabic and its translation on
- * the right, and in Memorize mode its status and Show/Hide. A tap on the row plays it.
+ * the right, and in Memorize mode its status and Show/Hide. A tap on the row, number included, goes to onPlay.
  */
 export const AyahRow = ({
   n,

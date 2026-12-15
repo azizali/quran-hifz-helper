@@ -318,14 +318,7 @@ body,
   color: theme("colors.on-primary");
 }
 
-/* Picking the end of a new range: every other ayah is a target. */
-.ayah-mark[data-mark="target"] {
-  --mark-ring: theme("colors.primary");
-  --mark-inner: transparent;
-  color: theme("colors.primary");
-}
-
-.group\/num:hover .ayah-mark:is([data-mark="in"], [data-mark="out"], [data-mark="edge"], [data-mark="target"]) {
+.group\/num:hover .ayah-mark:is([data-mark="in"], [data-mark="out"], [data-mark="edge"]) {
   --mark-ring: theme("colors.primary");
   --mark-fill: theme("colors.indigo.50");
   color: theme("colors.primary");
@@ -517,7 +510,7 @@ body,
     border-right: 1px solid theme("colors.slate.200");
   }
 
-  /* The column is too narrow for one row: Play and Restart first, speed and repeat below. */
+  /* The column is too narrow for one row: Play first, speed and repeat below. */
   .player-bottom .player-actions {
     flex-wrap: wrap;
   }
@@ -1064,9 +1057,8 @@ body,
 }
 
 /*
- * An ayah's end mark is its number: a tap starts a new range. Gold, like the
- * list's rosettes, so it reads as the thing to tap; indigo while it is a target
- * for the end of a range being picked.
+ * An ayah's end mark is its number: a tap selects the ayah, as a tap on its words does. Gold, like the
+ * list's rosettes, so it reads as the thing to tap.
  */
 .mushaf-ayah:is([data-state="in"], [data-state="active"], [data-state="concealed"]) .w[data-mark] {
   color: theme("colors.gold.700");
@@ -1077,10 +1069,6 @@ body,
     background: theme("colors.gold.50");
     border-radius: 0.25rem;
   }
-}
-
-.mushaf[data-picking] .mushaf-ayah:not([data-state="foreign"]) .w[data-mark] {
-  color: theme("colors.primary");
 }
 
 .mushaf-ayah[data-state="pending"] .w {
@@ -1097,4 +1085,15 @@ body,
   outline: 2px solid theme("colors.primary");
   outline-offset: -2px;
   border-radius: 0.25rem;
+}
+
+/* Play names its range ("Play 258–286"); where the button is narrow, the icon gives way to the numbers. */
+.player-play {
+  container-type: inline-size;
+}
+
+@container (max-width: 10.5rem) {
+  .player-play-icon {
+    display: none;
+  }
 }

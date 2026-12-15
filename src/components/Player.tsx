@@ -31,7 +31,6 @@ import {
 import { usePlaylists } from "./playlists/usePlaylists";
 import { RECOMMENDED_PLAYLISTS } from "./playlists/recommendedPlaylists";
 import PlaylistIcon from "./icons/PlaylistIcon";
-import LeaveRangeSheet from "./controls/LeaveRangeSheet";
 import BookmarksSheet from "./controls/BookmarksSheet";
 import SourceSwitch from "./controls/SourceSwitch";
 import NativeProgressBar from "./controls/NativeProgressBar";
@@ -46,6 +45,8 @@ import SurahSelector from "./controls/SurahSelector";
 import useQuranPlayer from "./hooks/useQuranPlayer";
 import { useMemorization } from "./hooks/useMemorization";
 import { useAppearance } from "./hooks/useAppearance";
+import { useRangeTipSeen } from "./hooks/useRangeTipSeen";
+import type { Selection } from "./controls/PlayerActionBar";
 import ChevronDownIcon from "./icons/ChevronDownIcon";
 
 /**
@@ -57,8 +58,10 @@ import ChevronDownIcon from "./icons/ChevronDownIcon";
  *    only once playback has started, so a reader gets the room.
  *
  * Reading and listening: nothing about audio happens until Play. A tap on an
- * ayah changes the audio only while it plays; otherwise the reader is reading,
- * so the tap marks the ayah and Play becomes "Play from" it.
+ * ayah (its words or its number, the same) changes the audio only while it
+ * plays. Otherwise it selects: the first tap marks where Play starts, a second
+ * makes a range, a tap on the marked ayah clears it. A chip above Play says
+ * what is selected, and its × undoes it.
  */
 const QuranApp = () => {
   const {
@@ -101,6 +104,7 @@ const QuranApp = () => {
     handlePause,
     handleReset,
     handleAyatClick,
+    cancelLoading,
   } = useQuranPlayer();
 
   const [storedMode, setMode] = useLocalStorage<PlayerMode>("playerMode", "read");
@@ -212,7 +216,6 @@ const QuranApp = () => {
   }, [listKey, mode]);
 
   const startingAyatNumber = tracksToPlay[0]?.ayatNumber ?? ayatRange[0];
-  const atQueueStart = !tracksToPlay[0] || tracksToPlay[0].trackUrl === activeTrackUrl;
 
   const currentBookmark = bookmarks.find(
     (b) =>
@@ -238,15 +241,6 @@ const QuranApp = () => {
     else setAyatRange(range);
   };
 
-  // First tap marks the start; the second sets the range. Nothing is rebuilt until then.
-  const pickNumber = (ayatNumber: number) => {
-    if (pendingStart === null) {
-      setPendingStart(ayatNumber);
-      return;
-    }
-    changeRange([Math.min(pendingStart, ayatNumber), Math.max(pendingStart, ayatNumber)]);
-  };
-
   const anyRevealed = Object.keys(revealed).length > 0;
   const toggleRevealAll = () => {
     if (anyRevealed) {
@@ -270,36 +264,107 @@ const QuranApp = () => {
   const [showSpeed, setShowSpeed] = useState(false);
   const [showReciter, setShowReciter] = useState(false);
   const [showDownloads, setShowDownloads] = useState(false);
-  // An ayah tapped outside the range, waiting for the user to confirm leaving the range.
-  const [leaveRangeFor, setLeaveRangeFor] = useState<number | null>(null);
 
   // ─── Reading or listening ───
-  // Where Play starts when the reader has tapped an ayah while not listening.
+  // In a playlist, a tapped ayah is where Play starts (a playlist has no range to pick).
   // It is marked as the playing ayah will be, so pressing Play changes nothing
   // on the page: the mark simply starts to follow the recitation.
   type StartPoint = {
     key: string;
     ayah: number;
-    /** Set when the ayah is in what plays; a playlist's ayahs always are. */
+    surahNumber: number;
     trackUrl?: TrackUrl;
     play: () => void;
   };
   const [startPoint, setStartPoint] = useState<StartPoint | null>(null);
   useEffect(() => {
-    if (isPlaying) setStartPoint(null);
+    if (!isPlaying) return;
+    setStartPoint(null);
+    setPendingStart(null);
   }, [isPlaying]);
   // Tapping the marked ayah again clears the mark.
   const chooseStart = (next: StartPoint) => setStartPoint((current) => (current?.key === next.key ? null : next));
   const listening = hasStarted || isPlaying;
   // Before any playback, no ayah is marked as playing: the page is for reading.
   const shownTrackUrl = (startPoint ? startPoint.trackUrl ?? "" : listening ? activeTrackUrl : "") as TrackUrl;
+  const [tipSeen, setTipSeen] = useRangeTipSeen();
 
+  // One rule for the words and the number of an ayah. While audio plays, a tap
+  // inside the range moves playback there; any other tap selects, and playback
+  // carries on until the reader chooses: the first tap marks a start, the next
+  // (the same ayah included) sets the range. The chip's × clears a start.
   const tapAyah = (ayatNumber: number, track: TrackUrl | undefined) => {
-    // Outside the range, the parent asks before leaving it, as before.
-    const play = () => (track ? handleAyatClick(track) : setLeaveRangeFor(ayatNumber));
-    if (isPlaying) play();
-    else chooseStart({ key: `surah:${ayatNumber}`, ayah: ayatNumber, trackUrl: track, play });
+    if (isPlaying && track && pendingStart === null) {
+      handleAyatClick(track);
+      return;
+    }
+    setTipSeen(true);
+    if (pendingStart === null) setPendingStart(ayatNumber);
+    else {
+      const range: [number, number] = [Math.min(pendingStart, ayatNumber), Math.max(pendingStart, ayatNumber)];
+      // Chosen while listening: the new range plays on in place of the old.
+      if (isPlaying) {
+        setPendingStart(null);
+        loadSelection({ surahNumber: viewSurahNumber, ayatRange: range, autoPlay: true });
+      } else changeRange(range);
+    }
   };
+
+  // Play from the marked ayah: inside the range it plays on to the range's end;
+  // outside, the reader chose it over the range, so the range becomes it to the surah's end.
+  const playFromMarked = (ayatNumber: number) => {
+    const [from, to] = ayatRange;
+    setPendingStart(null);
+    const track = ayatNumber >= from && ayatNumber <= to ? tracksToPlay[ayatNumber - from] : undefined;
+    if (track) handleAyatClick(track.trackUrl);
+    else loadSelection({ surahNumber, ayatRange: [ayatNumber, surah.numberOfAyats], autoPlay: true });
+  };
+
+  const isWholeSurah = ayatRange[0] === 1 && ayatRange[1] === surah.numberOfAyats;
+  const selection: Selection | undefined = playlist
+    ? startPoint
+      ? {
+          label: `From ${surahs[startPoint.surahNumber - 1].name} ${startPoint.ayah}`,
+          clearLabel: "Clear: play the playlist from where it stands",
+          onClear: () => setStartPoint(null),
+        }
+      : undefined
+    : pendingStart !== null
+      ? {
+          label: `From ${pendingStart}`,
+          next: "Tap where the range ends",
+          clearLabel: `Clear the start at ayah ${pendingStart}`,
+          onClear: () => setPendingStart(null),
+          whilePlaying: true,
+        }
+      : !isWholeSurah
+        ? {
+            label: ayatRange[0] === ayatRange[1] ? `Ayah ${ayatRange[0]}` : `Ayahs ${ayatRange[0]}–${ayatRange[1]}`,
+            clearLabel: "Clear the range: the whole surah",
+            onClear: () => changeRange([1, surah.numberOfAyats]),
+          }
+        : undefined;
+  // What Play will play, named on the button: from a tapped ayah it plays on to
+  // the range's end, or the surah's end when the ayah is outside the range.
+  const span = (from: number, to: number) =>
+    from === to ? { text: `${from}`, spoken: `ayah ${from}` } : { text: `${from}–${to}`, spoken: `ayahs ${from} to ${to}` };
+  const playRange = playlist
+    ? startPoint
+      ? { text: `from ${startPoint.ayah}`, spoken: `from ayah ${startPoint.ayah}` }
+      : undefined
+    : pendingStart !== null
+      ? span(
+          pendingStart,
+          pendingStart >= ayatRange[0] && pendingStart <= ayatRange[1] ? ayatRange[1] : surah.numberOfAyats
+        )
+      : !isWholeSurah
+        ? span(ayatRange[0], ayatRange[1])
+        : undefined;
+  const playFrom = playlist
+    ? startPoint ?? undefined
+    : pendingStart !== null
+      ? { ayah: pendingStart, play: () => playFromMarked(pendingStart) }
+      : undefined;
 
   const tapPlaylistAyah = (itemIndex: number, offset: number) => {
     if (isPlaying) {
@@ -313,19 +378,9 @@ const QuranApp = () => {
     chooseStart({
       key: `playlist:${itemIndex}:${offset}`,
       ayah: item.ayatRange[0] + offset,
+      surahNumber: item.surahNumber,
       trackUrl: tracksToPlay[itemStarts[itemIndex] + offset]?.trackUrl,
       play: () => playPlaylistItem(itemIndex, offset),
-    });
-  };
-
-  // Confirmed: the range becomes this ayah to the end of the surah, and it plays.
-  const playFromOutsideRange = (ayatNumber: number) => {
-    setLeaveRangeFor(null);
-    setPendingStart(null);
-    loadSelection({
-      surahNumber: viewSurahNumber,
-      ayatRange: [ayatNumber, viewSurah.numberOfAyats],
-      autoPlay: true,
     });
   };
 
@@ -334,9 +389,7 @@ const QuranApp = () => {
   useEffect(() => {
     if (!isNativePlatform()) return;
     const handle = App.addListener("backButton", () => {
-      if (leaveRangeFor !== null) {
-        setLeaveRangeFor(null);
-      } else if (showSurahPicker) {
+      if (showSurahPicker) {
         setShowSurahPicker(false);
       } else if (showTextSettings) {
         setShowTextSettings(false);
@@ -354,6 +407,8 @@ const QuranApp = () => {
         setShowPlaylists(false);
       } else if (pendingStart !== null) {
         setPendingStart(null);
+      } else if (startPoint !== null) {
+        setStartPoint(null);
       } else {
         App.minimizeApp();
       }
@@ -361,7 +416,7 @@ const QuranApp = () => {
     return () => {
       handle.then((h) => h.remove());
     };
-  }, [showBookmarks, showPlaylists, showRepeat, showSpeed, showDownloads, showTextSettings, showSurahPicker, showReciter, pendingStart, leaveRangeFor]);
+  }, [showBookmarks, showPlaylists, showRepeat, showSpeed, showDownloads, showTextSettings, showSurahPicker, showReciter, pendingStart, startPoint]);
 
   const openPlaylists = (playlistId: string | null = null) => {
     setPlaylistsPanelFor(playlistId);
@@ -456,7 +511,6 @@ const QuranApp = () => {
           ayatRange={ayatRange}
           numberOfAyats={surah.numberOfAyats}
           onRangeChange={changeRange}
-          pendingStart={pendingStart}
           isBookmarked={isBookmarked}
           onToggleBookmark={toggleCurrentSelectionBookmark}
           bookmarkCount={bookmarks.length}
@@ -548,14 +602,11 @@ const QuranApp = () => {
           ayatRange={ayatRange}
           tracksToPlay={tracksToPlay}
           activeTrackUrl={shownTrackUrl}
-          selectedAyah={startPoint && !playlist ? startPoint.ayah : null}
+          selectedAyah={pendingStart}
           onTapAyah={tapAyah}
           mode={mode}
           revealed={revealed}
           onToggleReveal={(n) => setRevealed((current) => ({ ...current, [n]: !current[n] }))}
-          pendingStart={pendingStart}
-          onPickNumber={pickNumber}
-          onCancelPick={() => setPendingStart(null)}
           zoom={mushafZoom}
           onZoomChange={setMushafZoom}
         />
@@ -567,7 +618,7 @@ const QuranApp = () => {
           ayatRange={ayatRange}
           tracksToPlay={tracksToPlay}
           activeTrackUrl={shownTrackUrl}
-          selectedAyah={startPoint && !playlist ? startPoint.ayah : null}
+          selectedAyah={pendingStart}
           isPlaying={isPlaying}
           onTapAyah={tapAyah}
           mode={mode}
@@ -575,9 +626,6 @@ const QuranApp = () => {
           onToggleReveal={(n) => setRevealed((current) => ({ ...current, [n]: !current[n] }))}
           statuses={statuses}
           onCycleStatus={cycleStatus}
-          pendingStart={pendingStart}
-          onPickNumber={pickNumber}
-          onCancelPick={() => setPendingStart(null)}
           script={quranScript}
           textVariant={textVariantFor(quranScript, tajweed)}
           translation={translation}
@@ -587,8 +635,9 @@ const QuranApp = () => {
         <ControlsRail
           isPlaying={isPlaying}
           isLoading={isLoading}
-          onPlay={startPoint ? startPoint.play : () => handlePlay({ activeTrackUrl })}
-          playFromAyah={startPoint?.ayah}
+          onPlay={playFrom ? playFrom.play : () => handlePlay({ activeTrackUrl })}
+          onCancelLoading={cancelLoading}
+          playFromAyah={playFrom?.ayah}
           onPause={handlePause}
           onRestart={handleReset}
           onOpenRepeat={() => setShowRepeat(true)}
@@ -599,14 +648,6 @@ const QuranApp = () => {
           repeatLabel={describeRepeat(repeat)}
         />
       )}
-      <LeaveRangeSheet
-        ayatNumber={leaveRangeFor}
-        ayatRange={ayatRange}
-        numberOfAyats={surah.numberOfAyats}
-        onConfirm={playFromOutsideRange}
-        onCancel={() => setLeaveRangeFor(null)}
-      />
-
       <BookmarksSheet
         open={showBookmarks}
         onClose={() => setShowBookmarks(false)}
@@ -673,18 +714,22 @@ const QuranApp = () => {
         hasStarted={hasStarted}
         activeTrackUrl={activeTrackUrl}
         activeAyatNumber={activeAyatNumber}
-        startingAyatNumber={startingAyatNumber}
         playbackRate={playbackRate}
         onOpenSpeed={() => setShowSpeed(true)}
         handlePlay={handlePlay}
         handlePause={handlePause}
-        handleReset={handleReset}
+        onCancelLoading={cancelLoading}
         repeat={repeat}
         repeatCounters={repeatCounters}
         onOpenRepeat={() => setShowRepeat(true)}
-        atStart={playlist ? atQueueStart : undefined}
-        restartLabel={playlist ? "Restart the playlist" : undefined}
-        playFrom={startPoint ? { ayah: startPoint.ayah, play: startPoint.play } : undefined}
+        playFrom={playFrom}
+        playRange={playRange}
+        selection={selection}
+        hint={
+          !playlist && !tipSeen && mode === "read" && !selection
+            ? { text: "Tap an ayah to play from it, or two for a range.", onDismiss: () => setTipSeen(true) }
+            : undefined
+        }
         reciter={<ReciterButton qariKey={qariKey} onClick={() => setShowReciter(true)} />}
       />
       </div>

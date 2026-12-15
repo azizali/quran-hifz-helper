@@ -62,8 +62,6 @@ type RangeBarProps = {
   ayatRange: [number, number];
   numberOfAyats: number;
   onRangeChange: (range: [number, number]) => void;
-  /** First ayah tapped in the list while choosing a range; waiting for the last. */
-  pendingStart: number | null;
   isBookmarked: boolean;
   onToggleBookmark: () => void;
   bookmarkCount: number;
@@ -110,14 +108,13 @@ const AyahSelect = ({ id, label, value, options, disabled, onChange }: AyahSelec
 );
 
 /**
- * The range is picked from the From and To dropdowns, or by tapping ayah
- * numbers in the list. To only offers ayat from the start onward.
+ * The range is picked from the From and To dropdowns, or by tapping two ayat
+ * in the list. To only offers ayat from the start onward.
  */
 export const RangeBar = ({
   ayatRange,
   numberOfAyats,
   onRangeChange,
-  pendingStart,
   isBookmarked,
   onToggleBookmark,
   bookmarkCount,
@@ -127,7 +124,6 @@ export const RangeBar = ({
   memorization,
 }: RangeBarProps) => {
   const [start, end] = ayatRange;
-  const picking = pendingStart !== null;
   const count = end - start + 1;
   const isWholeSurah = start === 1 && end === numberOfAyats;
 
@@ -137,9 +133,8 @@ export const RangeBar = ({
         <AyahSelect
           id="range-from"
           label="From"
-          value={picking ? pendingStart : start}
+          value={start}
           options={range(1, numberOfAyats)}
-          disabled={picking}
           // A start after the current end moves the end with it.
           onChange={(from) => onRangeChange([from, Math.max(from, end)])}
         />
@@ -149,9 +144,8 @@ export const RangeBar = ({
         <AyahSelect
           id="range-to"
           label="To"
-          value={picking ? "" : end}
+          value={end}
           options={range(start, numberOfAyats)}
-          disabled={picking}
           onChange={(to) => onRangeChange([start, to])}
         />
         {/* One split button for both bookmark actions: save this range, or open the saved ones. */}
@@ -163,7 +157,6 @@ export const RangeBar = ({
             <button
               type="button"
               onClick={onToggleBookmark}
-              disabled={picking}
               aria-pressed={isBookmarked}
               aria-label={isBookmarked ? "Remove this range from bookmarks" : "Bookmark this range"}
               className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-l-[7px] px-1.5 text-sm font-semibold hover:bg-slate-50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:text-slate-400 disabled:hover:bg-transparent ${
@@ -189,18 +182,16 @@ export const RangeBar = ({
 
       <div className="mt-1 flex items-center justify-between gap-1.5">
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-          <span className={`min-w-0 leading-4 ${picking ? "font-semibold text-primary" : ""}`} aria-live="polite">
-            {picking
-              ? "Tap the last ayah of the range."
-              : `${count} of ${numberOfAyats} ayahs${isWholeSurah ? " · whole surah" : ""}`}
+          <span className="min-w-0 leading-4">
+            {`${count} of ${numberOfAyats} ayahs${isWholeSurah ? " · whole surah" : ""}`}
           </span>
-          {!picking && !isWholeSurah && (
+          {!isWholeSurah && (
             <button
               type="button"
               onClick={() => onRangeChange([1, numberOfAyats])}
               className="min-h-9 shrink-0 font-semibold text-primary"
             >
-              Select all
+              Whole surah
             </button>
           )}
         </div>
