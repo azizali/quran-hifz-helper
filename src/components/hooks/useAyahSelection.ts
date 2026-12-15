@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { surahs } from "../../_main/config";
 import type { SURAH, TrackObject, TrackUrl } from "../../_main/types";
 import type { PlaylistItem } from "../playlists/playlists";
@@ -96,16 +96,13 @@ export const useAyahSelection = ({
     setPendingStart(null);
     setPlaylistStart(null);
   };
-  // A new list drops the selection, and playback starting answers it.
-  useEffect(() => {
-    setPendingStart(null);
-    setPlaylistStart(null);
-  }, [resetKey]);
-  useEffect(() => {
-    if (!isPlaying) return;
-    setPendingStart(null);
-    setPlaylistStart(null);
-  }, [isPlaying]);
+  // A new list drops the selection, and playback starting answers it. Checked
+  // during render, so a stale mark is never drawn.
+  const [seen, setSeen] = useState({ resetKey, isPlaying });
+  if (seen.resetKey !== resetKey || seen.isPlaying !== isPlaying) {
+    setSeen({ resetKey, isPlaying });
+    if (seen.resetKey !== resetKey || isPlaying) clear();
+  }
 
   const trackOf = (n: number) => (isWithin(n, ayatRange) ? tracksToPlay[n - ayatRange[0]] : undefined);
 

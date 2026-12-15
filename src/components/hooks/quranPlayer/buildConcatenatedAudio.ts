@@ -154,7 +154,7 @@ export async function buildConcatenatedAudio({
       } catch (error) {
         const trackInfo = `${tracks[index].surahNumber}:${tracks[index].ayatNumber}`;
         console.error(`Failed to decode track ${trackInfo}:`, error);
-        throw new Error(`Audio decode failed for track ${trackInfo}`);
+        throw new Error(`Audio decode failed for track ${trackInfo}`, { cause: error });
       }
     } else {
       const trackInfo = `${tracks[index].surahNumber}:${tracks[index].ayatNumber}`;

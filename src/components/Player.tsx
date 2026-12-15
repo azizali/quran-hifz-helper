@@ -1,5 +1,5 @@
 import { App } from "@capacitor/app";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useLocalStorage } from "usehooks-ts";
 import { surahs } from "../_main/config";
 import { isNativePlatform } from "../_main/platform";
@@ -20,6 +20,7 @@ import PlaylistMushafPages from "./mushaf/PlaylistMushafPages";
 import {
   itemLabel,
   itemStartIndexes,
+  passageHolding,
   playbackKey,
   playlistsForToday,
   revealKey,
@@ -129,12 +130,11 @@ const QuranApp = () => {
 
   // Hiding or showing the drawer changes the list's width, so the text reflows and
   // the scroll offset no longer matches. Bring the current ayah back once the slide ends.
-  const activeTrackUrlRef = useRef(activeTrackUrl);
-  activeTrackUrlRef.current = activeTrackUrl;
+  const scrollToPlaying = useEffectEvent(() => {
+    if (activeTrackUrl) scrollTrackIntoView(activeTrackUrl);
+  });
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      if (activeTrackUrlRef.current) scrollTrackIntoView(activeTrackUrlRef.current);
-    }, 280);
+    const timer = window.setTimeout(scrollToPlaying, 280);
     return () => window.clearTimeout(timer);
   }, [controlsHidden]);
   const { playlists, savePlaylist, deletePlaylist } = usePlaylists();
@@ -149,21 +149,15 @@ const QuranApp = () => {
   const playlistItems = useMemo(() => (playlist ? validItems(playlist.items) : []), [playlist]);
   const itemStarts = useMemo(() => (playlist ? itemStartIndexes(playlist) : []), [playlist]);
   const [viewItemIndex, setViewItemIndex] = useState(0);
-  useEffect(() => {
-    if (!playlist || !activeTrackUrl) return;
-    setViewItemIndex((current) => {
-      // The same ayah can be in two passages: prefer the one shown, then the next ones.
-      const contains = (i: number) => {
-        const start = itemStarts[i];
-        const end = start + (playlistItems[i].ayatRange[1] - playlistItems[i].ayatRange[0]);
-        return tracksToPlay.slice(start, end + 1).some((t) => t.trackUrl === activeTrackUrl);
-      };
-      if (current < playlistItems.length && contains(current)) return current;
-      for (let i = current + 1; i < playlistItems.length; i++) if (contains(i)) return i;
-      for (let i = 0; i < Math.min(current, playlistItems.length); i++) if (contains(i)) return i;
-      return Math.min(current, Math.max(playlistItems.length - 1, 0));
-    });
-  }, [playlist, playlistItems, itemStarts, tracksToPlay, activeTrackUrl]);
+  // The list follows the queue to the passage that holds the ayah playing,
+  // checked during render whenever the ayah or the passages change.
+  const [followed, setFollowed] = useState({ activeTrackUrl, tracksToPlay });
+  if (followed.activeTrackUrl !== activeTrackUrl || followed.tracksToPlay !== tracksToPlay) {
+    setFollowed({ activeTrackUrl, tracksToPlay });
+    if (playlist && activeTrackUrl) {
+      setViewItemIndex((shown) => passageHolding(shown, playlistItems, itemStarts, tracksToPlay, activeTrackUrl));
+    }
+  }
 
   const viewItem: PlaylistItem | undefined = playlist ? playlistItems[viewItemIndex] : undefined;
   const viewSurahNumber = viewItem?.surahNumber ?? surahNumber;
@@ -205,9 +199,14 @@ const QuranApp = () => {
     viewSurah.numberOfAyats
   );
 
-  // A new surah, playlist or mode hides everything again.
+  // A new surah, playlist or mode hides everything again, during render.
   const listKey = `${playlist ? `playlist:${playbackKey(playlist)}` : `surah:${surahNumber}`}:${mode}`;
-  useEffect(() => setRevealed({}), [listKey]);
+  const [revealedFor, setRevealedFor] = useState(listKey);
+  if (revealedFor !== listKey) {
+    setRevealedFor(listKey);
+    setRevealed({});
+  }
+  const toggleReveal = (key: string | number) => setRevealed((current) => ({ ...current, [key]: !current[key] }));
 
   const startingAyatNumber = tracksToPlay[0]?.ayatNumber ?? ayatRange[0];
 
@@ -284,15 +283,14 @@ const QuranApp = () => {
     [showPlaylists, () => setShowPlaylists(false)],
     [selection.hasSelection, selection.clear],
   ];
-  const onBackRef = useRef(() => {});
-  onBackRef.current = () => {
+  const onBack = useEffectEvent(() => {
     const open = dismissible.find(([isOpen]) => isOpen);
     if (open) open[1]();
     else App.minimizeApp();
-  };
+  });
   useEffect(() => {
     if (!isNativePlatform()) return;
-    const handle = App.addListener("backButton", () => onBackRef.current());
+    const handle = App.addListener("backButton", onBack);
     return () => {
       handle.then((h) => h.remove());
     };
@@ -452,7 +450,7 @@ const QuranApp = () => {
           onTapAyah={selection.tapPlaylistAyah}
           mode={mode}
           revealed={revealed}
-          onToggleReveal={(key) => setRevealed((current) => ({ ...current, [key]: !current[key] }))}
+          onToggleReveal={toggleReveal}
           zoom={mushafZoom}
           onZoomChange={setMushafZoom}
         />
@@ -468,7 +466,7 @@ const QuranApp = () => {
           onTapAyah={selection.tapPlaylistAyah}
           mode={mode}
           revealed={revealed}
-          onToggleReveal={(key) => setRevealed((current) => ({ ...current, [key]: !current[key] }))}
+          onToggleReveal={toggleReveal}
           script={quranScript}
           textVariant={textVariantFor(quranScript, tajweed)}
           translation={translation}
@@ -485,7 +483,7 @@ const QuranApp = () => {
           onTapAyah={selection.tapAyah}
           mode={mode}
           revealed={revealed}
-          onToggleReveal={(n) => setRevealed((current) => ({ ...current, [n]: !current[n] }))}
+          onToggleReveal={toggleReveal}
           zoom={mushafZoom}
           onZoomChange={setMushafZoom}
         />
@@ -502,7 +500,7 @@ const QuranApp = () => {
           onTapAyah={selection.tapAyah}
           mode={mode}
           revealed={revealed}
-          onToggleReveal={(n) => setRevealed((current) => ({ ...current, [n]: !current[n] }))}
+          onToggleReveal={toggleReveal}
           statuses={statuses}
           onCycleStatus={cycleStatus}
           script={quranScript}

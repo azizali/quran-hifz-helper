@@ -91,6 +91,29 @@ export const itemStartIndexes = (playlist: Playlist): number[] => {
   return starts;
 };
 
+/**
+ * The passage that holds the ayah playing. The same ayah can be in two
+ * passages, so the one shown is kept if it holds it, then the ones after it,
+ * then the ones before.
+ */
+export const passageHolding = (
+  shown: number,
+  items: PlaylistItem[],
+  itemStarts: number[],
+  tracks: TrackObject[],
+  trackUrl: string
+): number => {
+  const holds = (i: number) =>
+    tracks.slice(itemStarts[i], itemStarts[i] + itemAyahCount(items[i])).some((t) => t.trackUrl === trackUrl);
+  const indexes = items.map((_, i) => i);
+  const order = [
+    ...indexes.filter((i) => i === shown),
+    ...indexes.filter((i) => i > shown),
+    ...indexes.filter((i) => i < shown),
+  ];
+  return order.find(holds) ?? Math.min(shown, Math.max(items.length - 1, 0));
+};
+
 /** A key that changes only when what plays changes (not the name or days). */
 export const playbackKey = (playlist: Playlist | null) => (playlist ? JSON.stringify(playlist.items) : "");
 

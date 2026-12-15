@@ -288,6 +288,9 @@ const useQuranPlayer = () => {
   }, []);
 
   useEffect(() => {
+    // The media session is set up before startPlayback exists, so it calls
+    // through this ref; filling it in once both exist is the point of the ref.
+    // eslint-disable-next-line react-hooks/immutability
     startPlaybackRef.current = () => {
       if (isReadyRef.current) startPlayback();
       else {
@@ -419,6 +422,9 @@ const useQuranPlayer = () => {
   // (loadSelection({ autoPlay }) or a playlist started from the sheet).
   useEffect(() => {
     if (!tracksToPlay.length) return;
+    // Stopping and unloading the <audio> element is outside React, so this is
+    // an effect; the state it resets belongs to that same audio.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     handleStopAll();
     buildIdRef.current++; // a build of the old tracks is now stale
     buildingRef.current = false;

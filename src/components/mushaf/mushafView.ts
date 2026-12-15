@@ -62,7 +62,7 @@ export const fitPage = (lines: MeasuredLine[]): PageFit => {
  * and each line's letters take up some of the difference (--fit-x; see
  * fitPage). Runs again when `content` changes and once the mushaf font arrives. Returns a count of fits, since each changes line heights.
  */
-export const useMushafFit = (rootRef: RefObject<HTMLElement>, content: unknown) => {
+export const useMushafFit = (rootRef: RefObject<HTMLElement | null>, content: unknown) => {
   const [fits, setFits] = useState(0);
   useLayoutEffect(() => {
     const root = rootRef.current;

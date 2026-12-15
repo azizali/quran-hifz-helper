@@ -31,8 +31,16 @@ export function useOfflineAyahs(surahNumber: number, qariKey: QariKey) {
   const [avgBytes, setAvgBytes] = useState(FALLBACK_AYAH_BYTES);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // What is shown now, so a refresh that finishes after a change is dropped.
   const latest = useRef({ surahNumber, qariKey });
-  latest.current = { surahNumber, qariKey };
+
+  // Another surah or reciter clears the last one's error, during render.
+  const shown = `${surahNumber}:${qariKey}`;
+  const [errorFor, setErrorFor] = useState(shown);
+  if (errorFor !== shown) {
+    setErrorFor(shown);
+    setError(null);
+  }
 
   const refresh = useCallback(async () => {
     if (!canSaveOffline()) return;
@@ -46,7 +54,7 @@ export function useOfflineAyahs(surahNumber: number, qariKey: QariKey) {
   }, []);
 
   useEffect(() => {
-    setError(null);
+    latest.current = { surahNumber, qariKey };
     refresh();
     const subscribe = isNativePlatform() ? subscribeToDownloadChanges : subscribeToWebDownloadChanges;
     return subscribe(() => {

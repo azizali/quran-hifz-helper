@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { isNativePlatform } from "../../_main/platform";
 import { fullCacheClear } from "../../utils/cacheUtils";
 import type { DownloadProgress } from "../hooks/useOfflineAyahs";
@@ -48,16 +48,21 @@ export const DownloadSheet = ({
   const [resetError, setResetError] = useState<string | null>(null);
   const drag = useRef<{ start: number; adding: boolean; base: Set<number> } | null>(null);
 
-  // Start fresh each time the sheet opens. A range you narrowed down is preselected; the whole surah is not.
-  useEffect(() => {
-    if (!open) return;
-    setConfirmReset(false);
-    setResetError(null);
-    setPicking(!isShort);
-    const isWholeSurah = ayatRange[0] === 1 && ayatRange[1] === numberOfAyats;
-    setSelected(isShort || isWholeSurah ? new Set() : new Set(range(ayatRange[0], ayatRange[1])));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, numberOfAyats]);
+  // Start fresh each time the sheet opens (or opens on another surah), set
+  // during render so the sheet never shows the last visit's state. A range you
+  // narrowed down is preselected; the whole surah is not.
+  const opening = open ? numberOfAyats : null;
+  const [openedFor, setOpenedFor] = useState<number | null>(null);
+  if (opening !== openedFor) {
+    setOpenedFor(opening);
+    if (open) {
+      setConfirmReset(false);
+      setResetError(null);
+      setPicking(!isShort);
+      const isWholeSurah = ayatRange[0] === 1 && ayatRange[1] === numberOfAyats;
+      setSelected(isShort || isWholeSurah ? new Set() : new Set(range(ayatRange[0], ayatRange[1])));
+    }
+  }
 
   const toGet = useMemo(() => [...selected].filter((n) => !downloaded.has(n)).sort((a, b) => a - b), [selected, downloaded]);
   const toRemove = useMemo(() => [...selected].filter((n) => downloaded.has(n)).sort((a, b) => a - b), [selected, downloaded]);

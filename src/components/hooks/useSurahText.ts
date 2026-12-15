@@ -1,43 +1,42 @@
 import { useEffect, useMemo, useState } from "react";
 import { surahs } from "../../_main/config";
-import { mushafPagesPath, toMushafPages, type MushafLayout, type MushafPage, type StoredPage } from "../mushaf/mushafLayouts";
+import { mushafPagesPath, toMushafPages, type MushafLayout, type StoredPage } from "../mushaf/mushafLayouts";
 import { textPath, translationPath, type AyahText, type TextVariant } from "../quranText";
 
 // Arabic text and translations ship with the app (public/quran-text), so they
 // work offline on web, iOS and Android. One small file per surah and text.
 const cache = new Map<string, unknown[]>();
 
-/** Loads one per-surah file (index 0 = ayah 1). Null while loading, or when there is no path. */
-function useSurahFile<T>(path: string | null): T[] | null {
-  const [text, setText] = useState<T[] | null>(() => (path ? (cache.get(path) as T[]) ?? null : null));
+const loadFile = <T,>(path: string): Promise<T[]> => {
+  const cached = cache.get(path);
+  if (cached) return Promise.resolve(cached as T[]);
+  return fetch(`${import.meta.env.BASE_URL}${path}`)
+    .then((res) => (res.ok ? (res.json() as Promise<T[]>) : Promise.reject(new Error(String(res.status)))))
+    .then((rows) => {
+      cache.set(path, rows);
+      return rows;
+    });
+};
 
+/**
+ * Loads one per-surah file (index 0 = ayah 1). Null while loading, or when
+ * there is no path. The cache is read during render; the effect only fetches
+ * what is missing, and a finished fetch renders again to read it.
+ */
+function useSurahFile<T>(path: string | null): T[] | null {
+  const [, setFetched] = useState(0);
   useEffect(() => {
-    if (!path) {
-      setText(null);
-      return;
-    }
-    const cached = cache.get(path);
-    if (cached) {
-      setText(cached as T[]);
-      return;
-    }
-    setText(null);
+    if (!path || cache.has(path)) return;
     let cancelled = false;
-    fetch(`${import.meta.env.BASE_URL}${path}`)
-      .then((res) => (res.ok ? (res.json() as Promise<T[]>) : Promise.reject(new Error(String(res.status)))))
-      .then((verses) => {
-        cache.set(path, verses);
-        if (!cancelled) setText(verses);
-      })
-      .catch(() => {
-        // Text is an enhancement; the list falls back to plain labels.
-      });
+    loadFile<T>(path).then(
+      () => !cancelled && setFetched((n) => n + 1),
+      () => {} // Text is an enhancement; the list falls back to plain labels.
+    );
     return () => {
       cancelled = true;
     };
   }, [path]);
-
-  return text;
+  return path ? ((cache.get(path) as T[] | undefined) ?? null) : null;
 }
 
 /** Returns the ayat text of a surah (index 0 = ayat 1), or null while loading. */
@@ -56,25 +55,10 @@ export const useMushafPages = (surahNumber: number, layout: MushafLayout) => {
   return useMemo(() => (stored ? toMushafPages(stored, AYAH_COUNTS) : null), [stored]);
 };
 
-const loadFile = <T,>(path: string): Promise<T[]> => {
-  const cached = cache.get(path);
-  if (cached) return Promise.resolve(cached as T[]);
-  return fetch(`${import.meta.env.BASE_URL}${path}`)
-    .then((res) => (res.ok ? (res.json() as Promise<T[]>) : Promise.reject(new Error(String(res.status)))))
-    .then((rows) => {
-      cache.set(path, rows);
-      return rows;
-    });
-};
-
-const pagesOf = (layout: MushafLayout, surahNumbers: number[]) => {
-  const map = new Map<number, MushafPage[]>();
-  for (const n of surahNumbers) {
-    const stored = cache.get(mushafPagesPath(layout, n)) as StoredPage[] | undefined;
-    if (!stored) return null;
-    map.set(n, toMushafPages(stored, AYAH_COUNTS));
-  }
-  return map;
+/** The surah numbers in a pages key ("layout:1,2,3"). */
+const numbersOf = (key: string) => {
+  const list = key.slice(key.indexOf(":") + 1);
+  return list ? list.split(",").map(Number) : [];
 };
 
 /**
@@ -82,31 +66,26 @@ const pagesOf = (layout: MushafLayout, surahNumbers: number[]) => {
  * every one has loaded; a surah that fails to load is left out.
  */
 export const useMushafPagesOf = (surahNumbers: number[], layout: MushafLayout) => {
-  const key = [...new Set(surahNumbers)].join(",");
-  const [pages, setPages] = useState<Map<number, MushafPage[]> | null>(null);
+  const key = `${layout}:${[...new Set(surahNumbers)].join(",")}`;
+  // The key whose loads have all settled, so a surah that failed is left out rather than awaited.
+  const [settled, setSettled] = useState<string | null>(null);
 
   useEffect(() => {
-    const numbers = key ? key.split(",").map(Number) : [];
-    const ready = pagesOf(layout, numbers);
-    if (ready) {
-      setPages(ready);
-      return;
-    }
-    setPages(null);
+    const paths = numbersOf(key).map((n) => mushafPagesPath(layout, n));
+    if (paths.every((path) => cache.has(path))) return;
     let cancelled = false;
-    Promise.allSettled(numbers.map((n) => loadFile<StoredPage>(mushafPagesPath(layout, n)))).then(() => {
-      if (cancelled) return;
-      const map = new Map<number, MushafPage[]>();
-      for (const n of numbers) {
-        const stored = cache.get(mushafPagesPath(layout, n)) as StoredPage[] | undefined;
-        if (stored) map.set(n, toMushafPages(stored, AYAH_COUNTS));
-      }
-      setPages(map);
-    });
+    Promise.allSettled(paths.map((path) => loadFile<StoredPage>(path))).then(() => !cancelled && setSettled(key));
     return () => {
       cancelled = true;
     };
   }, [key, layout]);
 
-  return pages;
+  return useMemo(() => {
+    const numbers = numbersOf(key);
+    const loaded = numbers.filter((n) => cache.has(mushafPagesPath(layout, n)));
+    if (loaded.length < numbers.length && settled !== key) return null;
+    return new Map(
+      loaded.map((n) => [n, toMushafPages(cache.get(mushafPagesPath(layout, n)) as StoredPage[], AYAH_COUNTS)])
+    );
+  }, [key, layout, settled]);
 };

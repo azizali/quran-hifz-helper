@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 import {
   describeRepeat,
@@ -101,10 +101,9 @@ export const RepeatSheet = ({
   const wholeNoun = wholeLabel.replace(/^Whole /, "");
   const loop = repeat.whole === REPEAT_FOREVER;
   // The count to come back to when leaving "Until I stop".
-  const [lastCount, setLastCount] = useState(1);
-  useEffect(() => {
-    if (repeat.whole !== REPEAT_FOREVER) setLastCount(repeat.whole);
-  }, [repeat.whole]);
+  // Kept in step during render, so no second render follows a change.
+  const [lastCount, setLastCount] = useState(loop ? 1 : repeat.whole);
+  if (!loop && repeat.whole !== lastCount) setLastCount(repeat.whole);
 
   const choice = (selected: boolean) =>
     `min-h-10 flex-1 rounded-md px-3 text-sm font-semibold ${

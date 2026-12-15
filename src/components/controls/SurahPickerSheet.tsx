@@ -34,7 +34,11 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
   const inputRef = useRef<HTMLInputElement>(null);
   const searching = query.trim() !== "";
 
-  useEffect(() => setCursor(0), [query]);
+  // A new search starts the cursor at its first match.
+  const search = (next: string) => {
+    setQuery(next);
+    setCursor(0);
+  };
 
   // Opens on the surah in use, not on Al-Fatihah.
   useEffect(() => {
@@ -75,7 +79,7 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
             spellCheck={false}
             data-autofocus={typesFirst() ? "" : undefined}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => search(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Name or number: yaseen, kahf, 36"
             role="combobox"
@@ -88,7 +92,7 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
             <button
               type="button"
               onClick={() => {
-                setQuery("");
+                search("");
                 inputRef.current?.focus();
               }}
               aria-label="Clear the search"

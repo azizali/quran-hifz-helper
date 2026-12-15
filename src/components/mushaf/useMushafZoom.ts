@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 export const MIN_PAGE_ZOOM = 1;
 export const MAX_PAGE_ZOOM = 3;
@@ -14,6 +14,9 @@ const clearPreview = (sheet: HTMLElement | null) => {
   sheet.style.transform = "";
   sheet.style.willChange = "";
 };
+
+/** The percentage shown while zooming, and where: fixed, at the top centre of the pages. */
+export type ZoomBadgeState = { zoom: number; top: number; left: number };
 
 /** How long the percentage stays on screen after a pinch ends. */
 const BADGE_MS = 900;
@@ -42,24 +45,26 @@ type Focus = {
  * `sheetRef` holds the pages; it must be a child of the scrolling `rootRef`.
  */
 export const useMushafZoom = (
-  rootRef: RefObject<HTMLElement>,
-  sheetRef: RefObject<HTMLElement>,
+  rootRef: RefObject<HTMLElement | null>,
+  sheetRef: RefObject<HTMLElement | null>,
   zoom: number,
   onZoomChange: (zoom: number) => void
 ) => {
-  const [badge, setBadge] = useState<number | null>(null);
-  const zoomRef = useRef(zoom);
-  zoomRef.current = zoom;
-  const onZoomChangeRef = useRef(onZoomChange);
-  onZoomChangeRef.current = onZoomChange;
+  const [badge, setBadge] = useState<ZoomBadgeState | null>(null);
+  // Read by the listeners, which are set up once, so they see the latest without re-subscribing.
+  const currentZoom = useEffectEvent(() => zoom);
+  const changeZoom = useEffectEvent((next: number) => onZoomChange(next));
   const focusRef = useRef<Focus | null>(null);
   const badgeTimer = useRef(0);
 
-  const showBadge = (value: number, linger: boolean) => {
+  // Placed from the pages' box now, in the event, so rendering it reads no layout.
+  const showBadge = useEffectEvent((value: number, linger: boolean) => {
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!box) return;
     window.clearTimeout(badgeTimer.current);
-    setBadge(value);
+    setBadge({ zoom: value, top: box.top + 12, left: box.left + box.width / 2 });
     if (linger) badgeTimer.current = window.setTimeout(() => setBadge(null), BADGE_MS);
-  };
+  });
 
   // The page, not the sheet, is what grows in proportion to the zoom.
   const pageOf = (sheet: HTMLElement) => sheet.querySelector<HTMLElement>(".mushaf-page") ?? sheet;
@@ -92,12 +97,12 @@ export const useMushafZoom = (
 
     const commit = (focus: Focus, next: number) => {
       // No change, so no new layout follows to clear the preview.
-      if (next === zoomRef.current) {
+      if (next === currentZoom()) {
         clearPreview(sheetRef.current);
         return;
       }
       focusRef.current = focus;
-      onZoomChangeRef.current(next);
+      changeZoom(next);
     };
 
     let pinch: { distance: number; x: number; y: number; fx: number; fy: number; zoom: number } | null = null;
@@ -111,7 +116,7 @@ export const useMushafZoom = (
       if (e.touches.length !== 2 || !sheet) return;
       const { x, y } = centre(e.touches);
       const sheetBox = sheet.getBoundingClientRect();
-      pinch = { distance: Math.max(1, spread(e.touches)), x, y, ...focusAt(x, y), zoom: zoomRef.current };
+      pinch = { distance: Math.max(1, spread(e.touches)), x, y, ...focusAt(x, y), zoom: currentZoom() };
       last = { s: 1, x, y };
       sheet.style.transformOrigin = `${x - sheetBox.left}px ${y - sheetBox.top}px`;
       sheet.style.willChange = "transform";
@@ -140,8 +145,9 @@ export const useMushafZoom = (
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      const next = clampZoom(zoomRef.current * Math.exp(-e.deltaY * 0.01));
-      commit({ ...focusAt(e.clientX, e.clientY), s: next / zoomRef.current, x: e.clientX, y: e.clientY }, next);
+      const from = currentZoom();
+      const next = clampZoom(from * Math.exp(-e.deltaY * 0.01));
+      commit({ ...focusAt(e.clientX, e.clientY), s: next / from, x: e.clientX, y: e.clientY }, next);
       showBadge(next, true);
     };
 

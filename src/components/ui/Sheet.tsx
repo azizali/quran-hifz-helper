@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, type ReactNode, useEffectEvent } from "react";
 import { ChevronLeftIcon } from "../icons/ControlIcons";
 
 /**
@@ -35,8 +35,8 @@ type SheetProps = {
 export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children }: SheetProps) => {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  // The latest onClose, for the key listener set up once per opening.
+  const close = useEffectEvent(onClose);
 
   // Focus moves into the sheet and comes back to the button that opened it.
   useEffect(() => {
@@ -48,7 +48,7 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onCloseRef.current();
+        close();
       }
     };
     document.addEventListener("keydown", onKey);

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { defaultQariKey } from "../controls/qari";
 import {
+  getPlaylistTracks,
   describeDays,
   describePlaylist,
   itemLabel,
   itemStartIndexes,
+  passageHolding,
   playlistsForToday,
   samePlayback,
   validItems,
@@ -66,5 +69,33 @@ describe("playlist plans", () => {
     expect(samePlayback(playlist(items, { name: "A" }), playlist(items, { name: "B", days: [3] }))).toBe(true);
     expect(samePlayback(playlist(items), playlist([wholeSurah(68)]))).toBe(false);
     expect(samePlayback(null, playlist(items))).toBe(false);
+  });
+});
+
+describe("passageHolding", () => {
+  // Al-Fatihah 1–7, then Al-Mulk 1–2, then Al-Fatihah again: ayah 1:1 is in two passages.
+  const items: PlaylistItem[] = [
+    { surahNumber: 1, ayatRange: [1, 7] },
+    { surahNumber: 67, ayatRange: [1, 2] },
+    { surahNumber: 1, ayatRange: [1, 7] },
+  ];
+  const list = playlist(items);
+  const tracks = getPlaylistTracks(list, defaultQariKey);
+  const starts = itemStartIndexes(list);
+  const urlOf = (surah: number, ayah: number) =>
+    tracks.find((t) => t.surahNumber === surah && t.ayatNumber === ayah)!.trackUrl;
+
+  it("keeps the passage shown when it holds the ayah", () => {
+    expect(passageHolding(2, items, starts, tracks, urlOf(1, 1))).toBe(2);
+    expect(passageHolding(0, items, starts, tracks, urlOf(1, 1))).toBe(0);
+  });
+
+  it("looks ahead before looking back", () => {
+    expect(passageHolding(1, items, starts, tracks, urlOf(1, 3))).toBe(2);
+    expect(passageHolding(2, items, starts, tracks, urlOf(67, 2))).toBe(1);
+  });
+
+  it("stays on a passage that still exists when nothing holds the ayah", () => {
+    expect(passageHolding(9, items, starts, tracks, "missing")).toBe(2);
   });
 });

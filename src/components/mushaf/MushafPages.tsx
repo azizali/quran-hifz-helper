@@ -159,7 +159,7 @@ export const MushafPages = ({
       ) : (
         <p className="px-4 py-6 text-sm text-slate-500">Loading the pages…</p>
       )}
-      <ZoomBadge zoom={badge} anchorRef={rootRef} />
+      <ZoomBadge badge={badge} />
     </div>
   );
 };

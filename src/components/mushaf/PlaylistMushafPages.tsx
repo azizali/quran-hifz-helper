@@ -93,6 +93,28 @@ const blockLabel = (block: Block, items: PlaylistItem[]) =>
  * that plays it. Ayat of the playlist are inked; the rest of a page is grey.
  * A tap on an ayah plays it from there (in Memorize mode: shows or hides it).
  */
+/**
+ * The ayah playing, looked for in the passage playing first: the same ayah can
+ * be in two passages, and the one shown is the one meant.
+ */
+const findActiveAyah = (
+  items: PlaylistItem[],
+  tracks: TrackObject[],
+  itemStarts: number[],
+  currentItem: number,
+  activeTrackUrl: TrackUrl
+) => {
+  if (!activeTrackUrl || !items[currentItem]) return null;
+  const order = [currentItem, ...items.map((_, i) => i).filter((i) => i !== currentItem)];
+  for (const i of order) {
+    const offset = tracks
+      .slice(itemStarts[i], itemStarts[i] + itemAyahCount(items[i]))
+      .findIndex((t) => t.trackUrl === activeTrackUrl);
+    if (offset >= 0) return { item: i, surah: items[i].surahNumber, ayah: items[i].ayatRange[0] + offset };
+  }
+  return null;
+};
+
 export const PlaylistMushafPages = ({
   layout,
   items,
@@ -119,18 +141,10 @@ export const PlaylistMushafPages = ({
   );
   const blocks = useMemo(() => (pagesBySurah ? buildBlocks(items, pagesBySurah) : null), [items, pagesBySurah]);
 
-  // The ayah playing, in the passage playing: the same ayah can be in two passages.
-  const active = useMemo(() => {
-    if (!activeTrackUrl || !items[currentItem]) return null;
-    const order = [currentItem, ...items.map((_, i) => i).filter((i) => i !== currentItem)];
-    for (const i of order) {
-      const offset = tracks
-        .slice(itemStarts[i], itemStarts[i] + itemAyahCount(items[i]))
-        .findIndex((t) => t.trackUrl === activeTrackUrl);
-      if (offset >= 0) return { item: i, surah: items[i].surahNumber, ayah: items[i].ayatRange[0] + offset };
-    }
-    return null;
-  }, [items, tracks, itemStarts, currentItem, activeTrackUrl]);
+  const active = useMemo(
+    () => findActiveAyah(items, tracks, itemStarts, currentItem, activeTrackUrl),
+    [items, tracks, itemStarts, currentItem, activeTrackUrl]
+  );
 
   // Tracks of the passage playing. Playback scrolls to one copy of a repeated
   // ayah, so the other copies leave their URL off.
@@ -247,7 +261,7 @@ export const PlaylistMushafPages = ({
       ) : (
         <p className="px-4 py-6 text-sm text-slate-500">Loading the pages…</p>
       )}
-      <ZoomBadge zoom={badge} anchorRef={rootRef} />
+      <ZoomBadge badge={badge} />
     </div>
   );
 };
