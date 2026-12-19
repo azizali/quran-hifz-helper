@@ -125,17 +125,32 @@ If you add a plugin method, update all three.
 
 The app is published from the iLoveCoding Inc. organization account, with Play App Signing (Google holds the app signing key; we sign uploads with an upload key).
 
-1. Increase `versionCode` (and `versionName` if it is a user-visible release) in `android/app/build.gradle`.
-2. Build the signed bundle:
+Releases are automatic (`.github/workflows/play-store.yml`), after lint and tests pass:
 
-   ```bash
-   pnpm sync
-   cd android
-   JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew bundleRelease
-   ```
+| You do | It goes to |
+| :-- | :-- |
+| Push to `main` | Internal testing |
+| `git tag v1.1 && git push origin v1.1` | Production, as version 1.1, once Google has reviewed it |
 
-   The bundle is `android/app/build/outputs/bundle/release/app-release.aab`.
-3. Write the release notes in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters max) and paste them into the Play Console release.
+Before a release, update the notes in `fastlane/metadata/android/en-US/changelogs/default.txt` (500 characters max). The version code is set by the workflow, and the version name is the latest tag.
+
+It uses three GitHub Actions secrets:
+
+| Secret | What it is |
+| :-- | :-- |
+| `ANDROID_KEYSTORE_BASE64` | The upload keystore, base64 encoded |
+| `ANDROID_KEYSTORE_PROPERTIES` | `android/keystore.properties` without its `storeFile` line |
+| `PLAY_SERVICE_ACCOUNT_JSON` | JSON key of a Google Cloud service account invited in Play Console with permission to release this app. Until it is set, pushes to `main` build the app but do not upload it |
+
+To build the signed bundle by hand, for example if the workflow is down (set `ANDROID_VERSION_CODE` above the last one on Play):
+
+```bash
+pnpm sync
+cd android
+ANDROID_VERSION_CODE=500 ANDROID_VERSION_NAME=1.1 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew bundleRelease
+```
+
+The bundle is `android/app/build/outputs/bundle/release/app-release.aab`.
 
 Signing reads `android/keystore.properties`, which is gitignored and points at the upload keystore in `~/.android-keys/hifz-helper-upload.jks`. Neither file is in the repo, so keep a backup of both (and the password) in a password manager. If the upload key is lost, Google can reset it through Play Console support.
 
@@ -146,11 +161,11 @@ Signing reads `android/keystore.properties`, which is gitignored and points at t
 | `fastlane/metadata/android/en-US/title.txt` | App name (30 characters max) |
 | `fastlane/metadata/android/en-US/short_description.txt` | Play short description (80 characters max) |
 | `fastlane/metadata/android/en-US/full_description.txt` | Play full description (4,000 characters max) |
-| `fastlane/metadata/android/en-US/changelogs/` | Release notes, one file per `versionCode` |
+| `fastlane/metadata/android/en-US/changelogs/default.txt` | Release notes of the next release |
 | `store-assets/` | Store screenshots, feature graphic and Play icon. Rebuild them from the live app with `pnpm store-assets` (see `.claude/skills/store-assets/SKILL.md`) |
 | `docs/privacy-policy.md` | The Hifz Helper section of https://ilovecoding.org/pages/privacy, used by both stores |
 
-The folders follow fastlane's layout, so `fastlane supply` can upload them later if releases get automated. Play does not allow "best", "#1", "free", "no ads", emojis or ALL CAPS in listing text. Keep feature claims in sync with the app when features change.
+The workflow uploads the app and its release notes; the listing text and images are still changed in Play Console. Play does not allow "best", "#1", "free", "no ads", emojis or ALL CAPS in listing text. Keep feature claims in sync with the app when features change.
 
 ## Notes and todo
 

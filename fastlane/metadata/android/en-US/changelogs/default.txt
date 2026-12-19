@@ -1,0 +1,5 @@
+• New playback bar covering your whole selection, with previous and next ayah buttons
+• Pin your favourite surahs and reciters to the top of their lists
+• New reciter: Ayman Suwayd
+• Drag a sheet down by its handle to close it
+• Clearer spacing above the Arabic text
