@@ -1,5 +1,6 @@
 import PinButton from "../ui/PinButton";
 import { pinnedRowBorder, pinnedRowTint, usePins } from "../ui/pins";
+import { RowArabic, RowText } from "../ui/RowList";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 import qaris, { sortQaris, type QariKey } from "./qari";
 
@@ -48,10 +49,10 @@ type ReciterSheetProps = {
 export const ReciterSheet = ({ open, onClose, qariKey, setQariKey }: ReciterSheetProps) => {
   const { pinned, togglePin } = usePins<QariKey>("pinnedQaris");
   return (
-    <Sheet open={open} onClose={onClose}>
+    <Sheet open={open} onClose={onClose} size="tall">
       <SheetHeader title="Reciter" />
-      <SheetBody>
-        <fieldset className="overflow-hidden rounded-lg border border-slate-200">
+      <SheetBody className="!px-0 !pb-2 !pt-0">
+        <fieldset className="min-w-0">
           <legend className="sr-only">Reciter</legend>
           {sortQaris(pinned).map((qari, index, sorted) => {
             const selected = qari.id === qariKey;
@@ -60,9 +61,10 @@ export const ReciterSheet = ({ open, onClose, qariKey, setQariKey }: ReciterShee
             return (
               <div
                 key={qari.id}
-                className={`flex min-h-12 items-center border-b pr-1 last:border-b-0 ${pinnedRowTint({ selected, pinned: isPinned })} ${pinnedRowBorder({ pinned: isPinned, nextPinned })}`}
+                data-current={selected || undefined}
+                className={`group/row flex items-center border-b pr-1 last:border-b-0 ${pinnedRowTint({ selected, pinned: isPinned })} ${pinnedRowBorder({ pinned: isPinned, nextPinned })}`}
               >
-                <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 pl-3">
+                <label className="relative flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 pl-4 pr-1 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-primary">
                   <input
                     type="radio"
                     name="qari"
@@ -72,9 +74,10 @@ export const ReciterSheet = ({ open, onClose, qariKey, setQariKey }: ReciterShee
                       setQariKey(qari.id);
                       onClose();
                     }}
-                    className="accent-primary"
+                    className="sr-only"
                   />
-                  <span className={`truncate text-sm font-semibold ${selected ? "text-primary" : "text-slate-900"}`}>{qari.name}</span>
+                  <RowText title={qari.name} />
+                  <RowArabic>{qari.arabicName}</RowArabic>
                 </label>
                 <PinButton name={qari.name} pinned={isPinned} onToggle={() => togglePin(qari.id)} />
               </div>

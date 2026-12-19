@@ -1,6 +1,6 @@
 import { itemLabel } from "../playlists/playlists";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
-import { RowList, RowListEmpty, RowText } from "../ui/RowList";
+import { RowList, RowListEmpty, RowText, rowListBodyFlush } from "../ui/RowList";
 import type { Bookmark } from "./libraryTypes";
 
 type BookmarksSheetProps = {
@@ -26,7 +26,7 @@ export const BookmarksSheet = ({
 }: BookmarksSheetProps) => (
   <Sheet open={open} onClose={onClose} size="tall">
     <SheetHeader title="Bookmarks" />
-    <SheetBody>
+    <SheetBody className={rowListBodyFlush}>
       {bookmarks.length === 0 ? (
         <RowListEmpty>
           No bookmarks yet. Pick a range of ayahs and tap the bookmark beside From and To to save it here.
@@ -37,6 +37,7 @@ export const BookmarksSheet = ({
           items={bookmarks}
           getKey={(b) => b.id}
           getLabel={(b) => itemLabel(b)}
+          getLead={(b) => b.surahNumber}
           selectVerb="Open"
           onSelect={onSelect}
           onMove={(from, to) => reorderBookmarks(bookmarks[from].id, bookmarks[to].id)}
@@ -44,7 +45,7 @@ export const BookmarksSheet = ({
           renderItem={(b) => (
             <RowText
               title={itemLabel(b)}
-              detail={`Surah ${b.surahNumber} · ${ayahCount(b)} ${ayahCount(b) === 1 ? "ayah" : "ayahs"}`}
+              detail={`${ayahCount(b)} ${ayahCount(b) === 1 ? "ayah" : "ayahs"}`}
             />
           )}
         />

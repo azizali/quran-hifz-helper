@@ -3,6 +3,7 @@ import { arabicName, searchSurahs } from "../../_main/surahSearch";
 import { CloseIcon, SearchIcon } from "../icons/ControlIcons";
 import PinButton from "../ui/PinButton";
 import { pinnedFirst, pinnedRowBorder, pinnedRowTint, usePins } from "../ui/pins";
+import { RowArabic, RowLead, RowText } from "../ui/RowList";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 
 type SurahPickerSheetProps = {
@@ -130,7 +131,8 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
                 <li
                   key={surah.number}
                   role="presentation"
-                  className={`flex items-center border-b pr-1 last:border-b-0 ${
+                  data-current={current || undefined}
+                  className={`group/row flex items-center border-b pr-1 last:border-b-0 ${
                     atCursor && !current ? "bg-slate-100" : pinnedRowTint({ selected: current, pinned: isPinned })
                   } ${pinnedRowBorder({ pinned: isPinned, nextPinned })}`}
                 >
@@ -143,32 +145,20 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
                     onClick={() => onPick(surah.number)}
                     className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-1 text-left"
                   >
-                    <span
-                      className={`w-8 shrink-0 text-right text-sm tabular-nums ${
-                        current ? "font-bold text-primary" : "text-slate-500"
-                      }`}
-                    >
-                      {surah.number}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-base font-semibold ${current ? "text-primary" : "text-slate-900"}`}>
-                        {surah.name}
-                      </span>
-                      <span className="block truncate text-xs text-slate-500">
-                        {matchedName ? (
+                    <RowLead>{surah.number}</RowLead>
+                    <RowText
+                      title={surah.name}
+                      detail={
+                        matchedName ? (
                           <>
                             Also called <b className="font-semibold text-slate-700">{matchedName}</b>
                           </>
                         ) : (
-                          <>
-                            {surah.nameEnglish} · {surah.numberOfAyats} ayahs
-                          </>
-                        )}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-lg text-slate-700" lang="ar" dir="rtl" style={{ fontFamily: '"Amiri", "Geeza Pro", serif' }}>
-                      {arabicName(surah.number)}
-                    </span>
+                          `${surah.nameEnglish} · ${surah.numberOfAyats} ayahs`
+                        )
+                      }
+                    />
+                    <RowArabic>{arabicName(surah.number)}</RowArabic>
                   </button>
                   <PinButton name={surah.name} pinned={isPinned} onToggle={() => togglePin(surah.number)} />
                 </li>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { PlayIcon, PlusIcon } from "../icons/ControlIcons";
-import { RowBadge, RowList, RowListEmpty, RowText } from "../ui/RowList";
+import { arabicName } from "../../_main/surahSearch";
+import { RowArabic, RowBadge, RowList, RowListEmpty, RowText, rowListBody } from "../ui/RowList";
 import {
   Sheet,
   SheetBackButton,
@@ -117,7 +118,7 @@ const PlaylistsViews = ({
     return (
       <>
         <SheetHeader title={playlist.name} leading={<SheetBackButton label="Playlists" onClick={() => setView({ kind: "list" })} />} />
-        <SheetBody>
+        <SheetBody className={rowListBody}>
           {playlist.description && <p className="text-sm text-slate-600">{playlist.description}</p>}
           <p className="mt-0.5 text-xs text-slate-500">{playlistDetail(playlist)}</p>
 
@@ -158,7 +159,7 @@ const PlaylistsViews = ({
             )}
           </div>
 
-          <SheetSectionLabel className="mt-5">Tap a passage to play from it</SheetSectionLabel>
+          <SheetSectionLabel className="mt-5 !px-0">Tap a passage to play from it</SheetSectionLabel>
           <RowList
             numbered
             ariaLabel={`Passages of ${playlist.name}`}
@@ -169,10 +170,15 @@ const PlaylistsViews = ({
             onSelect={(_, index) => onPlay(playlist, starts[index] ?? 0)}
             isCurrent={(_, index) => playing && index === activeItemIndex}
             renderItem={(item) => (
-              <RowText
-                title={itemLabel(item)}
-                detail={`${itemAyahCount(item)} ${itemAyahCount(item) === 1 ? "ayah" : "ayahs"}`}
-              />
+              <>
+                <RowText
+                  title={itemLabel(item)}
+                  detail={`${itemAyahCount(item)} ${itemAyahCount(item) === 1 ? "ayah" : "ayahs"}`}
+                />
+                <span className="pr-2">
+                  <RowArabic>{arabicName(item.surahNumber)}</RowArabic>
+                </span>
+              </>
             )}
           />
 
@@ -236,11 +242,11 @@ const PlaylistsViews = ({
   return (
     <>
       <SheetHeader title="Playlists" />
-      <SheetBody>
+      <SheetBody className={rowListBody}>
         <button
           type="button"
           onClick={() => setView({ kind: "edit", isNew: true, backTo: view, draft: emptyPlaylist() })}
-          className={`${sheetSecondaryButton} mb-5 w-full border-dashed border-indigo-300 text-sm text-primary`}
+          className={`${sheetSecondaryButton} mb-5 w-full text-sm`}
         >
           <PlusIcon />
           New playlist
@@ -248,13 +254,13 @@ const PlaylistsViews = ({
 
         {forToday.length > 0 && (
           <section className="mb-5">
-            <SheetSectionLabel>Planned for today · {DAY_NAMES[today]}</SheetSectionLabel>
+            <SheetSectionLabel className="!px-0">Planned for today · {DAY_NAMES[today]}</SheetSectionLabel>
             {list(forToday, "Planned for today")}
           </section>
         )}
 
         <section className="mb-5">
-          <SheetSectionLabel>My playlists</SheetSectionLabel>
+          <SheetSectionLabel className="!px-0">My playlists</SheetSectionLabel>
           {playlists.length === 0 ? (
             <RowListEmpty>
               Group surahs and ayahs to play one after another, for revision or daily recitation. Plan a playlist
@@ -266,14 +272,14 @@ const PlaylistsViews = ({
         </section>
 
         <section>
-          <SheetSectionLabel>Recommended</SheetSectionLabel>
+          <SheetSectionLabel className="!px-0">Recommended</SheetSectionLabel>
           {list(RECOMMENDED_PLAYLISTS, "Recommended")}
         </section>
 
         {/* Thirty rows would bury the rest, so the juz are a grid of numbers; a tap shows its surahs. */}
         <section className="mt-5">
-          <SheetSectionLabel>Juz/Para</SheetSectionLabel>
-          <p className="mb-2 px-1 text-xs text-slate-500">
+          <SheetSectionLabel className="!px-0">Juz/Para</SheetSectionLabel>
+          <p className="mb-2 text-xs text-slate-500">
             The 30 parts of the Quran. A juz and a para are the same part.
           </p>
           <ol aria-label="Juz, also called para" className="grid grid-cols-6 gap-1.5">

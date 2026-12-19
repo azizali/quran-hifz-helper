@@ -7,6 +7,8 @@ export type Qari = {
   name: string;
   /** The name the reciter is known by, beside Play: "Sudais", "Abdul Basit". */
   shortName: string;
+  /** The same in Arabic. */
+  arabicName: string;
   /** The reciter's folder on everyayah.com, one MP3 per ayah. */
   urlPath: string;
 };
@@ -15,9 +17,15 @@ type Qaris = {
   [key: QariKey]: Qari;
 };
 
-const qari = (id: string, name: string, shortName: string, urlPath: string): [QariKey, Qari] => [
+const qari = (
+  id: string,
+  name: string,
+  shortName: string,
+  arabicName: string,
+  urlPath: string
+): [QariKey, Qari] => [
   id as QariKey,
-  { id: id as QariKey, name, shortName, urlPath },
+  { id: id as QariKey, name, shortName, arabicName, urlPath },
 ];
 
 /**
@@ -25,23 +33,23 @@ const qari = (id: string, name: string, shortName: string, urlPath: string): [Qa
  * everyayah.com. Ids are stable: a saved choice must survive reordering.
  */
 const qaris: Qaris = Object.fromEntries([
-  qari("mishary", "Mishary Alafasy", "Alafasy", "Alafasy_128kbps"),
-  qari("sudais", "Abdur-Rahman As-Sudais", "Sudais", "Abdurrahmaan_As-Sudais_192kbps"),
-  qari("abdulbasit", "Abdul Basit (Murattal)", "Abdul Basit", "Abdul_Basit_Murattal_192kbps"),
-  qari("ghamdi", "Saad Al-Ghamdi", "Ghamdi", "Ghamadi_40kbps"),
-  qari("muaiqly", "Maher Al-Muaiqly", "Muaiqly", "MaherAlMuaiqly128kbps"),
-  qari("shuraim", "Saud Ash-Shuraim", "Shuraim", "Saood_ash-Shuraym_128kbps"),
-  qari("husary", "Mahmoud Al-Husary", "Husary", "Husary_128kbps"),
-  qari("minshawi", "Muhammad Al-Minshawi (Murattal)", "Minshawi", "Minshawy_Murattal_128kbps"),
-  qari("hudhaify", "Ali Al-Hudhaify", "Hudhaify", "Hudhaify_128kbps"),
-  qari("dossari", "Yasser Ad-Dossari", "Dossari", "Yasser_Ad-Dussary_128kbps"),
-  qari("shatri", "Abu Bakr Ash-Shatri", "Shatri", "Abu_Bakr_Ash-Shaatree_128kbps"),
-  qari("ajmi", "Ahmed Al-Ajmi", "Ajmi", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net"),
-  qari("qatami", "Nasser Al-Qatami", "Qatami", "Nasser_Alqatami_128kbps"),
-  qari("rifai", "Hani Ar-Rifai", "Rifai", "Hani_Rifai_192kbps"),
-  qari("ayyub", "Muhammad Ayyub", "Ayyub", "Muhammad_Ayyoub_128kbps"),
-  qari("basfar", "Abdullah Basfar", "Basfar", "Abdullah_Basfar_192kbps"),
-  qari("suwayd", "Ayman Suwayd", "Suwayd", "Ayman_Sowaid_64kbps"),
+  qari("mishary", "Mishary Alafasy", "Alafasy", "العفاسي", "Alafasy_128kbps"),
+  qari("sudais", "Abdur-Rahman As-Sudais", "Sudais", "السديس", "Abdurrahmaan_As-Sudais_192kbps"),
+  qari("abdulbasit", "Abdul Basit (Murattal)", "Abdul Basit", "عبد الباسط", "Abdul_Basit_Murattal_192kbps"),
+  qari("ghamdi", "Saad Al-Ghamdi", "Ghamdi", "الغامدي", "Ghamadi_40kbps"),
+  qari("muaiqly", "Maher Al-Muaiqly", "Muaiqly", "المعيقلي", "MaherAlMuaiqly128kbps"),
+  qari("shuraim", "Saud Ash-Shuraim", "Shuraim", "الشريم", "Saood_ash-Shuraym_128kbps"),
+  qari("husary", "Mahmoud Al-Husary", "Husary", "الحصري", "Husary_128kbps"),
+  qari("minshawi", "Muhammad Al-Minshawi (Murattal)", "Minshawi", "المنشاوي", "Minshawy_Murattal_128kbps"),
+  qari("hudhaify", "Ali Al-Hudhaify", "Hudhaify", "الحذيفي", "Hudhaify_128kbps"),
+  qari("dossari", "Yasser Ad-Dossari", "Dossari", "الدوسري", "Yasser_Ad-Dussary_128kbps"),
+  qari("shatri", "Abu Bakr Ash-Shatri", "Shatri", "الشاطري", "Abu_Bakr_Ash-Shaatree_128kbps"),
+  qari("ajmi", "Ahmed Al-Ajmi", "Ajmi", "العجمي", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net"),
+  qari("qatami", "Nasser Al-Qatami", "Qatami", "القطامي", "Nasser_Alqatami_128kbps"),
+  qari("rifai", "Hani Ar-Rifai", "Rifai", "الرفاعي", "Hani_Rifai_192kbps"),
+  qari("ayyub", "Muhammad Ayyub", "Ayyub", "محمد أيوب", "Muhammad_Ayyoub_128kbps"),
+  qari("basfar", "Abdullah Basfar", "Basfar", "بصفر", "Abdullah_Basfar_192kbps"),
+  qari("suwayd", "Ayman Suwayd", "Suwayd", "أيمن سويد", "Ayman_Sowaid_64kbps"),
 ]);
 
 export const defaultQariKey = "mishary" as QariKey;

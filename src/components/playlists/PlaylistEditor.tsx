@@ -3,7 +3,7 @@ import { surahs } from "../../_main/config";
 import { selectFieldChevronClass, selectFieldClass, selectLabelClass } from "../controls/selectStyles";
 import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { PlusIcon } from "../icons/ControlIcons";
-import { RowList, RowListEmpty, RowText } from "../ui/RowList";
+import { RowList, RowListEmpty, RowText, rowListBody } from "../ui/RowList";
 import { SheetBody, SheetHeader, SheetHeaderButton, SheetSectionLabel, sheetPrimaryButton } from "../ui/Sheet";
 import {
   DAY_LETTERS,
@@ -169,7 +169,7 @@ export const PlaylistEditor = ({ draft, isNew, currentSelection, onSave, onCance
         }
       />
 
-      <SheetBody>
+      <SheetBody className={rowListBody}>
         <label htmlFor="playlist-name" className="flex flex-col gap-0.5">
           <span className={selectLabelClass}>Name</span>
           <input
@@ -211,7 +211,7 @@ export const PlaylistEditor = ({ draft, isNew, currentSelection, onSave, onCance
 
         <section className="mt-5" aria-labelledby="playlist-items-heading">
           <div className="flex items-baseline justify-between">
-            <SheetSectionLabel>
+            <SheetSectionLabel className="!px-0">
               <span id="playlist-items-heading">Passages</span>
             </SheetSectionLabel>
             {items.length > 0 && <span className="text-xs text-slate-500">{describePlaylist(preview)}</span>}

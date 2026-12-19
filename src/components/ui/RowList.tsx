@@ -1,13 +1,28 @@
 import type { ReactNode } from "react";
 import BinIcon from "../icons/BinIcon";
 import { ArrowDownIcon, ArrowUpIcon } from "../icons/ControlIcons";
+import { pinnedRowTint } from "./pins";
 
 /**
- * The one list look for everything the user keeps: bookmarks, playlists and a
- * playlist's passages. A bordered group of rows. A row can be tapped, moved up
- * or down, removed, and carry its own button on the right. Reordering uses up
- * and down buttons everywhere: they work the same with touch, mouse and keyboard.
+ * The one list look, for surahs, reciters, bookmarks, playlists and passages:
+ * rows from edge to edge of the sheet with a thin line between them, a number
+ * in the left column where there is one, a large name over a small detail, and
+ * the one in use tinted with its name in the accent.
+ *
+ * RowList draws whole lists whose rows can be tapped, moved up or down, removed
+ * and carry a button on the right. Reordering uses up and down buttons
+ * everywhere: they work the same with touch, mouse and keyboard. Lists that
+ * pick one value (surah, reciter) have their own semantics, so they lay out
+ * their rows with RowLead, RowText and RowArabic.
+ *
+ * A row is a `group/row`, with `data-current` on the one in use. A sheet
+ * holding a RowList uses `rowListBody`, whose padding the list reaches across.
  */
+
+/** The SheetBody padding that lines up headings and fields with the rows' text. */
+export const rowListBody = "!px-4";
+/** The same, for a list that starts right under the sheet's header. */
+export const rowListBodyFlush = "!px-4 !pt-0";
 
 type RowListProps<T> = {
   items: T[];
@@ -27,28 +42,44 @@ type RowListProps<T> = {
   renderTrailing?: (item: T, index: number) => ReactNode;
   /** Highlights a row (the one playing). */
   isCurrent?: (item: T, index: number) => boolean;
-  /** Shows 1, 2, 3… before each row. */
+  /** Shows 1, 2, 3… before each row: the order matters. */
   numbered?: boolean;
+  /** A number of the item's own in that column, e.g. its surah's. */
+  getLead?: (item: T) => ReactNode;
   ariaLabel?: string;
 };
 
 export const rowIconButton =
   "grid h-11 w-10 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-primary disabled:text-slate-300 disabled:hover:bg-transparent";
 
+/** The left column: a number, lined up on its right edge. */
+export const RowLead = ({ children }: { children: ReactNode }) => (
+  <span className="w-8 shrink-0 text-right text-sm tabular-nums text-slate-500 group-data-current/row:font-bold group-data-current/row:text-primary">
+    {children}
+  </span>
+);
+
 /** Title and detail lines of a row. */
 export const RowText = ({ title, detail, badge }: { title: ReactNode; detail?: ReactNode; badge?: ReactNode }) => (
   <span className="min-w-0 flex-1">
     <span className="flex items-center gap-2">
-      <span className="truncate text-sm font-semibold text-slate-900">{title}</span>
+      <span className="truncate text-base font-semibold text-slate-900 group-data-current/row:text-primary">{title}</span>
       {badge}
     </span>
     {detail && <span className="block truncate text-xs text-slate-500">{detail}</span>}
   </span>
 );
 
+/** The name in Arabic, at the right of a row. */
+export const RowArabic = ({ children }: { children: ReactNode }) => (
+  <span className="shrink-0 text-lg text-slate-700" lang="ar" dir="rtl" style={{ fontFamily: '"Amiri", "Geeza Pro", serif' }}>
+    {children}
+  </span>
+);
+
 /** A small label beside a row's title, e.g. "Playing". */
 export const RowBadge = ({ children }: { children: ReactNode }) => (
-  <span className="shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+  <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
     {children}
   </span>
 );
@@ -65,37 +96,38 @@ export function RowList<T>({
   renderTrailing,
   isCurrent,
   numbered,
+  getLead,
   ariaLabel,
 }: RowListProps<T>) {
   const List = numbered ? "ol" : "ul";
   return (
-    <List aria-label={ariaLabel} className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-surface">
+    <List aria-label={ariaLabel} className="-mx-4 divide-y divide-slate-100 border-y border-slate-100 first:border-t-0">
       {items.map((item, index) => {
         const current = isCurrent?.(item, index) ?? false;
         const content = (
           <>
-            {numbered && (
-              <span className={`w-6 shrink-0 text-xs tabular-nums ${current ? "font-bold text-primary" : "text-slate-400"}`}>
-                {index + 1}
-              </span>
-            )}
+            {numbered ? <RowLead>{index + 1}</RowLead> : getLead && <RowLead>{getLead(item)}</RowLead>}
             {renderItem(item, index)}
           </>
         );
         return (
-          <li key={getKey(item, index)} className={`flex min-h-14 items-center gap-0.5 pr-1 ${current ? "bg-indigo-50" : ""}`}>
+          <li
+            key={getKey(item, index)}
+            data-current={current || undefined}
+            className={`group/row flex min-h-14 items-center gap-0.5 pr-1 ${onSelect || current ? pinnedRowTint({ selected: current, pinned: false }) : ""}`}
+          >
             {onSelect ? (
               <button
                 type="button"
                 onClick={() => onSelect(item, index)}
                 aria-current={current ? "true" : undefined}
                 aria-label={`${selectVerb} ${getLabel(item)}`}
-                className={`flex min-h-14 min-w-0 flex-1 items-center gap-2 py-2 pl-3 text-left ${current ? "" : "hover:bg-slate-50"}`}
+                className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-1 text-left"
               >
                 {content}
               </button>
             ) : (
-              <div className="flex min-h-14 min-w-0 flex-1 items-center gap-2 py-2 pl-3">{content}</div>
+              <div className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-1">{content}</div>
             )}
             {onMove && (
               <>
@@ -137,9 +169,9 @@ export function RowList<T>({
   );
 }
 
-/** Empty state in the same frame as a list. */
+/** What a list says while it is empty. */
 export const RowListEmpty = ({ children }: { children: ReactNode }) => (
-  <p className="rounded-xl border border-dashed border-slate-300 bg-surface p-3 text-sm text-slate-500">{children}</p>
+  <p className="py-3 text-sm text-slate-600">{children}</p>
 );
 
 export default RowList;
