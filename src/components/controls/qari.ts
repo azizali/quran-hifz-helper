@@ -1,3 +1,5 @@
+import { pinnedFirst } from "../ui/pins";
+
 export type QariKey = string & { readonly brand: unique symbol };
 
 export type Qari = {
@@ -51,13 +53,7 @@ const byName = (a: Qari, b: Qari) => a.name.localeCompare(b.name, "en");
  * the rest, each group by name. Pinned ids that no longer exist are ignored.
  */
 export const sortQaris = (pinned: readonly QariKey[]): Qari[] => {
-  const pinnedIds = new Set(pinned);
-  const all = Object.values(qaris).sort(byName);
-  return [...all.filter((q) => pinnedIds.has(q.id)), ...all.filter((q) => !pinnedIds.has(q.id))];
+  return pinnedFirst(Object.values(qaris).sort(byName), (q) => pinned.includes(q.id));
 };
-
-/** Pins the reciter, or unpins one that is pinned. */
-export const togglePinned = (pinned: readonly QariKey[], id: QariKey): QariKey[] =>
-  pinned.includes(id) ? pinned.filter((key) => key !== id) : [...pinned, id];
 
 export default qaris;

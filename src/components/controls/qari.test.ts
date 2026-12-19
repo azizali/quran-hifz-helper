@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import qaris, { sortQaris, togglePinned, type QariKey } from "./qari";
+import qaris, { sortQaris, type QariKey } from "./qari";
 
 const key = (id: string) => id as QariKey;
 const ids = (pinned: string[]) => sortQaris(pinned.map(key)).map((q) => q.id as string);
@@ -20,13 +20,5 @@ describe("sortQaris", () => {
 
   it("ignores a pinned reciter that no longer exists", () => {
     expect(ids(["gone"])).toEqual(ids([]));
-  });
-});
-
-describe("togglePinned", () => {
-  it("pins a reciter and unpins it again", () => {
-    const pinned = togglePinned([], key("husary"));
-    expect(pinned).toEqual(["husary"]);
-    expect(togglePinned(pinned, key("husary"))).toEqual([]);
   });
 });

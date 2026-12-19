@@ -19,11 +19,6 @@ const scenes={
  focusplay:{st:{controlsHidden:true,tajweedColours:true,quranScript:'uthmani',surahNumber:55,ayatRange:[1,13],repeatEach:5,repeatWhole:3},play:true},
  indopak:{st:{pageLayout:'indopak15',surahNumber:112,ayatRange:[1,4]}},
 };
-const nativeBar=`(frac)=>{const a=document.querySelector('audio');if(!a)return;a.style.display='none';
- if(document.getElementById('nb'))return;const d=document.createElement('div');d.id='nb';
- d.className='flex items-center gap-2 px-4 pb-2 text-xs tabular-nums text-slate-600';
- d.innerHTML='<span>0:'+String(Math.round(frac*9)).padStart(2,'0')+'</span><input type="range" class="flex-1 accent-primary" min="0" max="1" step="0.01" value="'+frac+'"><span>0:09</span>';
- a.after(d);}`;
 (async()=>{
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
  for(const [name,sc] of Object.entries(scenes)){
@@ -37,7 +32,6 @@ const nativeBar=`(frac)=>{const a=document.querySelector('audio');if(!a)return;a
    if(sc.act)await sc.act(p);
    if(sc.play){await p.getByRole('button',{name:'Play',exact:true}).click();await p.waitForTimeout(sc.wait||5000);}
   }catch(e){console.log(name,e.message.split('\n')[0])}
-  await p.evaluate(`(${nativeBar})(${sc.play?0.42:0})`);
   await p.waitForTimeout(300);
   await p.screenshot({path:`${outdir}/${name}.png`});
   await c.close();

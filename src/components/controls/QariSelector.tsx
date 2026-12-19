@@ -1,7 +1,7 @@
-import { useLocalStorage } from "usehooks-ts";
-import PinIcon from "../icons/PinIcon";
+import PinButton from "../ui/PinButton";
+import { pinnedRowBorder, pinnedRowTint, usePins } from "../ui/pins";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
-import qaris, { sortQaris, togglePinned, type QariKey } from "./qari";
+import qaris, { sortQaris, type QariKey } from "./qari";
 
 /** A microphone: "who recites". */
 const ReciterIcon = () => (
@@ -46,9 +46,7 @@ type ReciterSheetProps = {
  * listed by name; the pin beside each keeps it at the top, on this device.
  */
 export const ReciterSheet = ({ open, onClose, qariKey, setQariKey }: ReciterSheetProps) => {
-  const [stored, setPinned] = useLocalStorage<QariKey[]>("pinnedQaris", []);
-  // Saved by an older or other build, it may not be a list.
-  const pinned = Array.isArray(stored) ? stored : [];
+  const { pinned, togglePin } = usePins<QariKey>("pinnedQaris");
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title="Reciter" />
@@ -58,15 +56,11 @@ export const ReciterSheet = ({ open, onClose, qariKey, setQariKey }: ReciterShee
           {sortQaris(pinned).map((qari, index, sorted) => {
             const selected = qari.id === qariKey;
             const isPinned = pinned.includes(qari.id);
-            // A firmer line under the last pinned reciter sets the group apart.
-            const endsPinned = isPinned && !pinned.includes(sorted[index + 1]?.id);
-            const tint = selected ? "bg-indigo-100" : isPinned ? "bg-indigo-50 hover:bg-indigo-100" : "hover:bg-slate-50";
+            const nextPinned = pinned.includes(sorted[index + 1]?.id);
             return (
               <div
                 key={qari.id}
-                className={`flex min-h-12 items-center border-b pr-1 last:border-b-0 ${tint} ${
-                  endsPinned ? "border-indigo-200" : isPinned ? "border-indigo-100" : "border-slate-100"
-                }`}
+                className={`flex min-h-12 items-center border-b pr-1 last:border-b-0 ${pinnedRowTint({ selected, pinned: isPinned })} ${pinnedRowBorder({ pinned: isPinned, nextPinned })}`}
               >
                 <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 pl-3">
                   <input
@@ -82,18 +76,7 @@ export const ReciterSheet = ({ open, onClose, qariKey, setQariKey }: ReciterShee
                   />
                   <span className={`truncate text-sm font-semibold ${selected ? "text-primary" : "text-slate-900"}`}>{qari.name}</span>
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setPinned(togglePinned(pinned, qari.id))}
-                  aria-pressed={isPinned}
-                  aria-label={`Pin ${qari.name} to the top`}
-                  title={isPinned ? "Unpin" : "Pin to the top"}
-                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg transition-colors ${
-                    isPinned ? "text-primary hover:bg-indigo-200" : "text-slate-400 hover:bg-slate-100 hover:text-primary"
-                  }`}
-                >
-                  <PinIcon filled={isPinned} className={isPinned ? "" : "rotate-45"} />
-                </button>
+                <PinButton name={qari.name} pinned={isPinned} onToggle={() => togglePin(qari.id)} />
               </div>
             );
           })}

@@ -82,6 +82,8 @@ const PlayerActionBar = ({
   hint,
   reciter,
 }: PlayerActionBarProps) => {
+  // The playback bar above has the line that sets them both apart from the text.
+  const barShown = hasStarted || isPlaying || isLoading;
   const idle = !isPlaying && !isLoading;
   // The line above Play: a selection outranks the repeat count, which outranks the hint.
   const chip = selection && (idle || (isPlaying && selection.whilePlaying)) ? selection : undefined;
@@ -101,7 +103,7 @@ const PlayerActionBar = ({
   };
 
   return (
-    <div className="border-t border-slate-200 bg-surface px-2 pt-2 pb-2">
+    <div className={`bg-surface px-2 pt-2 pb-2 ${barShown ? "" : "border-t border-slate-200"}`}>
       {(chip || tip) && (
         <div className="flex min-h-9 items-center gap-2 px-1 pb-1.5 text-[13px] text-slate-500" aria-live="polite">
           {chip ? (

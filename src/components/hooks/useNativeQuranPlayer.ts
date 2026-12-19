@@ -9,6 +9,7 @@ import { defaultQariKey, type QariKey } from "../controls/qari";
 import { getPlaylistTracks, playbackKey, samePlayback, type Playlist } from "../playlists/playlists";
 import { getActiveAyatNumber, getTracksToPlay, scrollTrackIntoView } from "../utils";
 import { baseTrackUrl, expandForQueue, REPEAT_FOREVER, useRepeatSettings } from "./quranPlayer/repeatSettings";
+import { queueToTrack, trackToQueue, type SeekTo, type SubscribeToPosition } from "./quranPlayer/position";
 import { freshRepeatCounters, type RepeatCounters } from "./quranPlayer/useAudioElementEvents";
 
 const PLAYBACK_RATE_STEP = 0.1;
@@ -80,6 +81,9 @@ const useNativeQuranPlayer = () => {
   const [repeatCounters, setRepeatCounters] = useState<RepeatCounters>(freshRepeatCounters);
   const queueShapeRef = useRef({ trackCount: 0, each: 1 });
   const lastQueueIndexRef = useRef(-1);
+  // The queue entry playing and its length, as last reported.
+  const queueIndexRef = useRef(0);
+  const currentDurationRef = useRef(0);
   const loopCountRef = useRef(0);
 
   const publishQueueIndex = useCallback((index: number) => {
@@ -190,6 +194,7 @@ const useNativeQuranPlayer = () => {
               : requestedStartIndex;
 
         queueEntriesRef.current = entries;
+        queueIndexRef.current = startIndex;
         queueShapeRef.current = { trackCount: tracks.length, each: repeat.each };
 
         await NativeQuranAudio.setQueue({
@@ -370,6 +375,39 @@ const useNativeQuranPlayer = () => {
       NativeQuranAudio.seek({ index }).then(startPlayback).catch(console.error);
     },
     [startPlayback, resetQueueCounting, indexInTracks, loadThenPlay]
+  );
+
+  const subscribeToPosition = useCallback<SubscribeToPosition>((listener) => {
+    const handle = NativeQuranAudio.addListener("positionUpdate", ({ index, positionSeconds, durationSeconds }) => {
+      const { trackCount, each } = queueShapeRef.current;
+      if (trackCount === 0 || !isReadyRef.current) return;
+      queueIndexRef.current = index;
+      currentDurationRef.current = durationSeconds;
+      listener({ index: queueToTrack(index, trackCount, each), positionSeconds, durationSeconds });
+    });
+    return () => {
+      handle.then((h) => h.remove());
+    };
+  }, []);
+
+  /** Moves within the pass now playing; paused stays paused. */
+  const seekTo = useCallback<SeekTo>(
+    (index, fraction = 0) => {
+      if (!isReadyRef.current) {
+        loadThenPlay(index);
+        return;
+      }
+      const { trackCount, each } = queueShapeRef.current;
+      const target = trackToQueue(index, queueIndexRef.current, trackCount, each);
+      // Only the current ayah's length is known, so any other starts at its beginning.
+      const isCurrent = index === queueToTrack(queueIndexRef.current, trackCount, each);
+      queueIndexRef.current = target;
+      NativeQuranAudio.seek({
+        index: target,
+        positionSeconds: isCurrent ? fraction * currentDurationRef.current : 0,
+      }).catch(console.error);
+    },
+    [loadThenPlay]
   );
 
   const handlePlay = useCallback(
@@ -561,6 +599,8 @@ const useNativeQuranPlayer = () => {
     handleAyatClick,
     cancelLoading,
     retryAudioBuild,
+    subscribeToPosition,
+    seekTo,
   };
 };
 

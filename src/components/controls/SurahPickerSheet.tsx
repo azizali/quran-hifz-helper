@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { arabicName, searchSurahs } from "../../_main/surahSearch";
 import { CloseIcon, SearchIcon } from "../icons/ControlIcons";
+import PinButton from "../ui/PinButton";
+import { pinnedFirst, pinnedRowBorder, pinnedRowTint, usePins } from "../ui/pins";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 
 type SurahPickerSheetProps = {
@@ -16,23 +18,26 @@ const typesFirst = () => typeof window !== "undefined" && window.matchMedia?.("(
 /**
  * All 114 surahs with a search box on top. Typing narrows the list by number,
  * name in any common spelling, other names (Lahab, Dahr, Tabarak), the Arabic
- * name or the English meaning. See _main/surahSearch.ts.
+ * name or the English meaning. See _main/surahSearch.ts. Pinned surahs stay on
+ * top, in surah order; a search lists its best match first, pinned or not.
  */
 export const SurahPickerSheet = ({ open, onClose, surahNumber, onPick }: SurahPickerSheetProps) => (
   <Sheet open={open} onClose={onClose} size="tall">
-    {/* Remounts on each open: an empty search, scrolled to the surah in use. */}
+    {/* Remounts on each open: an empty search, scrolled to the pins or the surah in use. */}
     {open && <SurahPicker surahNumber={surahNumber} onPick={onPick} />}
   </Sheet>
 );
 
 const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surahNumber" | "onPick">) => {
   const [query, setQuery] = useState("");
-  const matches = useMemo(() => searchSurahs(query), [query]);
+  const searching = query.trim() !== "";
+  const { pinned, togglePin } = usePins<number>("pinnedSurahs");
+  const found = useMemo(() => searchSurahs(query), [query]);
+  const matches = searching ? found : pinnedFirst(found, ({ surah }) => pinned.includes(surah.number));
   // The row Enter picks: the first match while typing, moved with the arrow keys.
   const [cursor, setCursor] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const searching = query.trim() !== "";
 
   // A new search starts the cursor at its first match.
   const search = (next: string) => {
@@ -40,8 +45,10 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
     setCursor(0);
   };
 
-  // Opens on the surah in use, not on Al-Fatihah.
+  // Opens on the pinned surahs, or with none on the surah in use rather than Al-Fatihah.
+  const hasPins = useEffectEvent(() => pinned.length > 0);
   useEffect(() => {
+    if (hasPins()) return;
     listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
   }, []);
 
@@ -113,12 +120,20 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
             114).
           </p>
         ) : (
-          <ul ref={listRef} id="surah-results" role="listbox" aria-label="Surahs" className="divide-y divide-slate-100">
+          <ul ref={listRef} id="surah-results" role="listbox" aria-label="Surahs">
             {matches.map(({ surah, matchedName }, index) => {
               const current = surah.number === surahNumber;
               const atCursor = searching && index === cursor;
+              const isPinned = pinned.includes(surah.number);
+              const nextPinned = pinned.includes(matches[index + 1]?.surah.number);
               return (
-                <li key={surah.number} role="presentation">
+                <li
+                  key={surah.number}
+                  role="presentation"
+                  className={`flex items-center border-b pr-1 last:border-b-0 ${
+                    atCursor && !current ? "bg-slate-100" : pinnedRowTint({ selected: current, pinned: isPinned })
+                  } ${pinnedRowBorder({ pinned: isPinned, nextPinned })}`}
+                >
                   <button
                     type="button"
                     role="option"
@@ -126,9 +141,7 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
                     aria-current={current ? "true" : undefined}
                     data-cursor={atCursor || undefined}
                     onClick={() => onPick(surah.number)}
-                    className={`flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left ${
-                      current ? "bg-indigo-50" : atCursor ? "bg-slate-50" : "hover:bg-slate-50"
-                    }`}
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-1 text-left"
                   >
                     <span
                       className={`w-8 shrink-0 text-right text-sm tabular-nums ${
@@ -157,6 +170,7 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
                       {arabicName(surah.number)}
                     </span>
                   </button>
+                  <PinButton name={surah.name} pinned={isPinned} onToggle={() => togglePin(surah.number)} />
                 </li>
               );
             })}

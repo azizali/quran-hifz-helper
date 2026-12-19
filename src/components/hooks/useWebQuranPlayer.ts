@@ -14,6 +14,7 @@ import { getPlaylistTracks, playbackKey, samePlayback, type Playlist } from "../
 import { getActiveAyatNumber, getTracksToPlay, scrollTrackIntoView } from "../utils";
 import { buildConcatenatedAudio, type BuiltAudio } from "./quranPlayer/buildConcatenatedAudio";
 import { chunkAt, chunkHolds, nextChunkStart } from "./quranPlayer/chunks";
+import type { PlaybackPosition, SeekTo, SubscribeToPosition } from "./quranPlayer/position";
 import type { TrackOffset } from "./quranPlayer/types";
 import {
   freshRepeatCounters,
@@ -23,6 +24,7 @@ import {
   type RepeatProgress,
 } from "./quranPlayer/useAudioElementEvents";
 import { useRepeatSettings } from "./quranPlayer/repeatSettings";
+import { useMediaPosition } from "./quranPlayer/useMediaPosition";
 import { useMediaSession } from "./quranPlayer/useMediaSession";
 
 const PLAYBACK_RATE_STEP = 0.1;
@@ -216,6 +218,9 @@ const useQuranPlayer = () => {
       isReadyRef.current = false;
       setIsReady(false);
       setBuildError(null);
+      // The old piece falls silent now, and its offsets no longer move the current ayah.
+      audioRef.pause();
+      trackOffsetsRef.current = [];
 
       const ahead = nextChunkRef.current;
       const prebuilt = ahead && ahead.start === start && ahead.tracks === tracks ? ahead.result : null;
@@ -236,6 +241,8 @@ const useQuranPlayer = () => {
 
       if (!result) {
         autoPlayAfterBuildRef.current = false;
+        intentToPlayRef.current = false;
+        setIsPlaying(false);
         setIsLoading(false);
         setBuildError(
           "Failed to load audio. Some tracks may be unavailable or your network is too slow. Please try again."
@@ -350,6 +357,8 @@ const useQuranPlayer = () => {
     buildIdRef.current++; // the build under way is now stale and stops fetching
     buildingRef.current = false;
     autoPlayAfterBuildRef.current = false;
+    intentToPlayRef.current = false;
+    setIsPlaying(false);
     setIsLoading(false);
     setPreloadProgress({ loaded: 0, total: 0 });
   }, []);
@@ -400,6 +409,70 @@ const useQuranPlayer = () => {
 
   useEffect(() => { seekToTrackRef.current = seekToTrack; }, [seekToTrack]);
 
+  /** Where playback is in the whole range, or null while a piece loads. */
+  const getPosition = useCallback((): PlaybackPosition | null => {
+    const audio = audioPlayerRef.current;
+    const offsets = trackOffsetsRef.current;
+    if (!audio || !isReadyRef.current || offsets.length === 0) return null;
+    // A seek can land a hair before the ayah's start; the same leeway as in useAudioElementEvents.
+    const found = offsets.findIndex((o) => audio.currentTime < o.endTime - 0.05);
+    const inChunk = found === -1 ? offsets.length - 1 : found;
+    const { startTime, endTime } = offsets[inChunk];
+    return {
+      index: chunkStartRef.current + inChunk,
+      positionSeconds: Math.min(Math.max(audio.currentTime - startTime, 0), endTime - startTime),
+      durationSeconds: endTime - startTime,
+    };
+  }, []);
+
+  const subscribeToPosition = useCallback<SubscribeToPosition>(
+    (listener) => {
+      const audio = audioPlayerRef.current;
+      if (!audio) return () => {};
+      const publish = () => {
+        const position = getPosition();
+        if (position) listener(position);
+      };
+      publish();
+      audio.addEventListener("timeupdate", publish);
+      audio.addEventListener("seeked", publish);
+      return () => {
+        audio.removeEventListener("timeupdate", publish);
+        audio.removeEventListener("seeked", publish);
+      };
+    },
+    [getPosition]
+  );
+
+  /** Moves to a place in the range and keeps the pass count; paused stays paused. */
+  const seekTo = useCallback<SeekTo>(
+    (index, fraction = 0) => {
+      const audio = audioPlayerRef.current;
+      const track = tracksToPlayRef.current[index];
+      if (!audio || !track) return;
+      activeTrackUrlRef.current = track.trackUrl;
+      setActiveTrackUrl(track.trackUrl);
+
+      const offset = isReadyRef.current ? trackOffsetsRef.current[index - chunkStartRef.current] : undefined;
+      if (!offset) {
+        startIndexAfterBuildRef.current = index;
+        autoPlayAfterBuildRef.current ||= intentToPlayRef.current;
+        setIsLoading(true);
+        loadChunk(index, true);
+        return;
+      }
+      // Just short of the end, so the very end of the bar still has something to play.
+      const last = offset.endTime - 0.1;
+      audio.currentTime = Math.min(offset.startTime + fraction * (offset.endTime - offset.startTime), last);
+      repeatProgressRef.current.ayatIndex = -1;
+      repeatProgressRef.current.ayatPlay = 1;
+      publishRepeatProgress();
+    },
+    [loadChunk, publishRepeatProgress]
+  );
+
+  useMediaPosition({ audioPlayerRef, getPosition, seekTo });
+
   const onIncreasePlaybackRate = useCallback(() => {
     setPlaybackRate((currentRate) => clampPlaybackRate(currentRate + PLAYBACK_RATE_STEP));
   }, [setPlaybackRate]);
@@ -440,10 +513,14 @@ const useQuranPlayer = () => {
   // ─── Public handlers ───
   const handlePlay = useCallback(
     ({ activeTrackUrl }: { activeTrackUrl: TrackUrl }) => {
-      if (!activeTrackUrl) seekToIndex(0);
+      const audio = audioPlayerRef.current;
+      const pausedHere =
+        isReadyRef.current && audio && !audio.ended && audio.currentTime > 0 && activeTrackUrl === activeTrackUrlRef.current;
+      if (pausedHere) startPlayback(); // goes on from where it was paused
+      else if (!activeTrackUrl) seekToIndex(0);
       else seekToTrack(activeTrackUrl);
     },
-    [seekToIndex, seekToTrack]
+    [seekToIndex, seekToTrack, startPlayback]
   );
 
   const handlePause = useCallback(() => pauseAyat(), [pauseAyat]);
@@ -454,6 +531,11 @@ const useQuranPlayer = () => {
     (trackUrl: TrackUrl) => seekToTrack(trackUrl),
     [seekToTrack]
   );
+
+  // Paused while the next piece loaded, it stays paused.
+  const continuePlaying = () => {
+    if (intentToPlayRef.current) startPlayback();
+  };
 
   useAudioElementEvents({
     audioPlayerRef,
@@ -473,12 +555,12 @@ const useQuranPlayer = () => {
     playNextChunk: () => {
       const next = nextChunkStart(chunkStartRef.current, tracksToPlayRef.current.length);
       if (next === null) return false;
-      loadChunk(next, true).then(() => startPlayback());
+      loadChunk(next, true).then(continuePlaying);
       return true;
     },
     replayRange: () => {
       if (chunkStartRef.current === 0 && nextChunkStart(0, tracksToPlayRef.current.length) === null) return false;
-      loadChunk(0, true).then(() => startPlayback());
+      loadChunk(0, true).then(continuePlaying);
       return true;
     },
   });
@@ -722,6 +804,8 @@ const useQuranPlayer = () => {
     handleAyatClick,
     cancelLoading,
     retryAudioBuild,
+    subscribeToPosition,
+    seekTo,
   };
 };
 

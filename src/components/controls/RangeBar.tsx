@@ -156,23 +156,26 @@ export const RangeBar = ({
               onClick={onToggleBookmark}
               aria-pressed={isBookmarked}
               aria-label={isBookmarked ? "Remove this range from bookmarks" : "Bookmark this range"}
-              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-l-[7px] px-1.5 text-sm font-semibold hover:bg-slate-50 hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-l-[7px] last:rounded-r-[7px] px-1.5 text-sm font-semibold hover:bg-slate-50 hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
                 isBookmarked ? "text-primary" : "text-slate-700"
               }`}
             >
               <BookmarkIcon filled={isBookmarked} className="shrink-0" />
               <span>{isBookmarked ? "Saved" : "Save"}</span>
             </button>
-            <button
-              type="button"
-              onClick={onOpenBookmarks}
-              aria-label={`Open bookmarks: ${bookmarkCount} saved`}
-              title="Bookmarks"
-              className="flex min-w-11 shrink-0 items-center justify-center gap-1 rounded-r-[7px] border-l border-slate-300 px-2 text-sm font-semibold tabular-nums text-slate-700 hover:bg-slate-50 hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-            >
-              {bookmarkCount}
-              <ChevronDownIcon />
-            </button>
+            {/* Nothing saved, nothing to open. */}
+            {bookmarkCount > 0 && (
+              <button
+                type="button"
+                onClick={onOpenBookmarks}
+                aria-label={`Open bookmarks: ${bookmarkCount} saved`}
+                title="Bookmarks"
+                className="flex min-w-11 shrink-0 items-center justify-center gap-1 rounded-r-[7px] border-l border-slate-300 px-2 text-sm font-semibold tabular-nums text-slate-700 hover:bg-slate-50 hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              >
+                {bookmarkCount}
+                <ChevronDownIcon />
+              </button>
+            )}
           </div>
         </div>
       </div>

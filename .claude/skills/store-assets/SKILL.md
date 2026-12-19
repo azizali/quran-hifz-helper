@@ -33,7 +33,7 @@ Tell the user what changed and anything that looks off. Don't commit unless they
 | File | What it does |
 | :-- | :-- |
 | `run.cjs` | Entry point: starts the server, captures, composes, builds the preview |
-| `capture.cjs` | `scenes`: the app state for each screen, seeded into localStorage (surah, range, mode, playlists, memorization), plus the clicks to make. It also swaps the browser's audio bar for the native progress line |
+| `capture.cjs` | `scenes`: the app state for each screen, seeded into localStorage (surah, range, mode, playlists, memorization), plus the clicks to make. |
 | `compose.cjs` | `SLIDES`: order, file names, headline (`h` plus the gold `em`), subline (`p`), and the `callout` crop in phone CSS pixels at 440x902. It also holds the background, device frames, feature graphic and Play icon |
 | `overview.cjs` | Builds `preview-all.png` |
 

@@ -225,7 +225,7 @@ const PlaylistsViews = ({
           type="button"
           onClick={() => onPlay(p, 0)}
           aria-label={`Play ${p.name}`}
-          className="mx-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-on-primary hover:bg-indigo-700"
+          className="mx-1 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-indigo-200 bg-surface text-primary hover:border-primary hover:bg-indigo-50"
         >
           <PlayIcon width={18} height={18} />
         </button>

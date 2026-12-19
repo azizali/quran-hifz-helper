@@ -34,7 +34,7 @@ import { RECOMMENDED_PLAYLISTS } from "./playlists/recommendedPlaylists";
 import PlaylistIcon from "./icons/PlaylistIcon";
 import BookmarksSheet from "./controls/BookmarksSheet";
 import SourceSwitch from "./controls/SourceSwitch";
-import NativeProgressBar from "./controls/NativeProgressBar";
+import PlaybackBar from "./controls/PlaybackBar";
 import OfflineStatus from "./controls/OfflineStatus";
 import { buttonFieldClass, buttonLabelClass } from "./controls/selectStyles";
 import PlayerActionBar from "./controls/PlayerActionBar";
@@ -105,6 +105,8 @@ const QuranApp = () => {
     handleReset,
     handleAyatClick,
     cancelLoading,
+    subscribeToPosition,
+    seekTo,
   } = useQuranPlayer();
 
   const [storedMode, setMode] = useLocalStorage<PlayerMode>("playerMode", "read");
@@ -569,20 +571,18 @@ const QuranApp = () => {
         </div>
       )}
 
-      {isNativePlatform() ? (
-        (hasStarted || isPlaying) && <NativeProgressBar trackCount={tracksToPlay.length} />
-      ) : (
-        // Stays mounted, since the player holds on to it; shown once playback starts.
-        <audio
-          ref={audioPlayerRef}
-          className="w-full px-4 pt-2"
-          hidden={!(hasStarted || isPlaying)}
-          controls
-          playsInline
-          webkit-playsinline="true"
-          preload="auto"
+      {(hasStarted || isPlaying || isLoading) && (
+        <PlaybackBar
+          tracks={tracksToPlay}
+          activeTrackUrl={activeTrackUrl}
+          subscribeToPosition={subscribeToPosition}
+          seekTo={seekTo}
+          namesSurah={Boolean(playlist)}
         />
       )}
+      {/* The web's sound, with no face of its own: PlaybackBar and Play are its controls.
+          Always mounted, since the player holds on to it. */}
+      {!isNativePlatform() && <audio ref={audioPlayerRef} hidden playsInline preload="auto" />}
 
       <PlayerActionBar
         isPlaying={isPlaying}

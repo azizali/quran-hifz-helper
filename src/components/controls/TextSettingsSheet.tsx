@@ -276,17 +276,17 @@ export const TextSettingsSheet = ({
             <legend className="contents">
               <SheetSectionLabel>Script</SheetSectionLabel>
             </legend>
-            <div className="flex flex-col gap-2">
+            <div className="overflow-hidden rounded-lg border border-slate-200">
               {QURAN_SCRIPTS.map((option) => {
                 const selected = option.id === script;
                 return (
                   <label
                     key={option.id}
-                    className={`flex cursor-pointer flex-col gap-1 rounded-lg border px-3 py-2 ${
-                      selected ? "border-primary bg-indigo-50" : "border-slate-200 hover:bg-slate-50"
+                    className={`flex cursor-pointer flex-col gap-1 border-b border-slate-100 px-3 py-2 last:border-b-0 ${
+                      selected ? "bg-indigo-50" : "hover:bg-slate-50"
                     }`}
                   >
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-3">
                       <input
                         type="radio"
                         name="quran-script"
