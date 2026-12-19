@@ -139,6 +139,11 @@ body,
   }
 }
 
+/* Amiri sets stop signs (ج, صلى) high above the first line: room so they clear the row's top rule. */
+.ayat-arabic[data-script="naskh"] {
+  padding-top: 0.6em;
+}
+
 /* The chosen translation under each ayah: quieter than the Arabic, same text size setting. */
 .ayat-translation {
   font-size: calc(0.9375rem * var(--ayah-scale, 1));

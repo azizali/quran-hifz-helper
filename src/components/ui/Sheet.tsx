@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, type ReactNode, useEffectEvent } from "react";
 import { ChevronLeftIcon } from "../icons/ControlIcons";
+import { useSheetDrag } from "./useSheetDrag";
 
 /**
  * The one pop-up pattern in the app: a sheet that rises from the bottom, over a
@@ -10,7 +11,8 @@ import { ChevronLeftIcon } from "../icons/ControlIcons";
  *   scrolling body
  *   [optional footer, pinned]
  *
- * Tap the dimmed screen, press Escape or tap Done to close. "tall" sheets (lists
+ * Drag the handle down, tap the dimmed screen, press Escape or tap Done to
+ * close. "tall" sheets (lists
  * you browse) keep one height while their content changes; "auto" sheets fit
  * their content.
  */
@@ -37,6 +39,7 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
   const panelRef = useRef<HTMLDivElement>(null);
   // The latest onClose, for the key listener set up once per opening.
   const close = useEffectEvent(onClose);
+  const handleDrag = useSheetDrag(panelRef, onClose);
 
   // Focus moves into the sheet and comes back to the button that opened it.
   useEffect(() => {
@@ -73,7 +76,10 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
           data-size={size}
           className="sheet-panel relative flex w-full max-w-md flex-col rounded-t-2xl bg-surface shadow-xl outline-hidden animate-slide-in-up"
         >
-          <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-slate-300" aria-hidden="true" />
+          {/* The whole strip takes the drag, not only the thin bar. Done closes for keyboards. */}
+          <div className="shrink-0 cursor-grab touch-none pb-2.5 pt-2.5 active:cursor-grabbing" aria-hidden="true" {...handleDrag}>
+            <div className="mx-auto h-1 w-10 rounded-full bg-slate-300" />
+          </div>
           {children}
         </div>
       </div>
