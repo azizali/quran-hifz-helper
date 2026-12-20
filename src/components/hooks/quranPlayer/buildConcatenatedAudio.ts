@@ -12,6 +12,9 @@ type BuildOptions = {
   isStale: () => boolean;
 };
 
+/** What phones play at, so the merged audio needs no second conversion. */
+const SAMPLE_RATE = 48_000;
+
 /** One piece of audio: a playable file and where each of its tracks starts and ends. */
 export type BuiltAudio = {
   blobUrl: string;
@@ -134,11 +137,10 @@ export async function buildConcatenatedAudio({
     throw error;
   }
 
-  // Older Safari has it only under its prefixed name.
-  const AudioContextClass =
-    window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext!;
-  const audioCtx = new AudioContextClass();
-  const sampleRate = audioCtx.sampleRate;
+  // Decodes only. Never an AudioContext here: pieces are built while the one
+  // before them plays, and an open AudioContext makes iOS switch the page to
+  // "ambient" sound, which a locked iPhone mutes while playback carries on.
+  const decoder = new OfflineAudioContext(1, 1, SAMPLE_RATE);
   const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
   const decodedAudios: { buffer: AudioBuffer; numSamples: number }[] = [];
@@ -151,7 +153,7 @@ export async function buildConcatenatedAudio({
 
     if (result.status === "fulfilled" && result.value.byteLength > 0) {
       try {
-        decoded = await audioCtx.decodeAudioData(result.value.slice(0));
+        decoded = await decoder.decodeAudioData(result.value.slice(0));
       } catch (error) {
         const trackInfo = `${tracks[index].surahNumber}:${tracks[index].ayatNumber}`;
         console.error(`Failed to decode track ${trackInfo}:`, error);
@@ -170,7 +172,6 @@ export async function buildConcatenatedAudio({
     await yieldToUi();
 
     if (isStale()) {
-      await audioCtx.close();
       return null;
     }
   }
@@ -179,9 +180,9 @@ export async function buildConcatenatedAudio({
   const offsets: TrackOffset[] = [];
 
   for (let index = 0; index < decodedAudios.length; index++) {
-    const startTime = totalSamples / sampleRate;
+    const startTime = totalSamples / SAMPLE_RATE;
     totalSamples += decodedAudios[index].numSamples;
-    const endTime = totalSamples / sampleRate;
+    const endTime = totalSamples / SAMPLE_RATE;
 
     offsets.push({
       trackUrl: tracks[index].trackUrl,
@@ -203,8 +204,8 @@ export async function buildConcatenatedAudio({
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
   view.setUint16(22, maxChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * maxChannels * bytesPerSample, true);
+  view.setUint32(24, SAMPLE_RATE, true);
+  view.setUint32(28, SAMPLE_RATE * maxChannels * bytesPerSample, true);
   view.setUint16(32, maxChannels * bytesPerSample, true);
   view.setUint16(34, bytesPerSample * 8, true);
   writeStr(view, 36, "data");
@@ -231,25 +232,22 @@ export async function buildConcatenatedAudio({
     await yieldToUi();
 
     if (isStale()) {
-      await audioCtx.close();
       return null;
     }
   }
-
-  await audioCtx.close();
 
   const wavBlob = new Blob([wavBuffer], { type: "audio/wav" });
   const blobUrl = URL.createObjectURL(wavBlob);
 
   console.log(
-    `Audio ready: ${tracks.length} tracks, ${(totalSamples / sampleRate).toFixed(1)}s, ` +
-      `${maxChannels}ch ${sampleRate}Hz, ${(wavBlob.size / 1024 / 1024).toFixed(1)}MB WAV`
+    `Audio ready: ${tracks.length} tracks, ${(totalSamples / SAMPLE_RATE).toFixed(1)}s, ` +
+      `${maxChannels}ch ${SAMPLE_RATE}Hz, ${(wavBlob.size / 1024 / 1024).toFixed(1)}MB WAV`
   );
 
     return {
       blobUrl,
       offsets,
-      duration: totalSamples / sampleRate,
+      duration: totalSamples / SAMPLE_RATE,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
