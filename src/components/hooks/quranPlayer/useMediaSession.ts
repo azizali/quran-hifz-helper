@@ -6,6 +6,8 @@ import { getActiveAyatNumber, getTrackSurahNumber } from "../../utils";
 type UseMediaSessionParams = {
   artistName: string;
   audioPlayerRef: RefObject<HTMLAudioElement | null>;
+  /** Pausing pauses this first; see useAndroidKeepAlive. */
+  keepAliveRef: RefObject<HTMLAudioElement | null>;
   intentToPlayRef: MutableRefObject<boolean>;
   activeTrackUrlRef: MutableRefObject<TrackUrl>;
   /** Every track of the range, so next and previous reach past the piece of audio loaded. */
@@ -18,6 +20,7 @@ type UseMediaSessionParams = {
 export function useMediaSession({
   artistName,
   audioPlayerRef,
+  keepAliveRef,
   intentToPlayRef,
   activeTrackUrlRef,
   tracksRef,
@@ -60,6 +63,7 @@ export function useMediaSession({
 
     navigator.mediaSession.setActionHandler("pause", () => {
       intentToPlayRef.current = false;
+      keepAliveRef.current?.pause();
       audioPlayerRef.current?.pause();
       setIsPlaying(false);
       setPlaybackState("paused");
@@ -83,6 +87,7 @@ export function useMediaSession({
     };
   }, [
     audioPlayerRef,
+    keepAliveRef,
     intentToPlayRef,
     activeTrackUrlRef,
     tracksRef,

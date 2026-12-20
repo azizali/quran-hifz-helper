@@ -24,6 +24,7 @@ import {
   type RepeatProgress,
 } from "./quranPlayer/useAudioElementEvents";
 import { useRepeatSettings } from "./quranPlayer/repeatSettings";
+import { useAndroidKeepAlive } from "./quranPlayer/useAndroidKeepAlive";
 import { useMediaPosition } from "./quranPlayer/useMediaPosition";
 import { useMediaSession } from "./quranPlayer/useMediaSession";
 
@@ -298,9 +299,12 @@ const useQuranPlayer = () => {
   const startPlaybackRef = useRef<() => void>(() => {});
   const seekToTrackRef = useRef<(trackUrl: TrackUrl) => void>(() => {});
 
+  const keepAliveRef = useAndroidKeepAlive({ audioPlayerRef, active: isPlaying || isLoading });
+
   const { setPlaybackState, updateMediaSessionMetadata } = useMediaSession({
     artistName: appName,
     audioPlayerRef,
+    keepAliveRef,
     intentToPlayRef,
     activeTrackUrlRef,
     tracksRef: tracksToPlayRef,
@@ -325,9 +329,11 @@ const useQuranPlayer = () => {
     setPlaybackState("playing");
 
     setHasStarted(true);
+    // Set now, not when play() resolves: useAndroidKeepAlive needs loading and playing to leave no gap.
+    setIsPlaying(true);
     const p = audioRef.play();
     if (p) {
-      p.then(() => setIsPlaying(true)).catch((e) => {
+      p.catch((e) => {
         console.error("play() failed:", e);
         intentToPlayRef.current = false;
         setIsPlaying(false);
@@ -493,10 +499,11 @@ const useQuranPlayer = () => {
   // ─── Pause ───
   const pauseAyat = useCallback(() => {
     intentToPlayRef.current = false;
+    keepAliveRef.current?.pause();
     audioPlayerRef.current?.pause();
     setIsPlaying(false);
     setPlaybackState("paused");
-  }, [setPlaybackState]);
+  }, [setPlaybackState, keepAliveRef]);
 
   // ─── Stop everything ───
   const handleStopAll = useCallback(() => {
