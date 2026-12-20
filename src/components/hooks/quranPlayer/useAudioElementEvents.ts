@@ -20,6 +20,11 @@ export type RepeatCounters = { ayatPlay: number; rangePass: number };
 
 export const freshRepeatCounters = (): RepeatCounters => ({ ayatPlay: 1, rangePass: 1 });
 
+/** A repeated ayat is cut this long before its end, so none of the next one is heard. */
+const CUT_SECONDS = 0.06;
+/** A seek to an ayat can land a hair before its start. Shorter than the cut, so an ayat is cut before the next counts as playing. */
+const SEEK_LEEWAY_SECONDS = 0.05;
+
 type UseAudioElementEventsParams = {
   audioPlayerRef: RefObject<HTMLAudioElement | null>;
   intentToPlayRef: MutableRefObject<boolean>;
@@ -68,57 +73,69 @@ export function useAudioElementEvents({
     const audioElement = audioPlayerRef.current;
     if (!audioElement) return;
 
-    const onTimeUpdate = () => {
-      const currentTime = audioElement.currentTime;
-      const offsets = trackOffsetsRef.current;
-
-      for (let index = offsets.length - 1; index >= 0; index--) {
-        if (currentTime >= offsets[index].startTime - 0.05) {
-          const trackUrl = offsets[index].trackUrl;
-
-          if (trackUrl !== activeTrackUrlRef.current) {
-            activeTrackUrlRef.current = trackUrl;
-            setActiveTrackUrl(trackUrl);
-            trackChanged();
-          }
-
-          break;
-        }
-      }
+    /** The ayat playing now, or -1 while a piece loads. */
+    const currentAyatIndex = () => {
+      const time = audioElement.currentTime + SEEK_LEEWAY_SECONDS;
+      return trackOffsetsRef.current.filter((offset) => offset.startTime <= time).length - 1;
     };
 
-    // timeupdate fires too rarely (~4 Hz) to cut an ayat at its end, so while
-    // playing we check every frame and jump back to repeat the ayat.
-    let frame = 0;
-    const checkAyatRepeat = () => {
-      frame = requestAnimationFrame(checkAyatRepeat);
-      const { each } = repeatRef.current;
+    const ayatPlaysLeft = () => repeatProgressRef.current.ayatPlay < repeatRef.current.each;
+
+    const replayAyat = () => {
       const progress = repeatProgressRef.current;
-      const time = audioElement.currentTime;
-      const offsets = trackOffsetsRef.current;
-      const index = offsets.findIndex((o) => time >= o.startTime - 0.05 && time < o.endTime);
+      progress.ayatPlay++;
+      audioElement.currentTime = trackOffsetsRef.current[progress.ayatIndex].startTime;
+      repeatProgressed();
+    };
+
+    // timeupdate fires too rarely (~4 Hz) to cut an ayat at its end, so each one
+    // sets a timer for the cut. A timer, because a locked phone draws no frames
+    // and requestAnimationFrame stops with them.
+    let cutTimer: ReturnType<typeof setTimeout> | undefined;
+    const watchAyatRepeat = () => {
+      clearTimeout(cutTimer);
+      if (audioElement.paused || audioElement.ended) return;
+      const index = currentAyatIndex();
       if (index === -1) return;
 
-      if (index !== progress.ayatIndex) {
+      const progress = repeatProgressRef.current;
+      // The timer may come late, when the next ayat has already begun. That is
+      // never a seek by the listener: a seek clears ayatIndex.
+      const ranIntoNext = progress.ayatIndex !== -1 && index === progress.ayatIndex + 1;
+      const overdue = ranIntoNext && ayatPlaysLeft();
+      if (index !== progress.ayatIndex && !overdue) {
         progress.ayatIndex = index;
         progress.ayatPlay = 1;
         repeatProgressed();
-        return;
       }
-      if (each > 1 && progress.ayatPlay < each && time >= offsets[index].endTime - 0.06) {
-        progress.ayatPlay++;
-        audioElement.currentTime = offsets[index].startTime;
-        repeatProgressed();
-      }
+      if (!ayatPlaysLeft()) return;
+
+      const secondsToCut = () =>
+        trackOffsetsRef.current[progress.ayatIndex].endTime - CUT_SECONDS - audioElement.currentTime;
+      if (secondsToCut() <= 0) replayAyat();
+      cutTimer = setTimeout(watchAyatRepeat, Math.ceil((secondsToCut() / audioElement.playbackRate) * 1000));
     };
-    const startRepeatWatch = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(checkAyatRepeat);
+    const stopRepeatWatch = () => clearTimeout(cutTimer);
+
+    const onTimeUpdate = () => {
+      // First, so an ayat about to repeat never shows the one after it.
+      watchAyatRepeat();
+      const track = trackOffsetsRef.current[currentAyatIndex()];
+      if (!track || track.trackUrl === activeTrackUrlRef.current) return;
+      activeTrackUrlRef.current = track.trackUrl;
+      setActiveTrackUrl(track.trackUrl);
+      trackChanged();
     };
-    const stopRepeatWatch = () => cancelAnimationFrame(frame);
 
     const onEnded = () => {
       stopRepeatWatch();
+      // The cut came too late for the last ayat of the audio, which still has plays left.
+      const lastIndex = trackOffsetsRef.current.length - 1;
+      if (lastIndex >= 0 && repeatProgressRef.current.ayatIndex === lastIndex && ayatPlaysLeft()) {
+        replayAyat();
+        audioElement.play().catch(console.error);
+        return;
+      }
       // The end of one piece of a long range is not the end of the range.
       if (nextChunk()) return;
       const { whole } = repeatRef.current;
@@ -158,15 +175,13 @@ export function useAudioElementEvents({
 
     const onPlay = () => {
       setIsPlaying(true);
-      startRepeatWatch();
+      watchAyatRepeat();
     };
 
     audioElement.addEventListener("timeupdate", onTimeUpdate);
     audioElement.addEventListener("ended", onEnded);
     audioElement.addEventListener("pause", onPause);
     audioElement.addEventListener("play", onPlay);
-
-    if (!audioElement.paused) startRepeatWatch();
 
     return () => {
       stopRepeatWatch();
