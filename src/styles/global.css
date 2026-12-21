@@ -867,12 +867,34 @@ body,
   }
 }
 
+/* Filled like Play and lifted off the page, so it reads as a button. It rises
+   in when it appears, which draws the eye to it. */
 .mushaf-back {
   flex-shrink: 0;
   pointer-events: auto;
-  background: var(--color-slate-900);
-  color: var(--color-surface);
-  box-shadow: 0 4px 16px -4px rgb(0 0 0 / 0.35);
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 6px 18px -4px rgb(0 0 0 / 0.4);
+  animation: mushaf-back-in 0.22s ease-out;
+  transition: transform 0.12s ease-out;
+}
+
+.mushaf-back:active {
+  transform: scale(0.96);
+}
+
+@keyframes mushaf-back-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mushaf-back {
+    animation: none;
+    transition: none;
+  }
 }
 
 /* A playlist's run of pages opens with the passages it holds; a tap plays them. */

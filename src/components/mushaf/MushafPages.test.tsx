@@ -35,6 +35,7 @@ const setup = (props: Props = {}) => {
       surahNumber: surah,
       ayatRange: range,
       destination,
+      cleared: 0,
       tracksToPlay: getTracksToPlay(range, surah, defaultQariKey),
       activeTrackUrl: "" as TrackUrl,
       selected: null,
@@ -113,6 +114,27 @@ describe("MushafPages, reading on past the surah", () => {
     view.update({ surahNumber: 78, ayatRange: [1, 40] });
     await rest();
     expect(view.root().scrollTop).toBe(top);
+  });
+
+  it("tells the surah being read again when the reader clears what kept the surah, without a scroll", async () => {
+    const view = setup({ ayatRange: [5, 12] });
+    await opened();
+    view.scrollByHand(yOfAyah(78, 1) + 100);
+    await rest();
+    view.spies.onRead.mockClear();
+    view.update({ ayatRange: [1, 50], cleared: 1 });
+    expect(view.spies.onRead).toHaveBeenCalledWith(78);
+  });
+
+  it("points the way back up or down the pages, to where it is", async () => {
+    const view = setup({ ayatRange: [5, 12] });
+    await opened();
+    view.scrollByHand(yOfAyah(78, 1) + 100);
+    await rest();
+    expect(screen.getByRole("button", { name: "Back to Al-Mursalat 5" }).dataset.way).toBe("up");
+    view.scrollByHand(yOfAyah(76, 1));
+    await rest();
+    expect(screen.getByRole("button", { name: "Back to Al-Mursalat 5" }).dataset.way).toBe("down");
   });
 
   it("does not take the pages' own moves for reading", async () => {

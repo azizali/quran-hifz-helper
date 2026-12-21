@@ -22,6 +22,8 @@ type MushafPagesProps = {
   destination: AyahRef;
   /** The reader scrolled on to another surah. */
   onRead: (surahNumber: number) => void;
+  /** How many times the reader has cleared the chip above Play (see useMushafFlow). */
+  cleared: number;
   /** Tracks of the selected range, in order. Only these can be played. */
   tracksToPlay: TrackObject[];
   /** The ayah playing; empty while nothing has played, so no ayah is marked. */
@@ -63,6 +65,7 @@ export const MushafPages = ({
   ayatRange,
   destination,
   onRead,
+  cleared,
   tracksToPlay,
   activeTrackUrl,
   selected,
@@ -106,6 +109,7 @@ export const MushafPages = ({
     playing,
     marked: selected,
     onRead,
+    cleared,
   });
   // After the flow, so a pinch has the last word on where the pages stand.
   const { badge } = useMushafZoom(rootRef, sheetRef, zoom, onZoomChange);
@@ -191,7 +195,7 @@ export const MushafPages = ({
       ) : (
         <p className="px-4 py-6 text-sm text-slate-500">Loading the pages…</p>
       )}
-      {flow.awayFrom && <BackToAyah to={flow.awayFrom} onBack={flow.comeBack} />}
+      {flow.awayFrom && <BackToAyah to={flow.awayFrom} isAbove={flow.homeIsAbove} onBack={flow.comeBack} />}
       <ZoomBadge badge={badge} />
     </div>
   );

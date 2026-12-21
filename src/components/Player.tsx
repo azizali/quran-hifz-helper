@@ -295,6 +295,18 @@ const QuranApp = () => {
       : null,
     resetKey: listKey,
   });
+  // Clearing the chip above Play lets go of the surah it kept: on mushaf pages
+  // the surah fields then take the surah being read (see useMushafFlow).
+  const [cleared, setCleared] = useState(0);
+  const { chip: selectionChip } = selection;
+  const chip = selectionChip && {
+    ...selectionChip,
+    onClear: () => {
+      selectionChip.onClear();
+      setCleared((n) => n + 1);
+    },
+  };
+
   const listening = hasStarted || isPlaying;
   // Before any playback, no ayah is marked as playing: the page is for reading.
   const shownTrackUrl = (selection.markedTrackUrl ?? (listening ? activeTrackUrl : "")) as TrackUrl;
@@ -311,7 +323,8 @@ const QuranApp = () => {
     [showReciter, () => setShowReciter(false)],
     [showBookmarks, () => setShowBookmarks(false)],
     [showPlaylists, () => setShowPlaylists(false)],
-    [selection.hasSelection, selection.clear],
+    // As the chip's ×, so the surah is let go the same way.
+    [selection.hasSelection, chip?.onClear ?? selection.clear],
   ];
   const onBack = useEffectEvent(() => {
     const open = dismissible.find(([isOpen]) => isOpen);
@@ -516,6 +529,7 @@ const QuranApp = () => {
           destination={visit.destination}
           // A marked start is something to keep too.
           onRead={(n) => !selection.hasSelection && enterSurah(n)}
+          cleared={cleared}
           tracksToPlay={tracksToPlay}
           activeTrackUrl={shownTrackUrl}
           selected={selection.selected}
@@ -638,7 +652,7 @@ const QuranApp = () => {
         repeatCounters={repeatCounters}
         onOpenRepeat={() => setShowRepeat(true)}
         playTarget={selection.playTarget}
-        selection={selection.chip}
+        selection={chip}
         hint={
           selection.showTip && mode === "read"
             ? { text: "Tap an ayah to play from it, or two for a range.", onDismiss: selection.dismissTip }

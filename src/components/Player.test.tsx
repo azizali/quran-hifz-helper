@@ -121,6 +121,37 @@ describe("the surah fields on mushaf pages", () => {
     expect(screen.getByRole("button", { name: "Back to Al-Mursalat 5" })).toBeTruthy();
   });
 
+  it("take the surah being read once the chosen range is cleared", async () => {
+    localStorage.setItem("ayatRange", "[5,12]");
+    render(<QuranApp />);
+    await opened();
+    await readOnIntoAnNaba();
+    fireEvent.click(screen.getByRole("button", { name: "Clear the range: the whole surah" }));
+    expect(surahField()).toBe("78. An-Naba");
+    expect(rangeFields()).toEqual(["1", "40"]);
+    expect(screen.queryByRole("button", { name: /^Back to/ })).toBeNull();
+  });
+
+  it("take the surah being read once a marked start is cleared", async () => {
+    render(<QuranApp />);
+    await opened();
+    fireEvent.click(document.querySelector('.mushaf-ayah[data-surah="77"][data-ayah="5"] .w')!);
+    await readOnIntoAnNaba();
+    expect(surahField()).toBe("77. Al-Mursalat");
+    fireEvent.click(screen.getByRole("button", { name: "Clear the start at ayah 5" }));
+    expect(surahField()).toBe("78. An-Naba");
+  });
+
+  it("keep the surah whose audio is under way when the range is cleared", async () => {
+    localStorage.setItem("ayatRange", "[5,12]");
+    Object.assign(audio, { hasStarted: true });
+    render(<QuranApp />);
+    await opened();
+    await readOnIntoAnNaba();
+    fireEvent.click(screen.getByRole("button", { name: "Clear the range: the whole surah" }));
+    expect(surahField()).toBe("77. Al-Mursalat");
+  });
+
   it("keep the surah whose audio is under way, even paused", async () => {
     Object.assign(audio, { hasStarted: true });
     render(<QuranApp />);

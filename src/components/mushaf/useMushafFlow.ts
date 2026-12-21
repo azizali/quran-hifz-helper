@@ -49,6 +49,12 @@ type Params = {
   marked: AyahRef | null;
   /** The reader scrolled on to another surah, and the scroll has come to rest. */
   onRead: (surahNumber: number) => void;
+  /**
+   * How many times the reader has cleared the chip above Play. A new count is
+   * told to onRead as the surah being read, as a scroll coming to rest would be:
+   * the range or start that kept the surah fields where they were is gone.
+   */
+  cleared: number;
 };
 
 /**
@@ -71,6 +77,7 @@ export const useMushafFlow = ({
   playing,
   marked,
   onRead,
+  cleared,
 }: Params) => {
   const [metrics, setMetrics] = useState<PageMetrics | null>(null);
   const flow = useMemo(() => metrics && buildFlow(layout, metrics, zoom), [layout, metrics, zoom]);
@@ -95,6 +102,17 @@ export const useMushafFlow = ({
     () => (playing && playingPages ? findAyah(playingPages, playing) : null),
     [playing, playingPages]
   );
+
+  // What Play plays: where the reader is taken back to after scrolling away.
+  const home: AyahRef = playing ?? marked ?? { surah: surahNumber, ayah: start };
+  const { surah: homeSurah, ayah: homeAyah } = home;
+  const homePages = files.get(homeSurah);
+  const homeSpan = useMemo(
+    () => (homePages ? findAyah(homePages, { surah: homeSurah, ayah: homeAyah }) : null),
+    [homePages, homeSurah, homeAyah]
+  );
+  // Whether the way back is up the pages, for the arrow on its button.
+  const [homeIsAbove, setHomeIsAbove] = useState(false);
 
   // What stays put when the pages change size: the top of the screen.
   const placeRef = useRef<Place | null>(null);
@@ -238,6 +256,7 @@ export const useMushafFlow = ({
     redraw();
     if (!byHandRef.current) return;
     if (playingSpan) setStrayed(!isOnScreen(flow, playingSpan, root.scrollTop, root.clientHeight));
+    if (homeSpan) setHomeIsAbove(yOf(flow, homeSpan.first) < root.scrollTop);
     window.clearTimeout(restTimer.current);
     restTimer.current = window.setTimeout(() => onRest(), REST_MS);
   });
@@ -271,15 +290,20 @@ export const useMushafFlow = ({
     };
   }, [rootRef]);
 
+  // ─── Letting go ───
+  // Only the reader's own clearing counts. A marked start also ends when Play
+  // starts, and then the surah fields stay with what plays.
+  const letGo = useEffectEvent(() => {
+    if (reading !== surahNumber) onRead(reading);
+  });
+  useEffect(() => letGo(), [cleared]);
+
   // ─── Coming back ───
-  const home: AyahRef = playing ?? marked ?? { surah: surahNumber, ayah: start };
-  const homePages = files.get(home.surah);
   const comeBack = () => {
-    const span = homePages && findAyah(homePages, home);
-    if (!span) return;
+    if (!homeSpan) return;
     setStrayed(false);
-    setReading(home.surah);
-    show(span, home, playing !== null);
+    setReading(homeSurah);
+    show(homeSpan, home, playing !== null);
   };
 
   const last = pageCount(layout);
@@ -297,7 +321,9 @@ export const useMushafFlow = ({
     /** The pages follow the recitation; off, nothing scrolls them but the reader. */
     isFollowing: playing !== null && !strayed,
     /** What Play plays, when the reader has scrolled away from it. */
-    awayFrom: (playing ? strayed : reading !== home.surah) ? home : null,
+    awayFrom: (playing ? strayed : reading !== homeSurah) ? home : null,
+    /** Whether what Play plays is up the pages from the screen. */
+    homeIsAbove,
     comeBack,
     /** A tap in a surah makes it the one being read. */
     readHere: setReading,
