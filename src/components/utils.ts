@@ -39,6 +39,7 @@ export const getTracksToPlay = (
  * Bring the playing ayah's row into the ayat list's view. Rows already fully
  * visible stay put; otherwise the row is centred, or, when it is too tall to
  * centre, its first line is placed at the top so reading starts there.
+ * A list marked data-follow="off" stays put: its reader has scrolled away.
  */
 export const scrollTrackIntoView = (trackUrl: string) => {
   const escaped =
@@ -47,7 +48,7 @@ export const scrollTrackIntoView = (trackUrl: string) => {
       : trackUrl.replace(/"/g, '\\"');
   const row = document.querySelector<HTMLElement>(`[data-track-url="${escaped}"]`);
   const list = row?.closest<HTMLElement>("[data-ayat-list]");
-  if (!row || !list) return;
+  if (!row || !list || list.dataset.follow === "off") return;
 
   const listBox = list.getBoundingClientRect();
   const rowBox = row.getBoundingClientRect();

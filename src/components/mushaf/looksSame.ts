@@ -32,7 +32,7 @@ export const looksSame = (page: MushafPage, a: PageView, b: PageView) => {
       a.trackUrlOf(surah, ayah) === b.trackUrlOf(surah, ayah) &&
       // A banner stands for its surah's first ayah.
       a.passageStartAt?.(surah, ayah || 1) === b.passageStartAt?.(surah, ayah || 1) &&
-      a.markLabel?.(ayah) === b.markLabel?.(ayah) &&
+      a.markLabel?.(ayah, surah) === b.markLabel?.(ayah, surah) &&
       a.memorize?.statusOf(surah, ayah) === b.memorize?.statusOf(surah, ayah) &&
       a.memorize?.mistakesOf(surah, ayah) === b.memorize?.mistakesOf(surah, ayah)
   );

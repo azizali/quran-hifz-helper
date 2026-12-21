@@ -32,7 +32,7 @@ export type PageView = {
    * When set, each ayah's end mark is a button that picks a range, as the
    * number does in the ayah by ayah layout. Gives the mark's label.
    */
-  markLabel?: (ayah: number) => string;
+  markLabel?: (ayah: number, surah: number) => string;
   /** Set in Memorize mode: each ayah's status and mistakes, and what a tap on its words does. */
   memorize?: {
     tool: MemorizeTool;
@@ -171,7 +171,7 @@ const Line = ({ line, view, active }: { line: MushafLine; view: PageView; active
             memorize={playable ? view.memorize : undefined}
             trackUrl={playable ? view.trackUrlOf(line.surah, group.ayah) : undefined}
             passage={playable && group.startsAyah ? view.passageStartAt?.(line.surah, group.ayah) : undefined}
-            markLabel={playable ? view.markLabel?.(group.ayah) : undefined}
+            markLabel={playable ? view.markLabel?.(group.ayah, line.surah) : undefined}
             isLast={i === line.groups.length - 1}
           />
         );

@@ -45,6 +45,9 @@ export const describeAyahTap = (n: number, selectedAyah: number | null, jumps: b
 const isWithin = (n: number, [from, to]: Range) => n >= from && n <= to;
 const spanOf = (a: number, b: number): Range => [Math.min(a, b), Math.max(a, b)];
 
+/** A surah's ayah tapped as where Play starts. Not always in the surah that plays: mushaf pages run on past it. */
+type SurahStart = { surah: number; ayah: number };
+
 /** A playlist ayah tapped while not listening: where Play starts. */
 type PlaylistStart = { itemIndex: number; offset: number; ayah: number; surahNumber: number; trackUrl?: TrackUrl };
 
@@ -57,6 +60,8 @@ type Params = {
   setAyatRange: (range: Range) => void;
   loadSelection: (selection: { surahNumber: number; ayatRange: Range; autoPlay?: boolean }) => void;
   handleAyatClick: (trackUrl: TrackUrl) => void;
+  /** An ayah of another surah was tapped. The surah fields go along, unless they hold something to keep. */
+  onEnterSurah?: (surahNumber: number) => void;
   /** Set while a playlist plays in place of the surah. */
   playlist: {
     items: PlaylistItem[];
@@ -74,6 +79,11 @@ type Params = {
  * Any other tap selects: the first marks where Play starts, the next (the same
  * ayah included) sets the range. Only the chip's × clears a selection.
  *
+ * On mushaf pages the ayah may be in another surah than the one that plays. It
+ * is marked all the same, and nothing changes for what plays until Play or the
+ * range's end. A range stays within one surah, so a tap in a third surah moves
+ * the mark there.
+ *
  * In a playlist, which has no range, a tap marks where Play starts.
  */
 export const useAyahSelection = ({
@@ -84,10 +94,11 @@ export const useAyahSelection = ({
   setAyatRange,
   loadSelection,
   handleAyatClick,
+  onEnterSurah,
   playlist,
   resetKey,
 }: Params) => {
-  const [pendingStart, setPendingStart] = useState<number | null>(null);
+  const [pendingStart, setPendingStart] = useState<SurahStart | null>(null);
   const [playlistStart, setPlaylistStart] = useState<PlaylistStart | null>(null);
   // The one-time hint above Play; the key is kept from the older range tip.
   const [tipSeen, setTipSeen] = useLocalStorage<boolean>("rangeTipSeen", false);
@@ -104,24 +115,29 @@ export const useAyahSelection = ({
     if (seen.resetKey !== resetKey || isPlaying) clear();
   }
 
-  const trackOf = (n: number) => (isWithin(n, ayatRange) ? tracksToPlay[n - ayatRange[0]] : undefined);
+  const trackOf = (n: number, surahNumber = surah.number) =>
+    surahNumber === surah.number && isWithin(n, ayatRange) ? tracksToPlay[n - ayatRange[0]] : undefined;
 
   /** A new range; chosen while listening, it plays on in place of the old one. */
-  const changeRange = (range: Range, autoPlay = false) => {
+  const changeRange = (range: Range, autoPlay = false, surahNumber = surah.number) => {
     clear();
-    if (autoPlay) loadSelection({ surahNumber: surah.number, ayatRange: range, autoPlay });
+    if (autoPlay || surahNumber !== surah.number) loadSelection({ surahNumber, ayatRange: range, autoPlay });
     else setAyatRange(range);
   };
 
-  const tapAyah = (n: number) => {
-    const track = trackOf(n);
+  const tapAyah = (n: number, surahNumber = surah.number) => {
+    const track = trackOf(n, surahNumber);
     if (isPlaying && track && pendingStart === null) {
       handleAyatClick(track.trackUrl);
       return;
     }
     setTipSeen(true);
-    if (pendingStart === null) setPendingStart(n);
-    else changeRange(spanOf(pendingStart, n), isPlaying);
+    if (pendingStart?.surah === surahNumber) {
+      changeRange(spanOf(pendingStart.ayah, n), isPlaying, surahNumber);
+      return;
+    }
+    setPendingStart({ surah: surahNumber, ayah: n });
+    if (surahNumber !== surah.number) onEnterSurah?.(surahNumber);
   };
 
   const tapPlaylistAyah = (itemIndex: number, offset: number) => {
@@ -144,11 +160,11 @@ export const useAyahSelection = ({
 
   // From a marked ayah, Play plays on to the range's end; from outside the
   // range, the reader chose it over the range, so it plays to the surah's end.
-  const playFrom = (n: number) => {
-    const track = trackOf(n);
+  const playFrom = ({ surah: surahNumber, ayah }: SurahStart) => {
+    const track = trackOf(ayah, surahNumber);
     clear();
     if (track) handleAyatClick(track.trackUrl);
-    else loadSelection({ surahNumber: surah.number, ayatRange: [n, surah.numberOfAyats], autoPlay: true });
+    else loadSelection({ surahNumber, ayatRange: [ayah, surahs[surahNumber - 1].numberOfAyats], autoPlay: true });
   };
 
   // ─── What the chip and Play say, from one reading of the state ───
@@ -166,15 +182,24 @@ export const useAyahSelection = ({
       playTarget = { text: `from ${ayah}`, spoken: `from ayah ${ayah}`, play: () => playlist.playItem(itemIndex, offset) };
     }
   } else if (pendingStart !== null) {
-    const end = isWithin(pendingStart, ayatRange) ? ayatRange[1] : surah.numberOfAyats;
+    const { ayah } = pendingStart;
+    const startSurah = surahs[pendingStart.surah - 1];
+    const end = trackOf(ayah, startSurah.number) ? ayatRange[1] : startSurah.numberOfAyats;
+    const span = describeSpan([ayah, end]);
+    const isElsewhere = startSurah.number !== surah.number;
     chip = {
-      label: `From ${pendingStart}`,
+      // The surah fields still name another surah, so the chip names this one.
+      label: isElsewhere ? `From ${startSurah.name} ${ayah}` : `From ${ayah}`,
       next: "Tap where the range ends",
-      clearLabel: `Clear the start at ayah ${pendingStart}`,
+      clearLabel: `Clear the start at ayah ${ayah}`,
       onClear: clear,
       whilePlaying: true,
     };
-    playTarget = { ...describeSpan([pendingStart, end]), play: () => playFrom(pendingStart) };
+    playTarget = {
+      ...span,
+      spoken: isElsewhere ? `${startSurah.name}, ${span.spoken}` : span.spoken,
+      play: () => playFrom(pendingStart),
+    };
   } else if (ayatRange[0] !== 1 || ayatRange[1] !== surah.numberOfAyats) {
     const span = describeSpan(ayatRange);
     chip = {
@@ -188,8 +213,10 @@ export const useAyahSelection = ({
   return {
     /** An ayah is marked, waiting for the range's end or for Play. */
     hasSelection: pendingStart !== null || playlistStart !== null,
-    /** The ayah marked as the start of a selection in the surah. */
-    selectedAyah: pendingStart,
+    /** The ayah marked as the start of a selection, in whichever surah it is. */
+    selected: pendingStart,
+    /** The same, when it is in the surah the fields name. */
+    selectedAyah: pendingStart?.surah === surah.number ? pendingStart.ayah : null,
     /** The track of a playlist ayah marked as where Play starts. */
     markedTrackUrl: playlistStart?.trackUrl,
     tapAyah,
