@@ -35,8 +35,9 @@ export type PageFit = { measure: number; lines: { short: boolean; fitX: number }
  * the lines stretched to the width, but never under the widest line squeezed
  * as far as it may go. Each text line's letters then scale towards the measure
  * (fitX: under 1 draws them narrower, over 1 wider), within the limits above.
+ * A `knownMeasure` (see mushafFlow.ts) is used instead of the median.
  */
-export const fitPage = (lines: MeasuredLine[]): PageFit => {
+export const fitPage = (lines: MeasuredLine[], knownMeasure?: number): PageFit => {
   const widest = Math.max(1, ...lines.map((l) => l.width));
   const short = lines.map((l) => l.mayCentre && l.width < widest * SHORT_LINE);
   const full = lines
@@ -44,7 +45,7 @@ export const fitPage = (lines: MeasuredLine[]): PageFit => {
     .map((l) => l.width)
     .sort((a, b) => a - b);
   const median = full.length ? full[Math.floor(full.length / 2)] : widest;
-  const measure = Math.max(median, widest * MAX_SQUEEZE);
+  const measure = knownMeasure ?? Math.max(median, widest * MAX_SQUEEZE);
   return {
     measure,
     lines: lines.map((l, i) => ({

@@ -1,55 +1,74 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
+import { surahs } from "../../_main/config";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
-import { useMushafPages } from "../hooks/useSurahText";
+import { getActiveAyatNumber, getTrackSurahNumber } from "../utils";
+import BackToAyah from "./BackToAyah";
 import { MushafPage, type PageView } from "./MushafPage";
-import { MEMORIZE_TIP, ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
+import { MEMORIZE_TIP, ayahAt, ayahKey, pageHasAyah } from "./mushafView";
+import type { AyahRef } from "./mushafFlow";
 import { findMushafLayout, type MushafLayout } from "./mushafLayouts";
+import { useMushafFlow } from "./useMushafFlow";
 import { useMushafZoom } from "./useMushafZoom";
 import ZoomBadge from "./ZoomBadge";
 import { describeAyahTap } from "../hooks/useAyahSelection";
 
 type MushafPagesProps = {
   layout: MushafLayout;
+  /** What Play plays. The pages go on past it, into the surahs before and after. */
   surahNumber: number;
   ayatRange: [number, number];
+  /** Where the reader asked to go, outside the pages. A new object is a new request. */
+  destination: AyahRef;
+  /** The reader scrolled on to another surah. */
+  onRead: (surahNumber: number) => void;
+  /** How many times the reader has cleared the chip above Play (see useMushafFlow). */
+  cleared: number;
   /** Tracks of the selected range, in order. Only these can be played. */
   tracksToPlay: TrackObject[];
   /** The ayah playing; empty while nothing has played, so no ayah is marked. */
   activeTrackUrl: TrackUrl;
   /** The ayah the reader tapped: where Play starts, and the first end of a range. */
-  selectedAyah: number | null;
-  /** A tap on an ayah, its words or its end mark alike. */
-  onTapAyah: (ayatNumber: number) => void;
+  selected: AyahRef | null;
+  /** A tap on an ayah of any surah, its words or its end mark alike. */
+  onTapAyah: (ayatNumber: number, surahNumber: number) => void;
   mode: PlayerMode;
+  /** Shown ayahs in Memorize mode, keyed by ayahKey(). */
   revealed: Record<string, boolean>;
-  onToggleReveal: (ayatNumber: number) => void;
+  onToggleReveal: (key: string) => void;
   /** Page zoom, 1 = the page fits the screen. Pinching the pages changes it. */
   zoom: number;
   onZoomChange: (zoom: number) => void;
 };
 
+const NO_TRACKS = new Map<number, TrackUrl>();
+
 /**
- * The surah as it is printed: the pages of a mushaf, each line holding the
- * words it holds in print and stretched to the page's width. Memorizing from a
- * page fixes where an ayah sits on it, which a list of rows cannot give.
+ * The mushaf as it is printed, open at the surah: each line holds the words it
+ * holds in print and is stretched to the page's width. Memorizing from a page
+ * fixes where an ayah sits on it, which a list of rows cannot give.
+ *
+ * The pages run on in both directions, through the surahs before and after
+ * (see useMushafFlow). Reading on to another surah is told to onRead.
  *
  * A tap on an ayah, words or end mark, goes to onTapAyah: it plays while audio
  * plays, and otherwise selects. In Memorize mode a tap on the words shows or
- * hides them, so there the end mark alone selects. The range is shown by ink:
- * ayat outside it are grey. Lines of the surah before or after
- * that share a page are printed too, faded.
+ * hides them, so there the end mark alone selects. A range is shown by ink: the
+ * rest of its surah is grey. Other surahs stay in full ink, to be read on into.
  *
  * Fitting: a line's words are laid out at a fixed size and measured once; each
- * page is then scaled so its widest line exactly fills the width (see .mushaf-line).
+ * page is then scaled so a line of its measure fills the width (see .mushaf-line).
  */
 export const MushafPages = ({
   layout,
   surahNumber,
   ayatRange,
+  destination,
+  onRead,
+  cleared,
   tracksToPlay,
   activeTrackUrl,
-  selectedAyah,
+  selected,
   onTapAyah,
   mode,
   revealed,
@@ -57,75 +76,80 @@ export const MushafPages = ({
   zoom,
   onZoomChange,
 }: MushafPagesProps) => {
-  const pages = useMushafPages(surahNumber, layout);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
-  const { badge } = useMushafZoom(rootRef, sheetRef, zoom, onZoomChange);
   const [start, end] = ayatRange;
+  const isWholeSurah = start === 1 && end === surahs[surahNumber - 1].numberOfAyats;
   const memorizing = mode === "memorize";
   const script = findMushafLayout(layout)?.script ?? "uthmani";
 
+  const isListening = activeTrackUrl !== "";
   const trackOf = useMemo(() => {
+    // Only playback looks tracks up. Without them, reading on to the next surah redraws no page.
+    if (!isListening) return NO_TRACKS;
     const map = new Map<number, TrackUrl>();
     for (const track of tracksToPlay) if (track.surahNumber === surahNumber) map.set(track.ayatNumber, track.trackUrl);
     return map;
-  }, [tracksToPlay, surahNumber]);
+  }, [tracksToPlay, surahNumber, isListening]);
 
-  const activeAyah = useMemo(() => {
-    for (const [ayah, url] of trackOf) if (url === activeTrackUrl) return ayah;
-    return 0;
-  }, [trackOf, activeTrackUrl]);
+  // Read off the track, since on a phone the recitation can go on into the next surah.
+  const playing = useMemo<AyahRef | null>(
+    () =>
+      activeTrackUrl ? { surah: getTrackSurahNumber(activeTrackUrl), ayah: getActiveAyatNumber(activeTrackUrl) } : null,
+    [activeTrackUrl]
+  );
 
+  const flow = useMushafFlow({
+    rootRef,
+    layout,
+    zoom,
+    surahNumber,
+    start,
+    destination,
+    playing,
+    marked: selected,
+    onRead,
+    cleared,
+  });
+  // After the flow, so a pinch has the last word on where the pages stand.
+  const { badge } = useMushafZoom(rootRef, sheetRef, zoom, onZoomChange);
+
+  // Null for a whole surah: then reading on to the next one changes no ink, and redraws no page.
+  const range = useMemo(
+    () => (isWholeSurah ? null : { surah: surahNumber, start, end }),
+    [isWholeSurah, surahNumber, start, end]
+  );
   const view = useMemo<PageView>(
     () => ({
       stateOf: (surah, ayah) => {
-        if (surah !== surahNumber) return "foreign";
         if (ayah === 0) return "in";
         // A hidden ayah stays hidden when selected; the chip above Play shows the selection.
-        if (memorizing && !revealed[ayah]) return "concealed";
-        if (ayah === selectedAyah) return "pending";
-        return ayah >= start && ayah <= end ? "in" : "out";
+        if (memorizing && !revealed[ayahKey(surah, ayah)]) return "concealed";
+        if (surah === selected?.surah && ayah === selected.ayah) return "pending";
+        return range?.surah === surah && (ayah < range.start || ayah > range.end) ? "out" : "in";
       },
-      trackUrlOf: (surah, ayah) => (surah === surahNumber ? trackOf.get(ayah) : undefined),
+      trackUrlOf: (surah, ayah) => {
+        const url = trackOf.get(ayah);
+        return url && getTrackSurahNumber(url) === surah ? url : undefined;
+      },
       script,
-      markLabel: (ayah) => describeAyahTap(ayah, selectedAyah, false),
+      markLabel: (ayah, surah) => describeAyahTap(ayah, surah === selected?.surah ? selected.ayah : null, false),
     }),
-    [surahNumber, memorizing, revealed, start, end, trackOf, selectedAyah, script]
+    [range, memorizing, revealed, trackOf, selected, script]
   );
-
-  // Counts the fits: a fit changes every line's height, so the scroll position is set again after it.
-  const fits = useMushafFit(rootRef, pages);
-
-  // Bring the start of the range into view when it changes or the pages arrive.
-  // From ayah 1 that is the surah's banner, which may sit part-way down a page.
-  useEffect(() => {
-    const root = rootRef.current;
-    const target =
-      (start === 1 && root?.querySelector<HTMLElement>(`.mushaf-name[data-surah="${surahNumber}"]`)) ||
-      root?.querySelector<HTMLElement>(`[data-ayah-start="${start}"]`);
-    if (!root || !target) return;
-    // A banner near the top of its page shows the whole page, margin and all.
-    const page = target.classList.contains("mushaf-name") ? target.closest<HTMLElement>(".mushaf-page") : null;
-    const nearTop =
-      page && target.getBoundingClientRect().top - page.getBoundingClientRect().top < root.clientHeight * 0.4;
-    // On the first page, start at the very top so the tip above it shows too.
-    if (nearTop && page === root.querySelector(".mushaf-page")) {
-      root.scrollTop = 0;
-      return;
-    }
-    const anchor = nearTop ? page : target;
-    const offset = anchor.getBoundingClientRect().top - root.getBoundingClientRect().top;
-    root.scrollTop += offset - (nearTop ? 12 : 40);
-  }, [start, surahNumber, pages, layout, fits]);
 
   const act = (target: EventTarget) => {
     const hit = ayahAt(target);
-    if (!hit || hit.surah !== surahNumber) return false;
-    const { ayah } = hit;
+    if (!hit) return false;
+    const { surah, ayah } = hit;
     // In Memorize mode the words show and hide, so only the end mark selects.
     const onMark = Boolean((target as HTMLElement).closest(".w.e"));
-    if (memorizing && !onMark) onToggleReveal(ayah);
-    else onTapAyah(ayah);
+    if (memorizing && !onMark) {
+      onToggleReveal(ayahKey(surah, ayah));
+    } else {
+      flow.readHere(surah);
+      onTapAyah(ayah, surah);
+    }
     return true;
   };
 
@@ -135,6 +159,8 @@ export const MushafPages = ({
       data-ayat-list
       data-script={script}
       data-layout={layout}
+      data-flow
+      data-follow={flow.isFollowing ? "on" : "off"}
       className="player-list mushaf min-h-0 flex-1 overflow-y-auto"
       style={{ "--zoom": zoom } as React.CSSProperties}
       onClick={(e) => act(e.target)}
@@ -142,23 +168,34 @@ export const MushafPages = ({
         if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
       }}
     >
-      {memorizing && pages && (
-        <p className="mushaf-tip">{MEMORIZE_TIP}</p>
-      )}
-      {pages ? (
-        <div ref={sheetRef} className="mushaf-sheet">
-          {pages.map((page) => (
-            <MushafPage
-              key={page.page}
-              page={page}
-              view={view}
-              active={activeAyah && pageHasAyah(page, surahNumber, activeAyah) ? ayahKey(surahNumber, activeAyah) : ""}
-            />
-          ))}
+      {memorizing && flow.ready && (
+        <div className="mushaf-float" data-at="top">
+          <p className="mushaf-tip">{MEMORIZE_TIP}</p>
         </div>
+      )}
+      {flow.ready ? (
+        <>
+          <div style={{ height: flow.above }} />
+          <div ref={sheetRef} className="mushaf-sheet">
+            {flow.pages.map(({ page, data, height }) =>
+              data ? (
+                <MushafPage
+                  key={page}
+                  page={data}
+                  view={view}
+                  active={playing && pageHasAyah(data, playing.surah, playing.ayah) ? ayahKey(playing.surah, playing.ayah) : ""}
+                />
+              ) : (
+                <div key={`blank-${page}`} className="mushaf-page-blank" style={{ height }} />
+              )
+            )}
+          </div>
+          <div style={{ height: flow.below }} />
+        </>
       ) : (
         <p className="px-4 py-6 text-sm text-slate-500">Loading the pages…</p>
       )}
+      {flow.awayFrom && <BackToAyah to={flow.awayFrom} isAbove={flow.homeIsAbove} onBack={flow.comeBack} />}
       <ZoomBadge badge={badge} />
     </div>
   );
