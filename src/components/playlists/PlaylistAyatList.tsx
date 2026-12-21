@@ -3,9 +3,10 @@ import { surahs } from "../../_main/config";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import AyahRow from "../controls/AyahRow";
 import type { PlayerMode } from "../controls/RangeBar";
-import { useMemorization } from "../hooks/useMemorization";
+import type { Memorization } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
 import { PlayIcon } from "../icons/ControlIcons";
+import type { MarkedPlace, MemorizeTap, MemorizeTool } from "../memorize/memorizeTaps";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
 import { isWholeSurah, itemAyahCount, revealKey, scrollPassageIntoView, type PlaylistItem } from "./playlists";
 
@@ -26,6 +27,12 @@ type PlaylistAyatListProps = {
   /** Shown ayahs in Memorize mode, keyed "passage:ayah". */
   revealed: Record<string, boolean>;
   onToggleReveal: (key: string) => void;
+  memorization: Memorization;
+  /** In Memorize mode, "mistake" makes a tap on a word mark it. */
+  tool: MemorizeTool;
+  /** The word open in the mistake panel. */
+  marking: MarkedPlace | null;
+  onMemorizeTap: (tap: MemorizeTap) => void;
   script: QuranScript;
   textVariant: TextVariant;
   translation: Translation | null;
@@ -56,6 +63,10 @@ const PassageSection = ({
   mode,
   revealed,
   onToggleReveal,
+  memorization,
+  tool,
+  marking,
+  onMemorizeTap,
   script,
   textVariant,
   translation,
@@ -63,7 +74,6 @@ const PassageSection = ({
   const surah = surahs[item.surahNumber - 1];
   const surahText = useSurahText(item.surahNumber, textVariant);
   const surahTranslation = useSurahTranslation(item.surahNumber, translation?.id ?? null);
-  const { statuses, cycle } = useMemorization(item.surahNumber, surah.numberOfAyats);
   const [from, to] = item.ayatRange;
   const count = itemAyahCount(item);
   const memorizing = mode === "memorize";
@@ -122,8 +132,15 @@ const PassageSection = ({
               playLabel={`Play ${surah.name} ayah ${n}`}
               memorizing={memorizing}
               hidden={hidden}
-              status={statuses[n]}
-              onCycleStatus={() => cycle(n)}
+              status={memorization.statusOf(surah.number, n)}
+              mistakes={memorization.mistakesOf(surah.number, n)}
+              openWord={marking?.surah === surah.number && marking.ayah === n ? marking.word : undefined}
+              onTapWord={
+                memorizing && tool === "mistake"
+                  ? (word) => onMemorizeTap({ surah: surah.number, ayah: n, revealKey: key, word })
+                  : undefined
+              }
+              onCycleStatus={() => memorization.advance(surah.number, n)}
               onToggleReveal={() => onToggleReveal(key)}
             />
           );

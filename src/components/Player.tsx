@@ -45,6 +45,10 @@ import { SpeedSheet } from "./controls/PlaybackSpeedControl";
 import SurahSelector from "./controls/SurahSelector";
 import useQuranPlayer from "./hooks/useQuranPlayer";
 import { useMemorization } from "./hooks/useMemorization";
+import ClearedToast from "./memorize/ClearedToast";
+import MemorizeSwitch from "./memorize/MemorizeSwitch";
+import MistakePanel from "./memorize/MistakePanel";
+import type { MarkedPlace, MemorizeTap, MemorizeTool } from "./memorize/memorizeTaps";
 import { useAppearance } from "./hooks/useAppearance";
 import { useAyahSelection } from "./hooks/useAyahSelection";
 import ChevronDownIcon from "./icons/ChevronDownIcon";
@@ -164,7 +168,6 @@ const QuranApp = () => {
 
   const viewItem: PlaylistItem | undefined = playlist ? playlistItems[viewItemIndex] : undefined;
   const viewSurahNumber = viewItem?.surahNumber ?? surahNumber;
-  const viewSurah = viewItem ? surahs[viewItem.surahNumber - 1] : surah;
   const viewRange: [number, number] = viewItem?.ayatRange ?? ayatRange;
 
   /** Plays a passage of the playing playlist from its first ayah, or from one of its ayahs. */
@@ -197,10 +200,10 @@ const QuranApp = () => {
 
   // Shown ayahs in Memorize mode: keyed by ayah number, or "passage:ayah" in a playlist.
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
-  const { statuses, cycle: cycleStatus, counts: memorizationCounts } = useMemorization(
-    viewSurahNumber,
-    viewSurah.numberOfAyats
-  );
+  const marks = useMemorization();
+  // What a tap on the words does in Memorize mode, and the word whose mistake is being marked.
+  const [memorizeTool, setMemorizeTool] = useState<MemorizeTool>("show");
+  const [marking, setMarking] = useState<MarkedPlace | null>(null);
 
   // A new surah, playlist or mode hides everything again, during render.
   const listKey = `${playlist ? `playlist:${playbackKey(playlist)}` : `surah:${surahNumber}`}:${mode}`;
@@ -209,7 +212,30 @@ const QuranApp = () => {
     setRevealedFor(listKey);
     setRevealed({});
   }
+  // So does the mistake panel close, and with another tool, layout or script.
+  const markingKey = `${listKey}:${memorizeTool}:${pageLayout}:${quranScript}`;
+  const [markingFor, setMarkingFor] = useState(markingKey);
+  if (markingFor !== markingKey) {
+    setMarkingFor(markingKey);
+    setMarking(null);
+  }
   const toggleReveal = (key: string | number) => setRevealed((current) => ({ ...current, [key]: !current[key] }));
+
+  /** A tap on an ayah's words in Memorize mode does what the tool in hand is for. */
+  const onMemorizeTap = ({ surah, ayah, revealKey: key, word }: MemorizeTap) => {
+    if (memorizeTool === "status") return marks.advance(surah, ayah);
+    // A word can only be marked once its ayah is shown.
+    if (memorizeTool === "show" || !revealed[key]) return toggleReveal(key);
+    if (!word) return;
+    // One tap is a mark; the panel then narrows it to a letter or a haraka.
+    if (!marks.mistakesOf(surah, ayah)?.[word.index]) marks.setMistake(surah, ayah, word.index, "word");
+    setMarking({ surah, ayah, word: word.index, text: word.text });
+  };
+  const { statusOf, mistakesOf } = marks;
+  const pageMarks = useMemo(
+    () => (mode === "memorize" ? { tool: memorizeTool, statusOf, mistakesOf, marking } : undefined),
+    [mode, memorizeTool, statusOf, mistakesOf, marking]
+  );
 
   const startingAyatNumber = tracksToPlay[0]?.ayatNumber ?? ayatRange[0];
 
@@ -291,9 +317,19 @@ const QuranApp = () => {
     setShowPlaylists(true);
   };
 
+  const markLayout = mushafLayout ? ("pages" as const) : ("list" as const);
   const memorization =
     mode === "memorize"
-      ? { counts: memorizationCounts, anyRevealed, onToggleRevealAll: toggleRevealAll }
+      ? {
+          counts: marks.countsOf(
+            playlist ? playlistItems : [{ surahNumber, ayatRange: [1, surah.numberOfAyats] }]
+          ),
+          anyRevealed,
+          onToggleRevealAll: toggleRevealAll,
+          tool: memorizeTool,
+          onToolChange: setMemorizeTool,
+          layout: markLayout,
+        }
       : undefined;
 
   return (
@@ -427,6 +463,13 @@ const QuranApp = () => {
         </button>
       </div>
 
+      {/* Memorizing keeps its switch while the other controls are hidden. */}
+      {memorization && (
+        <div className="player-compact shrink-0 border-b border-slate-200 px-2 pb-1.5">
+          <MemorizeSwitch tool={memorizeTool} onToolChange={setMemorizeTool} layout={markLayout} />
+        </div>
+      )}
+
       {playlist && mushafLayout ? (
         <PlaylistMushafPages
           key={`${playlist.id}-${mushafLayout.id}`}
@@ -440,7 +483,8 @@ const QuranApp = () => {
           onTapAyah={selection.tapPlaylistAyah}
           mode={mode}
           revealed={revealed}
-          onToggleReveal={toggleReveal}
+          memorize={pageMarks}
+          onMemorizeTap={onMemorizeTap}
           zoom={mushafZoom}
           onZoomChange={setMushafZoom}
         />
@@ -457,6 +501,10 @@ const QuranApp = () => {
           mode={mode}
           revealed={revealed}
           onToggleReveal={toggleReveal}
+          memorization={marks}
+          tool={memorizeTool}
+          marking={marking}
+          onMemorizeTap={onMemorizeTap}
           script={quranScript}
           textVariant={textVariantFor(quranScript, tajweed)}
           translation={translation}
@@ -473,7 +521,8 @@ const QuranApp = () => {
           onTapAyah={selection.tapAyah}
           mode={mode}
           revealed={revealed}
-          onToggleReveal={toggleReveal}
+          memorize={pageMarks}
+          onMemorizeTap={onMemorizeTap}
           zoom={mushafZoom}
           onZoomChange={setMushafZoom}
         />
@@ -491,13 +540,16 @@ const QuranApp = () => {
           mode={mode}
           revealed={revealed}
           onToggleReveal={toggleReveal}
-          statuses={statuses}
-          onCycleStatus={cycleStatus}
+          memorization={marks}
+          tool={memorizeTool}
+          marking={marking}
+          onMemorizeTap={onMemorizeTap}
           script={quranScript}
           textVariant={textVariantFor(quranScript, tajweed)}
           translation={translation}
         />
       )}
+      <ClearedToast cleared={marks.cleared} onUndo={marks.undoCleared} onDone={marks.forgetCleared} />
       {controlsHidden && (
         <ControlsRail
           isPlaying={isPlaying}
@@ -617,6 +669,15 @@ const QuranApp = () => {
         mushafPalette={mushafPalette}
         onMushafPaletteChange={setMushafPalette}
       />
+      {marking && (
+        <MistakePanel
+          place={marking}
+          mistake={mistakesOf(marking.surah, marking.ayah)?.[marking.word]}
+          script={mushafLayout?.script ?? quranScript}
+          onChange={(mistake) => marks.setMistake(marking.surah, marking.ayah, marking.word, mistake)}
+          onClose={() => setMarking(null)}
+        />
+      )}
       <ReciterSheet
         open={showReciter}
         onClose={() => setShowReciter(false)}

@@ -1,24 +1,45 @@
+import { Fragment } from "react";
 import { nextStatusLabel, statusLabel, type MemorizationStatus } from "../hooks/useMemorization";
 import { EyeIcon, EyeOffIcon } from "../icons/ControlIcons";
-import type { AyahText, QuranScript, Translation } from "../quranText";
+import { moveBetweenWords, wordAt } from "../memorize/memorizeTaps";
+import { wordsOfAyah } from "../memorize/letters";
+import MarkedWord from "../memorize/MarkedWord";
+import { countMistakes, mistakesLabel, type AyahMistakes } from "../memorize/mistakes";
+import type { AyahText, QuranScript, TajweedSegment, Translation } from "../quranText";
+
+const Runs = ({ runs }: { runs: TajweedSegment[] }) =>
+  runs.map((run, i) =>
+    typeof run === "string" ? (
+      run
+    ) : (
+      <span key={i} className={`tj-${run[0]}`}>
+        {run[1]}
+      </span>
+    )
+  );
 
 /** Plain text, or tajweed runs with each rule's letters coloured. */
-const AyahWords = ({ text }: { text: AyahText }) =>
-  typeof text === "string" ? (
-    <>{text}</>
-  ) : (
-    <>
-      {text.map((segment, i) =>
-        typeof segment === "string" ? (
-          segment
-        ) : (
-          <span key={i} className={`tj-${segment[0]}`}>
-            {segment[1]}
-          </span>
-        )
-      )}
-    </>
-  );
+const AyahWords = ({ text }: { text: AyahText }) => (typeof text === "string" ? text : <Runs runs={text} />);
+
+/** The ayah word by word, with its mistakes in red. A marked word gives up its tajweed colours for the red. */
+const MarkableWords = ({ text, mistakes, openWord, canMark }: {
+  text: AyahText;
+  mistakes: AyahMistakes | undefined;
+  openWord: number | undefined;
+  canMark: boolean;
+}) =>
+  wordsOfAyah(text).map((word, i) => {
+    const mistake = mistakes?.[i];
+    const isOpen = openWord === i;
+    return (
+      <Fragment key={i}>
+        {i > 0 && " "}
+        <span data-word={i} {...(canMark ? { role: "button", tabIndex: -1 } : null)}>
+          {mistake || isOpen ? <MarkedWord text={word.text} mistake={mistake} selected={isOpen} /> : <Runs runs={word.runs} />}
+        </span>
+      </Fragment>
+    );
+  });
 
 /**
  * The ayah marker's states (drawn in global.css, .ayah-mark):
@@ -62,6 +83,12 @@ export type AyahRowProps = {
   memorizing: boolean;
   hidden: boolean;
   status: MemorizationStatus | undefined;
+  /** The ayah's mistakes, shown in Memorize mode. */
+  mistakes?: AyahMistakes;
+  /** The word open in the mistake panel, by its place in the ayah. */
+  openWord?: number;
+  /** Set while the Mistake tool is on: a tap on a word marks it, and one on a hidden ayah shows it. */
+  onTapWord?: (word: { index: number; text: string }) => void;
   onCycleStatus: () => void;
   onToggleReveal: () => void;
 };
@@ -89,10 +116,28 @@ export const AyahRow = ({
   memorizing,
   hidden,
   status,
+  mistakes,
+  openWord,
+  onTapWord,
   onCycleStatus,
   onToggleReveal,
 }: AyahRowProps) => {
   const statusKey = status ?? "new";
+  const mistakeCount = memorizing ? countMistakes(mistakes) : 0;
+  // Split into words only where a word can be marked or is.
+  const showsWords = memorizing && (mistakeCount > 0 || Boolean(onTapWord));
+
+  /** With the Mistake tool, a tap on the words is for them; anywhere else on the row it plays or selects. */
+  const actOn = (target: EventTarget) => {
+    const element = target as HTMLElement;
+    if (onTapWord && arabic && element.closest(".ayat-arabic")) {
+      if (hidden) return onToggleReveal();
+      const index = wordAt(target);
+      if (index === undefined) return;
+      return onTapWord({ index, text: wordsOfAyah(arabic)[index].text });
+    }
+    onPlay();
+  };
   // The rule between rows and the marker at each start separate the ayat, as in a mushaf.
   const rowClass = isActive ? "bg-indigo-50" : "bg-surface hover:bg-slate-50";
   const textClass = isActive ? "text-indigo-950" : dim ? "text-slate-500" : "text-slate-900";
@@ -102,7 +147,11 @@ export const AyahRow = ({
     <>
       {arabic ? (
         <p className={`ayat-arabic ${textClass}`} data-script={script} lang="ar">
-          <AyahWords text={arabic} />
+          {showsWords ? (
+            <MarkableWords text={arabic} mistakes={mistakes} openWord={openWord} canMark={Boolean(onTapWord) && !hidden} />
+          ) : (
+            <AyahWords text={arabic} />
+          )}
         </p>
       ) : (
         <p className="py-2 text-sm text-slate-500">Ayah {n}</p>
@@ -148,7 +197,7 @@ export const AyahRow = ({
       // The whole row plays; its own buttons (number, status, show/hide) keep their actions.
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("button")) return;
-        onPlay();
+        actOn(e.target);
       }}
       data-in-range={inRange || undefined}
       data-range-edge={rangeEdge || undefined}
@@ -168,15 +217,16 @@ export const AyahRow = ({
       <div className="min-w-0 flex-1 py-1.5 pr-3">
         {/* Keyboard target for the row; mouse and touch taps reach the row's onClick. */}
         <div
-          role="button"
+          // With the Mistake tool each word is a button of its own.
+          role={onTapWord ? "group" : "button"}
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              onPlay();
-            }
+              actOn(e.target);
+            } else if (onTapWord) moveBetweenWords(e);
           }}
-          aria-label={playLabel}
+          aria-label={onTapWord ? `Ayah ${n}. Left and right arrows move between its words.` : playLabel}
           aria-current={isActive ? "true" : undefined}
           className="rounded"
         >
@@ -187,7 +237,9 @@ export const AyahRow = ({
             <button
               type="button"
               onClick={onCycleStatus}
-              aria-label={`Ayah ${n}: ${statusLabel(status)}. Tap to mark ${nextStatusLabel(status)}.`}
+              aria-label={`Ayah ${n}: ${statusLabel(status)}${
+                mistakeCount ? `, ${mistakesLabel(mistakeCount)}` : ""
+              }. Tap to mark ${nextStatusLabel(status, mistakeCount > 0)}.`}
               className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${STATUS_BUTTON[statusKey]}`}
             >
               <span className="status-mark" data-status={statusKey} aria-hidden="true" />

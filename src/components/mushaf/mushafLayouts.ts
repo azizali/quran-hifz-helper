@@ -32,6 +32,11 @@ export type MushafGroup = {
   words: MushafWord[];
   /** Its first word is the first word of the ayah. */
   startsAyah: boolean;
+  /**
+   * Place in the ayah of its first word (0 = the first), end marks not counted.
+   * Null where the pages open in the middle of an ayah, so its place isn't known.
+   */
+  firstWord: number | null;
 };
 
 export type MushafLine = {
@@ -56,6 +61,8 @@ const OPENING_PAGE_LINES = 12;
 export function toMushafPages(stored: StoredPage[], ayahCounts: number[]): MushafPage[] {
   // Whether the next word of a surah begins an ayah. A surah is first met at its ayah 1.
   const atAyahStart = new Map<number, boolean>();
+  // Where a surah's next word stands: its ayah, and its place in that ayah.
+  const nextWord = new Map<number, { ayah: number; place: number | null }>();
 
   return stored.map(({ p, j, lines }) => ({
     page: p,
@@ -69,7 +76,7 @@ export function toMushafPages(stored: StoredPage[], ayahCounts: number[]): Musha
           kind: firstAyah === 0 ? "name" : "basmala",
           mayCentre: true,
           groups: tokens.length
-            ? [{ surah, ayah: 0, startsAyah: false, words: tokens.map((t) => ({ text: t, isEnd: false })) }]
+            ? [{ surah, ayah: 0, startsAyah: false, firstWord: null, words: tokens.map((t) => ({ text: t, isEnd: false })) }]
             : [],
         };
       }
@@ -78,11 +85,18 @@ export function toMushafPages(stored: StoredPage[], ayahCounts: number[]): Musha
       let ayah = firstAyah;
       let group: MushafGroup | null = null;
       for (const token of tokens) {
+        const next = nextWord.get(surah);
+        // A surah first met past its ayah 1 may begin part-way through that ayah.
+        const place = next ? (next.ayah === ayah ? next.place : 0) : ayah === 1 ? 0 : null;
         if (!group) {
-          group = { surah, ayah, words: [], startsAyah: atAyahStart.get(surah) ?? true };
+          group = { surah, ayah, words: [], startsAyah: atAyahStart.get(surah) ?? true, firstWord: place };
           groups.push(group);
         }
         const isEnd = token.startsWith("#");
+        nextWord.set(
+          surah,
+          isEnd ? { ayah: ayah + 1, place: 0 } : { ayah, place: place === null ? null : place + 1 }
+        );
         group.words.push({ text: isEnd ? token.slice(1) : token, isEnd });
         atAyahStart.set(surah, isEnd);
         if (isEnd) {

@@ -7,7 +7,8 @@
  * Lapis and gold, the two pigments of an illuminated mushaf: the indigo accent
  * for actions, gold kept for the ayah markers and the range rules, on
  * neutrals with a faint indigo cast so they sit with the accent. Green and
- * orange appear in Memorize mode alone, for an ayah's status.
+ * orange appear in Memorize mode alone, for an ayah's status, and so does the
+ * red of a mistake.
  *
  * `slate` is redefined rather than renamed, so every component takes these
  * neutrals without touching its classes.
@@ -58,6 +59,8 @@
   --color-revise-100: #FFEBD8;
   --color-revise-500: #D9620F;
   --color-revise-700: #A64708;
+  --color-mistake-50: #FDE8EB;
+  --color-mistake-600: #C8102E;
   --color-red-50: #FEF2F2;
   --color-red-200: #FECACA;
   --color-red-300: #FCA5A5;
@@ -116,6 +119,8 @@
     --color-revise-100: #3B2612;
     --color-revise-500: #F0812F;
     --color-revise-700: #FFB27A;
+    --color-mistake-50: #3A1519;
+    --color-mistake-600: #FF7482;
     --color-red-50: #3A1518;
     --color-red-200: #6B2228;
     --color-red-300: #8A2C33;

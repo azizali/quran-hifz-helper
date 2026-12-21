@@ -5,8 +5,9 @@ import type { PlayerMode } from "../controls/RangeBar";
 import { useMushafPagesOf } from "../hooks/useSurahText";
 import { PlayIcon } from "../icons/ControlIcons";
 import { itemAyahCount, itemLabel, revealKey, scrollPassageIntoView, type PlaylistItem } from "../playlists/playlists";
+import { MEMORIZE_TIPS, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
 import { MushafPage, type PageView } from "./MushafPage";
-import { MEMORIZE_TIP, ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
+import { ayahAt, ayahKey, findWord, pageHasAyah, useMushafFit } from "./mushafView";
 import { findMushafLayout, type MushafLayout, type MushafPage as MushafPageData } from "./mushafLayouts";
 import { useMushafZoom } from "./useMushafZoom";
 import ZoomBadge from "./ZoomBadge";
@@ -28,7 +29,10 @@ type PlaylistMushafPagesProps = {
   mode: PlayerMode;
   /** Shown ayahs in Memorize mode, keyed "passage:ayah". */
   revealed: Record<string, boolean>;
-  onToggleReveal: (key: string) => void;
+  /** Set in Memorize mode: the marks shown on the pages. */
+  memorize: PageView["memorize"];
+  /** A tap on an ayah's words in Memorize mode. */
+  onMemorizeTap: (tap: MemorizeTap) => void;
   /** Page zoom, 1 = the page fits the screen. Pinching the pages changes it. */
   zoom: number;
   onZoomChange: (zoom: number) => void;
@@ -91,7 +95,7 @@ const blockLabel = (block: Block, items: PlaylistItem[]) =>
  * passage follow in playlist order; passages that run on from one another (the
  * surahs of a juz) read as one run of pages, and each run opens with a heading
  * that plays it. Ayat of the playlist are inked; the rest of a page is grey.
- * A tap on an ayah plays it from there (in Memorize mode: shows or hides it).
+ * A tap on an ayah plays it from there (in Memorize mode: goes to onMemorizeTap).
  */
 /**
  * The ayah playing, looked for in the passage playing first: the same ayah can
@@ -126,7 +130,8 @@ export const PlaylistMushafPages = ({
   onTapAyah,
   mode,
   revealed,
-  onToggleReveal,
+  memorize,
+  onMemorizeTap,
   zoom,
   onZoomChange,
 }: PlaylistMushafPagesProps) => {
@@ -166,6 +171,7 @@ export const PlaylistMushafPages = ({
             return memorizing && !revealed[revealKey(slot.item, ayah)] ? "concealed" : "in";
           },
           script,
+          memorize,
           trackUrlOf: (surah, ayah) => {
             const slot = block.slots.get(ayahKey(surah, ayah));
             if (!slot) return undefined;
@@ -178,7 +184,7 @@ export const PlaylistMushafPages = ({
           },
         };
       }),
-    [blocks, memorizing, revealed, tracks, itemStarts, currentItem, currentUrls, script]
+    [blocks, memorizing, memorize, revealed, tracks, itemStarts, currentItem, currentUrls, script]
   );
 
   const fits = useMushafFit(rootRef, blocks);
@@ -195,12 +201,22 @@ export const PlaylistMushafPages = ({
     const hit = ayahAt(target);
     const blockEl = hit?.el.closest<HTMLElement>("[data-block]");
     if (!hit || !blocks || !blockEl) return false;
-    const slot = blocks[Number(blockEl.dataset.block)]?.slots.get(ayahKey(hit.surah, hit.ayah));
+    const { surah, ayah } = hit;
+    const block = blocks[Number(blockEl.dataset.block)];
+    const slot = block?.slots.get(ayahKey(surah, ayah));
     if (!slot) return false;
-    // In Memorize mode the words show and hide, so only the end mark selects.
+    // In Memorize mode the words have their own actions, so only the end mark selects.
     const onMark = Boolean((target as HTMLElement).closest(".w.e"));
-    if (memorizing && !onMark) onToggleReveal(revealKey(slot.item, hit.ayah));
-    else onTapAyah(slot.item, slot.offset);
+    if (memorizing && !onMark) {
+      const index = wordAt(target);
+      const text = index === undefined ? undefined : findWord(block.pages, surah, ayah, index);
+      onMemorizeTap({
+        surah,
+        ayah,
+        revealKey: revealKey(slot.item, ayah),
+        word: index !== undefined && text ? { index, text } : undefined,
+      });
+    } else onTapAyah(slot.item, slot.offset);
     return true;
   };
 
@@ -218,9 +234,10 @@ export const PlaylistMushafPages = ({
       onClick={(e) => act(e.target)}
       onKeyDown={(e) => {
         if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
+        else if (memorize?.tool === "mistake") moveBetweenWords(e);
       }}
     >
-      {memorizing && blocks && <p className="mushaf-tip">{MEMORIZE_TIP}</p>}
+      {memorize && blocks && <p className="mushaf-tip">{MEMORIZE_TIPS[memorize.tool]}</p>}
       {blocks ? (
         <div ref={sheetRef} className="mushaf-sheet">
         {blocks.map((block, b) => {

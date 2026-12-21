@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef } from "react";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
 import { useMushafPages } from "../hooks/useSurahText";
+import { MEMORIZE_TIPS, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
 import { MushafPage, type PageView } from "./MushafPage";
-import { MEMORIZE_TIP, ayahAt, ayahKey, pageHasAyah, useMushafFit } from "./mushafView";
+import { ayahAt, ayahKey, findWord, pageHasAyah, useMushafFit } from "./mushafView";
 import { findMushafLayout, type MushafLayout } from "./mushafLayouts";
 import { useMushafZoom } from "./useMushafZoom";
 import ZoomBadge from "./ZoomBadge";
@@ -23,7 +24,10 @@ type MushafPagesProps = {
   onTapAyah: (ayatNumber: number) => void;
   mode: PlayerMode;
   revealed: Record<string, boolean>;
-  onToggleReveal: (ayatNumber: number) => void;
+  /** Set in Memorize mode: the marks shown on the pages. */
+  memorize: PageView["memorize"];
+  /** A tap on an ayah's words in Memorize mode. */
+  onMemorizeTap: (tap: MemorizeTap) => void;
   /** Page zoom, 1 = the page fits the screen. Pinching the pages changes it. */
   zoom: number;
   onZoomChange: (zoom: number) => void;
@@ -35,8 +39,9 @@ type MushafPagesProps = {
  * page fixes where an ayah sits on it, which a list of rows cannot give.
  *
  * A tap on an ayah, words or end mark, goes to onTapAyah: it plays while audio
- * plays, and otherwise selects. In Memorize mode a tap on the words shows or
- * hides them, so there the end mark alone selects. The range is shown by ink:
+ * plays, and otherwise selects. In Memorize mode a tap on the words goes to
+ * onMemorizeTap (show or hide, status, mistake), so there the end mark alone
+ * selects. The range is shown by ink:
  * ayat outside it are grey. Lines of the surah before or after
  * that share a page are printed too, faded.
  *
@@ -53,7 +58,8 @@ export const MushafPages = ({
   onTapAyah,
   mode,
   revealed,
-  onToggleReveal,
+  memorize,
+  onMemorizeTap,
   zoom,
   onZoomChange,
 }: MushafPagesProps) => {
@@ -89,8 +95,9 @@ export const MushafPages = ({
       trackUrlOf: (surah, ayah) => (surah === surahNumber ? trackOf.get(ayah) : undefined),
       script,
       markLabel: (ayah) => describeAyahTap(ayah, selectedAyah, false),
+      memorize,
     }),
-    [surahNumber, memorizing, revealed, start, end, trackOf, selectedAyah, script]
+    [surahNumber, memorizing, revealed, start, end, trackOf, selectedAyah, script, memorize]
   );
 
   // Counts the fits: a fit changes every line's height, so the scroll position is set again after it.
@@ -122,10 +129,18 @@ export const MushafPages = ({
     const hit = ayahAt(target);
     if (!hit || hit.surah !== surahNumber) return false;
     const { ayah } = hit;
-    // In Memorize mode the words show and hide, so only the end mark selects.
+    // In Memorize mode the words have their own actions, so only the end mark selects.
     const onMark = Boolean((target as HTMLElement).closest(".w.e"));
-    if (memorizing && !onMark) onToggleReveal(ayah);
-    else onTapAyah(ayah);
+    if (memorizing && !onMark) {
+      const index = wordAt(target);
+      const text = index === undefined ? undefined : findWord(pages ?? [], surahNumber, ayah, index);
+      onMemorizeTap({
+        surah: surahNumber,
+        ayah,
+        revealKey: String(ayah),
+        word: index !== undefined && text ? { index, text } : undefined,
+      });
+    } else onTapAyah(ayah);
     return true;
   };
 
@@ -140,11 +155,10 @@ export const MushafPages = ({
       onClick={(e) => act(e.target)}
       onKeyDown={(e) => {
         if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
+        else if (memorize?.tool === "mistake") moveBetweenWords(e);
       }}
     >
-      {memorizing && pages && (
-        <p className="mushaf-tip">{MEMORIZE_TIP}</p>
-      )}
+      {memorize && pages && <p className="mushaf-tip">{MEMORIZE_TIPS[memorize.tool]}</p>}
       {pages ? (
         <div ref={sheetRef} className="mushaf-sheet">
           {pages.map((page) => (

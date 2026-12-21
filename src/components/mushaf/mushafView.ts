@@ -15,14 +15,23 @@ const SHORT_LINE = 0.8;
 const MAX_SQUEEZE = 0.9;
 const MAX_STRETCH = 1.06;
 
-/** Above the pages in Memorize mode, where a tap on the words shows or hides them. */
-export const MEMORIZE_TIP = "Tap an ayah to show or hide it. Tap its number to select it.";
-
 export const ayahKey = (surah: number, ayah: number) => `${surah}:${ayah}`;
 
 /** Whether the playing ayah is printed on this page. */
 export const pageHasAyah = (page: MushafPage, surah: number, ayah: number) =>
   page.lines.some((l) => l.surah === surah && l.kind === "text" && l.groups.some((g) => g.ayah === ayah));
+
+/** A word as these pages print it, by its place in its ayah. */
+export const findWord = (pages: MushafPage[], surah: number, ayah: number, place: number): string | undefined => {
+  for (const page of pages)
+    for (const line of page.lines) {
+      if (line.surah !== surah || line.kind !== "text") continue;
+      for (const { ayah: n, firstWord, words } of line.groups) {
+        const word = n === ayah && firstWord !== null ? words[place - firstWord] : undefined;
+        if (word && !word.isEnd) return word.text;
+      }
+    }
+};
 
 /** A page's line as measured: its natural width, and what kind of line it is. */
 export type MeasuredLine = { width: number; isText: boolean; mayCentre: boolean };

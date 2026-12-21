@@ -1,14 +1,20 @@
 import BookmarkIcon from "../icons/BookmarkIcon";
 import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { EyeIcon, EyeOffIcon } from "../icons/ControlIcons";
+import MemorizeSwitch from "../memorize/MemorizeSwitch";
+import type { MemorizeTool } from "../memorize/memorizeTaps";
+import { mistakesLabel } from "../memorize/mistakes";
 import { selectFieldChevronClass, selectFieldClass, selectLabelClass } from "./selectStyles";
 
 export type PlayerMode = "read" | "memorize";
 
 export type MemorizationSummaryProps = {
-  counts: { memorized: number; revise: number; fresh: number };
+  counts: { memorized: number; revise: number; fresh: number; mistakes: number };
   anyRevealed: boolean;
   onToggleRevealAll: () => void;
+  tool: MemorizeTool;
+  onToolChange: (tool: MemorizeTool) => void;
+  layout: "pages" | "list";
 };
 
 /** Read / Memorize, shared by the range bar and the playlist bar. */
@@ -30,8 +36,16 @@ export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeCha
   </div>
 );
 
-/** Memorize mode's counts for the surah shown, and Show all / Hide all. */
-export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: MemorizationSummaryProps) => (
+/** Memorize mode's counts for the surah or playlist shown, Show all / Hide all, and what a tap on the words does. */
+export const MemorizationSummary = ({
+  counts,
+  anyRevealed,
+  onToggleRevealAll,
+  tool,
+  onToolChange,
+  layout,
+}: MemorizationSummaryProps) => (
+  <>
   <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] text-slate-600">
     <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
       {(
@@ -46,6 +60,9 @@ export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: 
           {count} {label}
         </span>
       ))}
+      {counts.mistakes > 0 && (
+        <span className="font-medium text-mistake-600">{mistakesLabel(counts.mistakes)}</span>
+      )}
     </span>
     <button
       type="button"
@@ -56,6 +73,8 @@ export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: 
       {anyRevealed ? "Hide all" : "Show all"}
     </button>
   </div>
+  <MemorizeSwitch tool={tool} onToolChange={onToolChange} layout={layout} />
+  </>
 );
 
 type RangeBarProps = {

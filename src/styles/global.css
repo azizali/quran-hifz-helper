@@ -102,6 +102,8 @@ body,
 
 .player-list {
   overscroll-behavior-y: contain;
+  /* Room to scroll the last lines clear of the mistake panel, which sets it while open. */
+  padding-bottom: var(--panel-room, 0px);
 }
 
 /* Even-width lining figures keep ayah counts and times aligned. */
@@ -435,6 +437,7 @@ body,
  * on the right. Playback sits under the controls.
  */
 .player-shell {
+  position: relative;
   display: flex;
   flex-direction: column;
 }
@@ -753,7 +756,7 @@ body,
   /* Print is darker than a screen font: a hairline of extra ink. */
   --ink-weight: 0.018em;
   background: color-mix(in srgb, var(--band-bg) 40%, var(--color-slate-100));
-  padding: 0.5rem 0 1rem;
+  padding: 0.5rem 0 calc(1rem + var(--panel-room, 0px));
   /* Zoomed pages are wider than the screen. Right to left, so the scroll
      starts at the right edge, where each line begins. Panning is the
      browser's; a pinch is the page's own (useMushafZoom), never the app's. */
@@ -1121,25 +1124,57 @@ body,
   cursor: default;
 }
 
+/*
+ * Memorize mode: an ayah's status as a band behind its words, light enough for
+ * the ink of every palette. The ayah playing or selected keeps its own indigo.
+ */
+.mushaf-ayah[data-status="memorized"] {
+  --status: var(--color-memorized-500);
+  --status-ink: var(--color-memorized-700);
+}
+
+.mushaf-ayah[data-status="revise"] {
+  --status: var(--color-revise-500);
+  --status-ink: var(--color-revise-700);
+}
+
+.mushaf-ayah[data-status] .w {
+  background: linear-gradient(
+    transparent 9%,
+    color-mix(in srgb, var(--status) 17%, transparent) 9% 91%,
+    transparent 91%
+  );
+}
+
+/* Outside the range: still grey, but dark enough to read on the band. */
+.mushaf-ayah[data-state="out"][data-status] .w {
+  color: var(--color-slate-500);
+}
+
+.mushaf-ayah[data-state="out"][data-status] .w.e {
+  color: var(--status-ink);
+}
+
 .mushaf-ayah[data-state="active"] .w {
   background: var(--color-indigo-100);
   color: var(--color-indigo-950);
 }
 
-/* A hidden ayah keeps its words' places; only its end mark stays readable. */
+/* A hidden ayah keeps its words' places; only its end mark stays readable. Its bars take its status's colour. */
 .mushaf-ayah[data-state="concealed"] .w:not(.e) {
+  --bar: color-mix(in srgb, var(--color-slate-400) 28%, transparent);
   color: transparent;
-  background: linear-gradient(
-      transparent 32%,
-      color-mix(in srgb, var(--color-slate-400) 28%, transparent) 32% 68%,
-      transparent 68%
-    );
+  background: linear-gradient(transparent 32%, var(--bar) 32% 68%, transparent 68%);
   user-select: none;
   -webkit-user-select: none;
 }
 
+.mushaf-ayah[data-state="concealed"][data-status] .w:not(.e) {
+  --bar: color-mix(in srgb, var(--status) 32%, transparent);
+}
+
 @media (hover: hover) {
-  .mushaf-ayah:is([data-state="in"], [data-state="out"]):hover .w {
+  .mushaf-ayah:is([data-state="in"], [data-state="out"]):not([data-status]):hover .w {
     background: var(--color-slate-100);
   }
 }
@@ -1149,7 +1184,7 @@ body,
  * list's rosettes, so it reads as the thing to tap.
  */
 .mushaf-ayah:is([data-state="in"], [data-state="active"], [data-state="concealed"]) .w[data-mark] {
-  color: var(--color-gold-700);
+  color: var(--status-ink, var(--color-gold-700));
 }
 
 @media (hover: hover) {
@@ -1167,6 +1202,161 @@ body,
 .mushaf-ayah[data-state="pending"] .w[data-mark] {
   background: var(--color-indigo-100);
   color: var(--color-primary);
+}
+
+/*
+ * A word with a mistake (memorize/MarkedWord.tsx): what was wrong in red, and a
+ * red rule under the word, so it shows without the colour too.
+ */
+.marked-word {
+  position: relative;
+  display: inline-block;
+}
+
+.marked-word b {
+  font-weight: inherit;
+  color: var(--color-mistake-600);
+}
+
+.marked-word[data-mistake="word"] {
+  color: var(--color-mistake-600);
+}
+
+.marked-word[data-mistake]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -0.34em;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-mistake-600);
+}
+
+/* Only the haraka: its letter is drawn again over the red, in the ink of the words around it. */
+.marked-word-ink {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* A hairline more ink than the letter below, so no red shows round its edges. */
+.marked-word-ink span {
+  -webkit-text-stroke-width: calc(var(--ink-weight, 0em) + 0.022em);
+}
+
+.marked-word-ink i {
+  font-style: normal;
+  color: transparent;
+}
+
+.marked-word[data-word-selected] {
+  border-radius: 2px;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 0.14em;
+}
+
+/* Hidden words stay hidden; the rule alone says that a mistake was made here. */
+.mushaf-ayah[data-state="concealed"] .marked-word,
+.mushaf-ayah[data-state="concealed"] .marked-word * {
+  color: transparent;
+}
+
+/* In the list a line has room under its words already. */
+.ayat-arabic .marked-word::after {
+  bottom: 0.1em;
+}
+
+.ayat-arabic [data-word] {
+  cursor: pointer;
+}
+
+/*
+ * The mistake panel (memorize/MistakePanel.tsx): over the playback controls in
+ * portrait, over the column of controls in landscape, so the page stays in reach.
+ */
+.mistake-panel {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-surface);
+  box-shadow: 0 -10px 34px rgb(26 26 46 / 0.24);
+  outline: none;
+}
+
+@media (orientation: landscape) {
+  .mistake-panel {
+    inset: auto auto 0 0;
+    width: 20rem;
+    border-radius: 0 1rem 0 0;
+  }
+}
+
+.mistake-panel[data-script="uthmani"] {
+  --panel-font: "KFGQPC Uthmanic Hafs";
+}
+
+.mistake-panel[data-script="indopak"] {
+  --panel-font: "IndoPak Nastaleeq";
+}
+
+.mistake-word,
+.mistake-letter {
+  font-family: var(--panel-font, "Amiri"), "Amiri", "Geeza Pro", serif;
+  color: var(--color-slate-900);
+}
+
+.mistake-word {
+  padding-inline: 0.25rem;
+  font-size: 2.25rem;
+  line-height: 1.7;
+}
+
+.mistake-word .marked-word::after {
+  display: none;
+}
+
+.mistake-letter {
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* Amiri sets its harakat high above the line. */
+.mistake-panel[data-script="naskh"] .mistake-letter {
+  padding-top: 0.5rem;
+}
+
+.mistake-letter[aria-pressed="true"] {
+  color: var(--color-mistake-600);
+}
+
+/* "Ayah 8: 1 mistake cleared. Undo", at the foot of the ayat in either orientation. */
+.player-toast {
+  position: relative;
+  z-index: 20;
+  height: 0;
+}
+
+.player-toast > * {
+  position: absolute;
+  inset: auto 0.75rem 0.5rem;
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
+@media (orientation: landscape) {
+  .player-toast {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: end;
+  }
 }
 
 .mushaf-line .w:focus-visible {

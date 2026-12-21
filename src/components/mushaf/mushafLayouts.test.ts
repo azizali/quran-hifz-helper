@@ -30,6 +30,17 @@ describe("toMushafPages", () => {
     expect(result.lines[1].groups[1]).toMatchObject({ ayah: 2, startsAyah: true });
   });
 
+  it("numbers an ayah's words across its lines, leaving out the end marks", () => {
+    const [result] = toMushafPages([fullPage(1, [[1, 2, 1, "a|b"], [2, 2, 1, "c|#1|d"], [3, 2, 2, "e|f"]])], AYAH_COUNTS);
+    const places = result.lines.slice(0, 3).map((l) => l.groups.map((g) => g.firstWord));
+    expect(places).toEqual([[0], [2, 0], [1]]);
+  });
+
+  it("gives no place to words of an ayah the pages open in the middle of", () => {
+    const [result] = toMushafPages([fullPage(1, [[1, 2, 2, "y|z|#2|a"]])], AYAH_COUNTS);
+    expect(result.lines[0].groups.map((g) => g.firstWord)).toEqual([null, 0]);
+  });
+
   it("reads a banner and the basmala from their ayah numbers", () => {
     const [result] = toMushafPages([fullPage(1, [[1, 2, 0, ""], [2, 2, -1, "bismi|llah"]])], AYAH_COUNTS);
     expect(result.lines[0]).toMatchObject({ kind: "name", groups: [] });
