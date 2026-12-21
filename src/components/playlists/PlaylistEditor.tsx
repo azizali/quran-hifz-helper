@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { surahs } from "../../_main/config";
+import SurahSelector from "../controls/SurahSelector";
 import { selectFieldChevronClass, selectFieldClass, selectLabelClass } from "../controls/selectStyles";
 import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { PlusIcon } from "../icons/ControlIcons";
@@ -53,12 +54,6 @@ const FieldSelect = ({ id, label, value, onChange, children, className = "" }: F
   </label>
 );
 
-const surahOptions = surahs.map(({ number, name }) => (
-  <option key={number} value={number}>
-    {number}. {name}
-  </option>
-));
-
 /** Adds one passage: a surah and a range of its ayahs (the whole surah to start with). */
 const AddAyahs = ({ onAdd }: { onAdd: (item: PlaylistItem) => void }) => {
   const [surahNumber, setSurahNumber] = useState(1);
@@ -68,17 +63,15 @@ const AddAyahs = ({ onAdd }: { onAdd: (item: PlaylistItem) => void }) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <FieldSelect
+      <SurahSelector
         id="add-surah"
         label="Surah"
-        value={surahNumber}
-        onChange={(n) => {
+        surahNumber={surahNumber}
+        onSurahChange={(n) => {
           setSurahNumber(n);
           setRange([1, surahs[n - 1].numberOfAyats]);
         }}
-      >
-        {surahOptions}
-      </FieldSelect>
+      />
       <div className="flex items-end gap-2">
         <FieldSelect id="add-from" label="From ayah" value={from} onChange={(f) => setRange([f, Math.max(f, to)])} className="flex-1">
           {numbers(1, total).map((n) => (
@@ -116,12 +109,25 @@ const AddSurahs = ({ onAdd }: { onAdd: (items: PlaylistItem[]) => void }) => {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-end gap-2">
-        <FieldSelect id="add-surah-from" label="From surah" value={from} onChange={(f) => { setFrom(f); setTo(Math.max(f, to)); }} className="flex-1">
-          {surahOptions}
-        </FieldSelect>
-        <FieldSelect id="add-surah-to" label="To surah" value={to} onChange={setTo} className="flex-1">
-          {surahOptions.slice(from - 1)}
-        </FieldSelect>
+        {/* Picking one end past the other moves the other with it. */}
+        <SurahSelector
+          id="add-surah-from"
+          label="From surah"
+          surahNumber={from}
+          onSurahChange={(f) => {
+            setFrom(f);
+            setTo(Math.max(f, to));
+          }}
+        />
+        <SurahSelector
+          id="add-surah-to"
+          label="To surah"
+          surahNumber={to}
+          onSurahChange={(t) => {
+            setTo(t);
+            setFrom(Math.min(from, t));
+          }}
+        />
       </div>
       <button
         type="button"

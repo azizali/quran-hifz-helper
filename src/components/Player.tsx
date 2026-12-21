@@ -48,6 +48,7 @@ import { useMemorization } from "./hooks/useMemorization";
 import { useAppearance } from "./hooks/useAppearance";
 import { useAyahSelection } from "./hooks/useAyahSelection";
 import ChevronDownIcon from "./icons/ChevronDownIcon";
+import { closeTopSheet } from "./ui/openSheets";
 
 /**
  * Layout, top to bottom, in the order it is used:
@@ -246,7 +247,6 @@ const QuranApp = () => {
   };
 
   const [showBookmarks, setShowBookmarks] = useState(false);
-  const [showSurahPicker, setShowSurahPicker] = useState(false);
   const [showRepeat, setShowRepeat] = useState(false);
   const [showSpeed, setShowSpeed] = useState(false);
   const [showReciter, setShowReciter] = useState(false);
@@ -271,23 +271,11 @@ const QuranApp = () => {
   // Before any playback, no ayah is marked as playing: the page is for reading.
   const shownTrackUrl = (selection.markedTrackUrl ?? (listening ? activeTrackUrl : "")) as TrackUrl;
 
-  // Android back: close the top panel or drop a selection, otherwise background
+  // Android back: close the top sheet or drop a selection, otherwise background
   // the app so a relaunch doesn't restart the JS layer and stop playback.
-  // In order: the first that is open is the one closed.
-  const dismissible: [boolean, () => void][] = [
-    [showSurahPicker, () => setShowSurahPicker(false)],
-    [showTextSettings, () => setShowTextSettings(false)],
-    [showDownloads, () => setShowDownloads(false)],
-    [showRepeat, () => setShowRepeat(false)],
-    [showSpeed, () => setShowSpeed(false)],
-    [showReciter, () => setShowReciter(false)],
-    [showBookmarks, () => setShowBookmarks(false)],
-    [showPlaylists, () => setShowPlaylists(false)],
-    [selection.hasSelection, selection.clear],
-  ];
   const onBack = useEffectEvent(() => {
-    const open = dismissible.find(([isOpen]) => isOpen);
-    if (open) open[1]();
+    if (closeTopSheet()) return;
+    if (selection.hasSelection) selection.clear();
     else App.minimizeApp();
   });
   useEffect(() => {
@@ -356,8 +344,8 @@ const QuranApp = () => {
         {!playlist && (
           <div className="mt-1 flex items-end gap-2">
             <SurahSelector
-              open={showSurahPicker}
-              onOpenChange={setShowSurahPicker}
+              id="surah"
+              label="Surah"
               surahNumber={surahNumber}
               onSurahChange={(n) => {
                 setSurahNumber(n);

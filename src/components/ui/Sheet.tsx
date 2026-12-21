@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, type ReactNode, useEffectEvent } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeftIcon } from "../icons/ControlIcons";
+import { isTopSheet, pushSheet } from "./openSheets";
 import { useSheetDrag } from "./useSheetDrag";
 
 /**
@@ -14,7 +16,8 @@ import { useSheetDrag } from "./useSheetDrag";
  * Drag the handle down, tap the dimmed screen, press Escape or tap Done to
  * close. "tall" sheets (lists
  * you browse) keep one height while their content changes; "auto" sheets fit
- * their content.
+ * their content. A sheet can open another over it; closing one shows the one
+ * below as it was.
  */
 
 type SheetContextValue = { titleId: string; onClose: () => void };
@@ -48,8 +51,10 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
     const panel = panelRef.current;
     const autofocus = panel?.querySelector<HTMLElement>("[autofocus], [data-autofocus]");
     (autofocus ?? panel)?.focus({ preventScroll: true });
+    const closeThis = () => close();
+    const removeSheet = pushSheet(closeThis);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && isTopSheet(closeThis)) {
         e.stopPropagation();
         close();
       }
@@ -57,13 +62,15 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
+      removeSheet();
       opener?.focus?.({ preventScroll: true });
     };
   }, [open]);
 
   if (!open) return null;
 
-  return (
+  // On the body, so a sheet opened from inside another covers the screen too.
+  return createPortal(
     <SheetContext.Provider value={{ titleId, onClose }}>
       <div className="fixed inset-0 z-50 flex items-end justify-center">
         <div className="absolute inset-0 bg-slate-900/40 animate-fade-in" aria-hidden="true" onClick={onClose} />
@@ -83,7 +90,8 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
           {children}
         </div>
       </div>
-    </SheetContext.Provider>
+    </SheetContext.Provider>,
+    document.body
   );
 };
 
