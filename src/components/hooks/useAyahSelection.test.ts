@@ -23,6 +23,7 @@ const setup = (initial: Options = {}) => {
     handleAyatClick: vi.fn(),
     playItem: vi.fn(),
     showItem: vi.fn(),
+    enterSurah: vi.fn(),
   };
   const useSelectionFor = ({ ayatRange = [1, 30], isPlaying = false, resetKey = "surah:67", playlist }: Options) => {
     const items = playlist ?? [];
@@ -41,6 +42,7 @@ const setup = (initial: Options = {}) => {
       setAyatRange: spies.setAyatRange,
       loadSelection: spies.loadSelection,
       handleAyatClick: spies.handleAyatClick,
+      onEnterSurah: spies.enterSurah,
       playlist: playlist ? { items, itemStarts: starts, playItem: spies.playItem, showItem: spies.showItem } : null,
       resetKey,
     });
@@ -184,6 +186,57 @@ describe("useAyahSelection in a surah", () => {
     act(() => result.current.tapAyah(9));
     rerender({ isPlaying: true });
     expect(result.current.selectedAyah).toBeNull();
+  });
+});
+
+describe("useAyahSelection across surahs on mushaf pages", () => {
+  const AL_QALAM = 68; // 52 ayat, after Al-Mulk
+
+  it("marks an ayah of the next surah and lets the surah fields go there", () => {
+    const { result, spies } = setup();
+    act(() => result.current.tapAyah(5, AL_QALAM));
+
+    expect(result.current.selected).toEqual({ surah: AL_QALAM, ayah: 5 });
+    expect(result.current.selectedAyah).toBeNull(); // not in the surah the fields name, yet
+    expect(spies.enterSurah).toHaveBeenCalledWith(AL_QALAM);
+    expect(spies.loadSelection).not.toHaveBeenCalled();
+  });
+
+  it("names the surah on the chip while the fields still name another, and plays to its end", () => {
+    const { result, spies } = setup({ ayatRange: [1, 10] });
+    act(() => result.current.tapAyah(5, AL_QALAM));
+    expect(result.current.chip?.label).toBe("From Al-Qalam 5");
+    expect(result.current.playTarget).toMatchObject({ text: "5–52", spoken: "Al-Qalam, ayahs 5 to 52" });
+
+    act(() => result.current.playTarget?.play?.());
+    expect(spies.loadSelection).toHaveBeenCalledWith({ surahNumber: AL_QALAM, ayatRange: [5, 52], autoPlay: true });
+  });
+
+  it("sets a range in that surah on the second tap, and only there", () => {
+    const { result, spies } = setup();
+    act(() => result.current.tapAyah(9, AL_QALAM));
+    act(() => result.current.tapAyah(3, AL_QALAM));
+    expect(spies.loadSelection).toHaveBeenCalledWith({ surahNumber: AL_QALAM, ayatRange: [3, 9], autoPlay: false });
+    expect(spies.setAyatRange).not.toHaveBeenCalled();
+  });
+
+  it("moves the mark to a third surah, since a range stays within one", () => {
+    const { result, spies } = setup();
+    act(() => result.current.tapAyah(9));
+    act(() => result.current.tapAyah(2, AL_QALAM));
+    expect(result.current.selected).toEqual({ surah: AL_QALAM, ayah: 2 });
+    expect(spies.loadSelection).not.toHaveBeenCalled();
+    expect(spies.setAyatRange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the playing surah playing: a tap there selects, and the new range plays on", () => {
+    const { result, spies } = setup({ isPlaying: true });
+    act(() => result.current.tapAyah(4, AL_QALAM));
+    expect(spies.handleAyatClick).not.toHaveBeenCalled();
+    expect(result.current.chip?.whilePlaying).toBe(true);
+
+    act(() => result.current.tapAyah(6, AL_QALAM));
+    expect(spies.loadSelection).toHaveBeenCalledWith({ surahNumber: AL_QALAM, ayatRange: [4, 6], autoPlay: true });
   });
 });
 

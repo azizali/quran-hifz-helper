@@ -1,21 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
 import { surahs } from "../../_main/config";
-import { mushafPagesPath, toMushafPages, type MushafLayout, type StoredPage } from "../mushaf/mushafLayouts";
+import {
+  mushafPagesPath,
+  toMushafPages,
+  type MushafLayout,
+  type MushafPage,
+  type StoredPage,
+} from "../mushaf/mushafLayouts";
 import { textPath, translationPath, type AyahText, type TextVariant } from "../quranText";
 
 // Arabic text and translations ship with the app (public/quran-text), so they
 // work offline on web, iOS and Android. One small file per surah and text.
 const cache = new Map<string, unknown[]>();
+// Files on their way, so one asked for twice is fetched once.
+const loading = new Map<string, Promise<unknown[]>>();
 
 const loadFile = <T,>(path: string): Promise<T[]> => {
   const cached = cache.get(path);
   if (cached) return Promise.resolve(cached as T[]);
-  return fetch(`${import.meta.env.BASE_URL}${path}`)
-    .then((res) => (res.ok ? (res.json() as Promise<T[]>) : Promise.reject(new Error(String(res.status)))))
-    .then((rows) => {
-      cache.set(path, rows);
-      return rows;
-    });
+  const request =
+    (loading.get(path) as Promise<T[]> | undefined) ??
+    fetch(`${import.meta.env.BASE_URL}${path}`)
+      .then((res) => (res.ok ? (res.json() as Promise<T[]>) : Promise.reject(new Error(String(res.status)))))
+      .then((rows) => {
+        cache.set(path, rows);
+        return rows;
+      })
+      .finally(() => loading.delete(path));
+  loading.set(path, request);
+  return request;
 };
 
 /**
@@ -48,12 +61,6 @@ export const useSurahTranslation = (surahNumber: number, translationId: number |
   useSurahFile<string>(translationId === null ? null : translationPath(translationId, surahNumber));
 
 const AYAH_COUNTS = surahs.map((s) => s.numberOfAyats);
-
-/** The printed pages a surah is on, in one mushaf's layout, or null while loading. */
-export const useMushafPages = (surahNumber: number, layout: MushafLayout) => {
-  const stored = useSurahFile<StoredPage>(mushafPagesPath(layout, surahNumber));
-  return useMemo(() => (stored ? toMushafPages(stored, AYAH_COUNTS) : null), [stored]);
-};
 
 /** The surah numbers in a pages key ("layout:1,2,3"). */
 const numbersOf = (key: string) => {
@@ -88,4 +95,47 @@ export const useMushafPagesOf = (surahNumbers: number[], layout: MushafLayout) =
       loaded.map((n) => [n, toMushafPages(cache.get(mushafPagesPath(layout, n)) as StoredPage[], AYAH_COUNTS)])
     );
   }, [key, layout, settled]);
+};
+
+// Kept by file, so a page is the same object each time it is drawn and need not redraw.
+const parsedPages = new WeakMap<unknown[], MushafPage[]>();
+
+const loadedPages = (surahNumber: number, layout: MushafLayout) => {
+  const stored = cache.get(mushafPagesPath(layout, surahNumber)) as StoredPage[] | undefined;
+  if (!stored) return undefined;
+  const pages = parsedPages.get(stored) ?? toMushafPages(stored, AYAH_COUNTS);
+  parsedPages.set(stored, pages);
+  return pages;
+};
+
+/**
+ * The printed pages of the surahs a reader is near, by surah. Unlike
+ * useMushafPagesOf it does not wait for all of them: each is there as soon as
+ * it has loaded, so scrolling on never blanks the pages already read.
+ */
+export const useNearbyMushafPages = (surahNumbers: number[], layout: MushafLayout) => {
+  const key = `${layout}:${[...new Set(surahNumbers)].sort((a, b) => a - b).join(",")}`;
+  const [, setFetched] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    for (const n of numbersOf(key)) {
+      const path = mushafPagesPath(layout, n);
+      if (cache.has(path)) continue;
+      loadFile<StoredPage>(path).then(
+        () => !cancelled && setFetched((count) => count + 1),
+        () => {} // Its pages stay blank sheets; scrolling on asks for the file again.
+      );
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [key, layout]);
+
+  const pages = new Map<number, MushafPage[]>();
+  for (const n of numbersOf(key)) {
+    const loaded = loadedPages(n, layout);
+    if (loaded) pages.set(n, loaded);
+  }
+  return pages;
 };

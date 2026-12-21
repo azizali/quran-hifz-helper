@@ -811,6 +811,70 @@ body,
   text-align: center;
 }
 
+/*
+ * The surah view runs through the whole mushaf (useMushafFlow.ts), drawing only
+ * the pages near the screen. It knows where each one goes, so the browser must
+ * not correct the scroll as well.
+ */
+.mushaf[data-flow] {
+  overflow-anchor: none;
+}
+
+/* The place of a page that is still loading. */
+.mushaf-page-blank {
+  margin: 0 auto;
+  width: calc(min(100%, 34rem) * var(--zoom, 1));
+  background: var(--paper);
+}
+
+/* Floats over the pages at the top or the foot of the screen, taking no room from them. */
+.mushaf-float {
+  position: sticky;
+  inset-inline: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  height: 0;
+  pointer-events: none;
+}
+
+.mushaf-float[data-at="top"] {
+  top: 0.5rem;
+  align-items: flex-start;
+}
+
+.mushaf-float[data-at="bottom"] {
+  bottom: 0.75rem;
+  align-items: flex-end;
+}
+
+/* The first words of Memorize mode, over the pages until they have been read. */
+.mushaf-float .mushaf-tip {
+  flex-shrink: 0;
+  margin: 0;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--color-slate-900);
+  color: var(--color-surface);
+  animation: mushaf-tip-leave 0.4s 7s ease-out forwards;
+}
+
+@keyframes mushaf-tip-leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.mushaf-back {
+  flex-shrink: 0;
+  pointer-events: auto;
+  background: var(--color-slate-900);
+  color: var(--color-surface);
+  box-shadow: 0 4px 16px -4px rgb(0 0 0 / 0.35);
+}
+
 /* A playlist's run of pages opens with the passages it holds; a tap plays them. */
 .mushaf-block-head {
   display: flex;
@@ -997,14 +1061,13 @@ body,
 }
 
 /* While measuring: natural width at the reference size, nothing stretched. */
-.mushaf[data-fit="measuring"] .mushaf-line {
+:is(.mushaf, .mushaf-page)[data-fit="measuring"] .mushaf-line {
   width: max-content;
   font-size: 20px;
   transform: none;
 }
 
-.mushaf[data-fit="measuring"] .w,
-.mushaf[data-fit="measuring"] .sp {
+:is(.mushaf, .mushaf-page)[data-fit="measuring"] :is(.w, .sp) {
   flex-grow: 0;
 }
 

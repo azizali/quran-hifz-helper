@@ -5,6 +5,7 @@ import { surahs } from "../_main/config";
 import { isNativePlatform } from "../_main/platform";
 import AyatList from "./controls/AyatList";
 import MushafPages from "./mushaf/MushafPages";
+import { hasRevealed, withSurahRevealed } from "./mushaf/revealedAyahs";
 import { findMushafLayout, type PageLayout } from "./mushaf/mushafLayouts";
 import ControlsRail from "./controls/ControlsRail";
 import { describeProgress, describeRepeat } from "./hooks/quranPlayer/repeatSettings";
@@ -47,6 +48,7 @@ import useQuranPlayer from "./hooks/useQuranPlayer";
 import { useMemorization } from "./hooks/useMemorization";
 import { useAppearance } from "./hooks/useAppearance";
 import { useAyahSelection } from "./hooks/useAyahSelection";
+import { useSurahVisit } from "./hooks/useSurahVisit";
 import ChevronDownIcon from "./icons/ChevronDownIcon";
 
 /**
@@ -201,8 +203,11 @@ const QuranApp = () => {
     viewSurah.numberOfAyats
   );
 
-  // A new surah, playlist or mode hides everything again, during render.
-  const listKey = `${playlist ? `playlist:${playbackKey(playlist)}` : `surah:${surahNumber}`}:${mode}`;
+  // Opening a surah, as opposed to reading on into it on the mushaf pages.
+  const visit = useSurahVisit(surahNumber, ayatRange[0]);
+
+  // A newly opened surah, playlist or mode hides everything again, during render.
+  const listKey = `${playlist ? `playlist:${playbackKey(playlist)}` : `surah:${visit.id}`}:${mode}`;
   const [revealedFor, setRevealedFor] = useState(listKey);
   if (revealedFor !== listKey) {
     setRevealedFor(listKey);
@@ -228,8 +233,14 @@ const QuranApp = () => {
     }
   };
 
-  const anyRevealed = Object.keys(revealed).length > 0;
+  // Mushaf pages show several surahs, so there Show all and Hide all are about the one being read.
+  const onMushafPages = mushafLayout !== null && !playlist;
+  const anyRevealed = onMushafPages ? hasRevealed(revealed, surahNumber) : Object.keys(revealed).length > 0;
   const toggleRevealAll = () => {
+    if (onMushafPages) {
+      setRevealed(withSurahRevealed(revealed, surah, !anyRevealed));
+      return;
+    }
     if (anyRevealed) {
       setRevealed({});
       return;
@@ -253,6 +264,18 @@ const QuranApp = () => {
   const [showDownloads, setShowDownloads] = useState(false);
 
   // ─── Reading or listening ───
+  // Reading on into a neighbouring surah takes the surah fields along, so Play
+  // plays what is being read. Not while they hold something to keep: a chosen
+  // range, or audio that is playing, loading or paused part-way.
+  const enterSurah = (n: number) => {
+    const audioInUse = isPlaying || isLoading || (hasStarted && !audioPlayerRef.current?.ended);
+    const rangeChosen = ayatRange[0] !== 1 || ayatRange[1] !== surah.numberOfAyats;
+    if (audioInUse || rangeChosen) return;
+    visit.readOnTo(n);
+    setSurahNumber(n);
+    setAyatRange([1, surahs[n - 1].numberOfAyats]);
+  };
+
   // Nothing about audio happens until Play; taps select (see useAyahSelection).
   const selection = useAyahSelection({
     isPlaying,
@@ -260,8 +283,13 @@ const QuranApp = () => {
     ayatRange,
     tracksToPlay,
     setAyatRange,
-    loadSelection,
+    // The ayat were tapped on the pages shown, so they stay where they are.
+    loadSelection: (next) => {
+      visit.readOnTo(next.surahNumber);
+      loadSelection(next);
+    },
     handleAyatClick,
+    onEnterSurah: enterSurah,
     playlist: playlist
       ? { items: playlistItems, itemStarts, playItem: playPlaylistItem, showItem: setViewItemIndex }
       : null,
@@ -389,7 +417,12 @@ const QuranApp = () => {
         <RangeBar
           ayatRange={ayatRange}
           numberOfAyats={surah.numberOfAyats}
-          onRangeChange={(range) => selection.changeRange(range)}
+          onRangeChange={(range) => {
+            // A new start is shown; going back to the whole surah leaves the page where it is.
+            const isWhole = range[0] === 1 && range[1] === surah.numberOfAyats;
+            if (range[0] !== ayatRange[0] && !isWhole) visit.goTo(range[0]);
+            selection.changeRange(range);
+          }}
           isBookmarked={isBookmarked}
           onToggleBookmark={toggleCurrentSelectionBookmark}
           bookmarkCount={bookmarks.length}
@@ -476,12 +509,16 @@ const QuranApp = () => {
         />
       ) : mushafLayout ? (
         <MushafPages
+          key={mushafLayout.id}
           layout={mushafLayout.id}
           surahNumber={surahNumber}
           ayatRange={ayatRange}
+          destination={visit.destination}
+          // A marked start is something to keep too.
+          onRead={(n) => !selection.hasSelection && enterSurah(n)}
           tracksToPlay={tracksToPlay}
           activeTrackUrl={shownTrackUrl}
-          selectedAyah={selection.selectedAyah}
+          selected={selection.selected}
           onTapAyah={selection.tapAyah}
           mode={mode}
           revealed={revealed}
@@ -533,6 +570,7 @@ const QuranApp = () => {
         bookmarks={bookmarks}
         onSelect={(b) => {
           loadSelection({ surahNumber: b.surahNumber, ayatRange: b.ayatRange, autoPlay: false });
+          visit.open({ surah: b.surahNumber, ayah: b.ayatRange[0] });
           selection.clear();
           setShowBookmarks(false);
         }}
