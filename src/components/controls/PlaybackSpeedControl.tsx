@@ -1,3 +1,4 @@
+import CornerBadge from "../ui/CornerBadge";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 
 /** Speeds offered as one tap. All within the players' 1×–3× range, in 0.1 steps. */
@@ -30,12 +31,14 @@ export const SpeedPill = ({ playbackRate, onClick }: { playbackRate: number; onC
       type="button"
       onClick={onClick}
       aria-label={`Playback speed: ${formatRate(playbackRate)} times. Change speed.`}
-      className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-semibold tabular-nums ${
+      title={`Speed ${formatRate(playbackRate)}×`}
+      className={`relative grid min-h-11 w-11 shrink-0 place-items-center rounded-lg border ${
         changed ? "border-indigo-200 bg-indigo-50 text-primary" : "border-slate-200 bg-surface text-slate-700"
       }`}
     >
+      {/* Icon only, to leave Play the room for its range; a speed other than 1× shows on its corner. */}
       <SpeedIcon />
-      <span>{formatRate(playbackRate)}×</span>
+      {changed && <CornerBadge>{formatRate(playbackRate)}×</CornerBadge>}
     </button>
   );
 };

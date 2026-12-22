@@ -6,17 +6,19 @@ import qaris, { sortQaris, type QariKey } from "./qari";
 
 /** A microphone: "who recites". */
 const ReciterIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="9" y="3" width="6" height="11" rx="3" />
-    <path d="M5 11a7 7 0 0 0 14 0" />
-    <path d="M12 18v3" />
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {/* A person reciting: head and shoulders, with the voice going out. */}
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M3 20a6 6 0 0 1 12 0" />
+    <path d="M16.5 6.5a4.5 4.5 0 0 1 0 6" />
+    <path d="M19.5 4a8 8 0 0 1 0 11" />
   </svg>
 );
 
 /**
  * The reciter, beside Play: it is chosen once and seldom changed, so it sits
- * with the audio rather than above the text. On narrow phones only the icon
- * shows; the full name is always in its label.
+ * with the audio rather than above the text. Only the icon shows, to leave Play
+ * room; the full name is in its label and tooltip.
  */
 export const ReciterButton = ({ qariKey, onClick }: { qariKey: QariKey; onClick: () => void }) => {
   const qari = qaris[qariKey];
@@ -27,10 +29,9 @@ export const ReciterButton = ({ qariKey, onClick }: { qariKey: QariKey; onClick:
       onClick={onClick}
       aria-label={`Reciter: ${name}. Change reciter.`}
       title={name}
-      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-surface px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-primary"
+      className="grid min-h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 bg-surface text-slate-700 hover:bg-slate-50 hover:text-primary"
     >
       <ReciterIcon />
-      <span className="hidden min-[400px]:inline">{qari?.shortName ?? "Reciter"}</span>
     </button>
   );
 };

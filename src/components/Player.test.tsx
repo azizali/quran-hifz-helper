@@ -85,6 +85,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Sets To to the last ayah, then From to 1: back to the whole surah. (From first would show ayah 1.) */
+const chooseWholeSurah = () => {
+  const to = document.querySelector<HTMLSelectElement>("#range-to")!;
+  fireEvent.change(to, { target: { value: to.options[to.options.length - 1].value } });
+  fireEvent.change(document.querySelector("#range-from")!, { target: { value: "1" } });
+};
 const surahField = () => document.querySelector<HTMLButtonElement>("#surah")!.textContent;
 const rangeFields = () => [
   document.querySelector<HTMLSelectElement>("#range-from")!.value,
@@ -126,7 +132,7 @@ describe("the surah fields on mushaf pages", () => {
     render(<QuranApp />);
     await opened();
     await readOnIntoAnNaba();
-    fireEvent.click(screen.getByRole("button", { name: "Clear the range: the whole surah" }));
+    chooseWholeSurah();
     expect(surahField()).toBe("78. An-Naba");
     expect(rangeFields()).toEqual(["1", "40"]);
     expect(screen.queryByRole("button", { name: /^Back to/ })).toBeNull();
@@ -148,7 +154,7 @@ describe("the surah fields on mushaf pages", () => {
     render(<QuranApp />);
     await opened();
     await readOnIntoAnNaba();
-    fireEvent.click(screen.getByRole("button", { name: "Clear the range: the whole surah" }));
+    chooseWholeSurah();
     expect(surahField()).toBe("77. Al-Mursalat");
   });
 

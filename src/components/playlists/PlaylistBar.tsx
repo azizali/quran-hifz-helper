@@ -1,6 +1,5 @@
 import { MemorizationSummary, ModeToggle, type MemorizationSummaryProps, type PlayerMode } from "../controls/RangeBar";
 import { ChevronRightIcon, SkipBackIcon, SkipForwardIcon } from "../icons/ControlIcons";
-import { selectLabelClass } from "../controls/selectStyles";
 import { itemLabel, type Playlist } from "./playlists";
 
 type PlaylistBarProps = {
@@ -36,7 +35,7 @@ export const PlaylistBar = ({
 
   return (
     <div className="shrink-0 border-b border-slate-200 bg-surface px-3 pb-2 pt-1">
-      <span className={`${selectLabelClass} mb-0.5 block`}>Playlist</span>
+      {/* No "Playlist" caption: the selected tab above already says it. */}
       <button
         type="button"
         onClick={onOpenPlaylist}
@@ -52,7 +51,7 @@ export const PlaylistBar = ({
         <ChevronRightIcon className="shrink-0 text-slate-600" />
       </button>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="mt-1.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1" role="group" aria-label="Passages">
           <button
             type="button"
@@ -78,7 +77,7 @@ export const PlaylistBar = ({
         <ModeToggle mode={mode} onModeChange={onModeChange} />
       </div>
 
-      {memorization && <MemorizationSummary {...memorization} />}
+      {memorization && mode === "memorize" && <MemorizationSummary {...memorization} />}
     </div>
   );
 };

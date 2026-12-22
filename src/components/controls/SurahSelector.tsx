@@ -32,7 +32,8 @@ export const SurahSelector: React.FC<SurahSelectorProps> = ({ id, label, surahNu
           aria-labelledby={`${id}-label ${id}`}
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
-          className={`${selectFieldClass} text-left`}
+          // pr-8 rather than pr-9: the name shares its row with From and To, so every pixel counts.
+          className={`${selectFieldClass} !pr-8 text-left`}
         >
           {surah.number}. {surah.name}
         </button>

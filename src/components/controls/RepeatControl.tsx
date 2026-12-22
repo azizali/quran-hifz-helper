@@ -1,8 +1,9 @@
 import { useState } from "react";
+import CornerBadge from "../ui/CornerBadge";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 import {
-  describeRepeat,
   describeRepeatShort,
+  describeRepeat,
   isPlayOnce,
   MAX_REPEAT,
   REPEAT_FOREVER,
@@ -76,15 +77,16 @@ export const RepeatPill = ({ repeat, onClick }: { repeat: RepeatSettings; onClic
       type="button"
       onClick={onClick}
       aria-label={`Repeat settings: ${describeRepeat(repeat)}`}
-      className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-semibold ${
+      title={`Repeat: ${describeRepeat(repeat)}`}
+      className={`relative grid min-h-11 w-11 shrink-0 place-items-center rounded-lg border ${
         active
           ? "border-indigo-200 bg-indigo-50 text-primary"
           : "border-slate-200 bg-surface text-slate-700"
       }`}
     >
+      {/* Icon only, to leave Play the room for its range; the repeats show on its corner ("3×", "3×·∞"). */}
       <LoopIcon />
-      <span className="sm:hidden">{describeRepeatShort(repeat)}</span>
-      <span className="hidden sm:inline">{describeRepeat(repeat)}</span>
+      {active && <CornerBadge>{describeRepeatShort(repeat).replaceAll(" ", "")}</CornerBadge>}
     </button>
   );
 };

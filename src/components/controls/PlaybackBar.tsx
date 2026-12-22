@@ -26,6 +26,8 @@ type PlaybackBarProps = {
   seekTo: SeekTo;
   /** A playlist crosses surahs, so its ayat are named with their surah. */
   namesSurah: boolean;
+  /** Who recites, e.g. "Suwayd": the button beside Play is only an icon. */
+  reciterName?: string;
 };
 
 /**
@@ -34,7 +36,7 @@ type PlaybackBarProps = {
  * browser's own bar only knew the piece of audio loaded, and some installed
  * web apps left it out.
  */
-const PlaybackBar = ({ tracks, activeTrackUrl, subscribeToPosition, seekTo, namesSurah }: PlaybackBarProps) => {
+const PlaybackBar = ({ tracks, activeTrackUrl, subscribeToPosition, seekTo, namesSurah, reciterName }: PlaybackBarProps) => {
   const [heard, setHeard] = useState<{ tracks: TrackObject[]; position: PlaybackPosition } | null>(null);
   const [dragValue, setDragValue] = useState<number | null>(null);
   const sliderRef = useRef<HTMLInputElement>(null);
@@ -126,6 +128,7 @@ const PlaybackBar = ({ tracks, activeTrackUrl, subscribeToPosition, seekTo, name
                 {formatTime(position.positionSeconds)} / {formatTime(position.durationSeconds)}
               </>
             )}
+            {reciterName && ` · ${reciterName}`}
           </span>
           <span className="shrink-0">{place}</span>
         </div>

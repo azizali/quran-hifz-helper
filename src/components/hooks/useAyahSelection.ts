@@ -16,6 +16,8 @@ export type SelectionChip = {
   onClear: () => void;
   /** Shown during playback too: a start tapped while listening, waiting for its end. */
   whilePlaying?: boolean;
+  /** Says only what Play already says ("Ayahs 3–5" beside "Play 3–5"), so its × can sit beside Play. */
+  sameAsPlay?: boolean;
 };
 
 /** What Play will play: shown on the button ("Play 9–30") and spoken by screen readers. */
@@ -206,6 +208,7 @@ export const useAyahSelection = ({
       label: ayatRange[0] === ayatRange[1] ? `Ayah ${span.text}` : `Ayahs ${span.text}`,
       clearLabel: "Clear the range: the whole surah",
       onClear: () => changeRange([1, surah.numberOfAyats]),
+      sameAsPlay: true,
     };
     playTarget = span;
   }

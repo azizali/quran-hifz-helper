@@ -10,9 +10,6 @@ export const selectFieldChevronClass = "pointer-events-none absolute right-3 tex
 
 export const selectLabelClass = "pl-1 text-[13px] font-medium leading-4 text-slate-500";
 
-/** Captions over the icon buttons are centred, so the longest ("Offline") fits the narrow box. */
-export const buttonLabelClass = "text-center text-[13px] font-medium leading-4 text-slate-500";
-
-/** The same box for the icon buttons beside the dropdowns. */
+/** The same box for the icon buttons beside the dropdowns. They have no caption, to keep the controls short. */
 export const buttonFieldClass =
-  "flex h-11 w-[52px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-surface text-slate-700 hover:border-slate-400 hover:text-primary focus:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-indigo-200";
+  "flex h-11 w-11 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-surface text-slate-700 hover:border-slate-400 hover:text-primary focus:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-indigo-200";

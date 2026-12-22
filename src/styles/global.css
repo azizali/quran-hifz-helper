@@ -470,7 +470,8 @@ body,
 @media (orientation: landscape) {
   .player-shell {
     display: grid;
-    grid-template-columns: 20rem minmax(0, 1fr);
+    /* 21rem fits From, To, offline and bookmark on one line under the surah. */
+    grid-template-columns: 21rem minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     transition: grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -1474,13 +1475,14 @@ body,
   border-radius: 0.25rem;
 }
 
-/* Play names its range ("Play 258–286"); where the button is narrow, the icon gives way to the numbers. */
+/* Play names its range ("Play 258–286"); where the button is narrow, the word gives way
+   and the ▶ icon says it, so the numbers show whole. */
 .player-play {
   container-type: inline-size;
 }
 
 @container (max-width: 10.5rem) {
-  .player-play-icon {
+  .player-play-word {
     display: none;
   }
 }

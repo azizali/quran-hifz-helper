@@ -38,9 +38,10 @@ import BookmarksSheet from "./controls/BookmarksSheet";
 import SourceSwitch from "./controls/SourceSwitch";
 import PlaybackBar from "./controls/PlaybackBar";
 import OfflineStatus from "./controls/OfflineStatus";
-import { buttonFieldClass, buttonLabelClass } from "./controls/selectStyles";
+import { buttonFieldClass } from "./controls/selectStyles";
 import PlayerActionBar from "./controls/PlayerActionBar";
 import { ReciterButton, ReciterSheet } from "./controls/QariSelector";
+import qaris from "./controls/qari";
 import RangeBar, { type PlayerMode } from "./controls/RangeBar";
 import { RepeatSheet } from "./controls/RepeatControl";
 import { SpeedSheet } from "./controls/PlaybackSpeedControl";
@@ -366,7 +367,7 @@ const QuranApp = () => {
       : null,
     resetKey: listKey,
   });
-  // Clearing the chip above Play lets go of the surah it kept: on mushaf pages
+  // Clearing a selection lets go of the surah it kept: on mushaf pages
   // the surah fields then take the surah being read (see useMushafFlow).
   const [cleared, setCleared] = useState(0);
   const { chip: selectionChip } = selection;
@@ -420,65 +421,34 @@ const QuranApp = () => {
       data-controls={controlsHidden ? "hidden" : "shown"}
     >
       <div className="player-controls shrink-0">
-      <div className="shrink-0 px-3 pt-2 pb-1">
-        <div className="flex items-end gap-1.5">
-          <div className="min-w-0 flex-1">
-            <SourceSwitch
-              source={playlist ? "playlist" : "surah"}
-              onSurah={leavePlaylist}
-              onPlaylist={() => openPlaylists(playlist?.id ?? null)}
-              todayCount={todayCount}
-            />
-          </div>
-          <div className="flex shrink-0 flex-col gap-0.5">
-            <span className={buttonLabelClass} aria-hidden="true">
-              Text
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowTextSettings(true)}
-              aria-label="Text and appearance: size, layout, page colour, light or dark, script and translation"
-              title="Text and layout"
-              className={buttonFieldClass}
-            >
-              <TextStyleIcon />
-            </button>
-          </div>
-          <div className="flex shrink-0 flex-col gap-0.5">
-            <span className={buttonLabelClass} aria-hidden="true">
-              Focus
-            </span>
-            <button
-              type="button"
-              onClick={() => setControlsHidden(true)}
-              aria-label="Focus: hide the controls"
-              title="Hide the controls"
-              className={buttonFieldClass}
-            >
-              <FocusIcon />
-            </button>
-          </div>
+      {/* Icon-only boxes, no captions, to keep the controls short; their names are in the labels and tooltips. */}
+      <div className="flex shrink-0 items-center gap-1.5 px-3 pt-2 pb-1">
+        <div className="min-w-0 flex-1">
+          <SourceSwitch
+            source={playlist ? "playlist" : "surah"}
+            onSurah={leavePlaylist}
+            onPlaylist={() => openPlaylists(playlist?.id ?? null)}
+            todayCount={todayCount}
+          />
         </div>
-        {!playlist && (
-          <div className="mt-1 flex items-end gap-2">
-            <SurahSelector
-              id="surah"
-              label="Surah"
-              surahNumber={surahNumber}
-              onSurahChange={(n) => {
-                setSurahNumber(n);
-                setAyatRange([1, surahs[n - 1].numberOfAyats]);
-              }}
-            />
-            <OfflineStatus
-              surah={surah}
-              qariKey={qariKey}
-              ayatRange={ayatRange}
-              open={showDownloads}
-              onOpenChange={setShowDownloads}
-            />
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => setShowTextSettings(true)}
+          aria-label="Text and appearance: size, layout, page colour, light or dark, script and translation"
+          title="Text and layout"
+          className={`${buttonFieldClass} shrink-0`}
+        >
+          <TextStyleIcon />
+        </button>
+        <button
+          type="button"
+          onClick={() => setControlsHidden(true)}
+          aria-label="Focus: hide the controls"
+          title="Focus: hide the controls"
+          className={`${buttonFieldClass} shrink-0`}
+        >
+          <FocusIcon />
+        </button>
       </div>
 
       {playlist ? (
@@ -500,6 +470,8 @@ const QuranApp = () => {
             const isWhole = range[0] === 1 && range[1] === surah.numberOfAyats;
             if (range[0] !== ayatRange[0] && !isWhole) visit.goTo(range[0]);
             selection.changeRange(range);
+            // Back to the whole surah lets go of the surah the range kept, as clearing a selection does.
+            if (isWhole) setCleared((n) => n + 1);
           }}
           isBookmarked={isBookmarked}
           onToggleBookmark={toggleCurrentSelectionBookmark}
@@ -508,6 +480,26 @@ const QuranApp = () => {
           mode={mode}
           onModeChange={setMode}
           memorization={memorization}
+          surahField={
+            <SurahSelector
+              id="surah"
+              label="Surah"
+              surahNumber={surahNumber}
+              onSurahChange={(n) => {
+                setSurahNumber(n);
+                setAyatRange([1, surahs[n - 1].numberOfAyats]);
+              }}
+            />
+          }
+          offlineButton={
+            <OfflineStatus
+              surah={surah}
+              qariKey={qariKey}
+              ayatRange={ayatRange}
+              open={showDownloads}
+              onOpenChange={setShowDownloads}
+            />
+          }
         />
       )}
       </div>
@@ -715,6 +707,7 @@ const QuranApp = () => {
           subscribeToPosition={subscribeToPosition}
           seekTo={seekTo}
           namesSurah={Boolean(playlist)}
+          reciterName={qaris[qariKey]?.shortName}
         />
       )}
       {/* The web's sound, with no face of its own: PlaybackBar and Play are its controls.

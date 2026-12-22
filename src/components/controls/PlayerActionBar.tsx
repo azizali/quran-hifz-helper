@@ -59,8 +59,8 @@ const Chip = ({ label, next, clearLabel, onClear }: SelectionChip) => (
 );
 
 /**
- * One row: speed, Play, reciter, repeat. Above it, one line at most: the
- * selection chip, the repeat count while repeats are counting, or a first-use hint.
+ * One row: speed, Play, reciter, repeat, the three beside Play as icons. Above it, one line at most: a marked range start
+ * waiting for its end, the repeat count while repeats are counting, or a first-use hint.
  */
 const PlayerActionBar = ({
   isPlaying,
@@ -86,9 +86,12 @@ const PlayerActionBar = ({
   const barShown = hasStarted || isPlaying || isLoading;
   const idle = !isPlaying && !isLoading;
   // The line above Play: a selection outranks the repeat count, which outranks the hint.
-  const chip = selection && (idle || (isPlaying && selection.whilePlaying)) ? selection : undefined;
-  const counting = !chip && hasStarted && !isPlayOnce(repeat) && activeAyatNumber > 0;
-  const tip = !chip && !counting && idle ? hint : undefined;
+  const shownChip = selection && (idle || (isPlaying && selection.whilePlaying)) ? selection : undefined;
+  // A range chip only repeats what Play says ("Play 3–5"), so it isn't shown: the From and
+  // To fields change the range. A marked start keeps its line, which says what to tap next.
+  const chip = shownChip?.sameAsPlay ? undefined : shownChip;
+  const counting = !shownChip && hasStarted && !isPlayOnce(repeat) && activeAyatNumber > 0;
+  const tip = !shownChip && !counting && idle ? hint : undefined;
 
   const count = loadProgress && loadProgress.total > 1 ? `${loadProgress.loaded} of ${loadProgress.total}` : "";
   // How far the download has got, shown as the button filling up.
@@ -160,11 +163,12 @@ const PlayerActionBar = ({
               </>
             ) : (
               <>
-                {/* Where the button is narrow, the icon gives way to the range (see .player-play-icon). */}
-                <PlayIcon width={16} height={16} className={`shrink-0 ${target ? "player-play-icon" : ""}`} />
+                <PlayIcon width={16} height={16} className="shrink-0" />
                 {target ? (
+                  // Where the button is narrow, the word gives way so the range shows whole (see .player-play-word).
                   <span className="truncate">
-                    Play <span className="tabular-nums">{target.text}</span>
+                    <span className="player-play-word">Play </span>
+                    <span className="tabular-nums">{target.text}</span>
                   </span>
                 ) : (
                   "Play"
