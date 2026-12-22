@@ -14,6 +14,7 @@ import {
   scrollTopFor,
   sourceOf,
   sourcesOf,
+  isWithin,
   surahAt,
   surahBeingRead,
   yOf,
@@ -132,6 +133,18 @@ describe("finding an ayah", () => {
 
   it("has nothing for an ayah that is not there", () => {
     expect(findAyah(pagesOf("madani15", 114), { surah: 114, ayah: 9 })).toBeNull();
+  });
+});
+
+describe("isWithin", () => {
+  const flow = buildFlow("madani15", PHONE, 1);
+  const span = { first: { page: 3, line: 2, rest: 0 }, last: { page: 3, line: 4, rest: 0 } };
+  const [top, bottom] = [yOf(flow, span.first), yOf(flow, span.last) + flow.lineHeights[2]];
+
+  it("holds an ayah that fits between the heights, and not one that sticks out of either end", () => {
+    expect(isWithin(flow, span, top, bottom)).toBe(true);
+    expect(isWithin(flow, span, top + 1, bottom)).toBe(false);
+    expect(isWithin(flow, span, top, bottom - 1)).toBe(false);
   });
 });
 

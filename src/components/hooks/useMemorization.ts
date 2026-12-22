@@ -8,18 +8,8 @@ export type MemorizationStatus = "memorized" | "revise";
 /** Values by surah, then ayah. Only ayat that have one are kept. */
 export type AyahStore<T> = Record<string, Record<string, T>>;
 
-/** What the status button does next. An ayah with mistakes can only become memorized, which clears them. */
-export const nextStatus = (
-  status: MemorizationStatus | undefined,
-  hasMistakes = false
-): MemorizationStatus | undefined =>
-  status === undefined || hasMistakes ? "memorized" : status === "memorized" ? "revise" : undefined;
-
 export const statusLabel = (status: MemorizationStatus | undefined) =>
   status === "memorized" ? "Memorized" : status === "revise" ? "To revise" : "New";
-
-export const nextStatusLabel = (status: MemorizationStatus | undefined, hasMistakes = false) =>
-  statusLabel(nextStatus(status, hasMistakes)).toLowerCase();
 
 /** A copy with one entry set, or removed when undefined. */
 const withEntry = <T,>(entries: Record<string, T> | undefined, key: number, value: T | undefined): Record<string, T> => {
@@ -59,13 +49,18 @@ export function useMemorization() {
     [mistakes]
   );
 
-  /** new, memorized, to revise, and round again; with mistakes, memorized, and the mistakes are cleared. */
-  const advance = (surah: number, ayah: number) => {
-    const status = statusOf(surah, ayah);
+  /**
+   * Sets an ayah's status, or back to new when it already has it. Marking it memorized clears
+   * its mistakes (kept for an undo); marking it to revise keeps them.
+   */
+  const mark = (surah: number, ayah: number, status: MemorizationStatus) => {
+    const before = statusOf(surah, ayah);
     const made = mistakesOf(surah, ayah);
-    setStatuses((current) => withAyah(current, surah, ayah, nextStatus(status, Boolean(made))));
-    if (made) setMistakes((current) => withAyah(current, surah, ayah, undefined));
-    setCleared(made ? { surah, ayah, count: countMistakes(made), status, mistakes: made } : null);
+    const next = before === status ? undefined : status;
+    setStatuses((current) => withAyah(current, surah, ayah, next));
+    const clears = next === "memorized" && Boolean(made);
+    if (clears) setMistakes((current) => withAyah(current, surah, ayah, undefined));
+    setCleared(clears && made ? { surah, ayah, count: countMistakes(made), status: before, mistakes: made } : null);
   };
 
   /** Marks a word's mistake, which sets its ayah to revise. Null removes the mark and leaves the status. */
@@ -99,7 +94,7 @@ export function useMemorization() {
     return counts;
   };
 
-  return { statusOf, mistakesOf, advance, setMistake, cleared, undoCleared, forgetCleared, countsOf };
+  return { statusOf, mistakesOf, mark, setMistake, cleared, undoCleared, forgetCleared, countsOf };
 }
 
 export type Memorization = ReturnType<typeof useMemorization>;

@@ -4,7 +4,7 @@ import { surahs } from "../../_main/config";
 import { arabicName } from "../../_main/surahSearch";
 import type { MemorizationStatus } from "../hooks/useMemorization";
 import MarkedWord from "../memorize/MarkedWord";
-import { describeMemorizeAyah, type MarkedPlace, type MemorizeTool } from "../memorize/memorizeTaps";
+import { describeMemorizeAyah, type FocusedAyah, type MarkedPlace } from "../memorize/memorizeTaps";
 import { countMistakes, type AyahMistakes } from "../memorize/mistakes";
 import type { QuranScript } from "../quranText";
 import { looksSame } from "./looksSame";
@@ -26,6 +26,8 @@ export type PageView = {
   stateOf: (surah: number, ayah: number) => Exclude<AyahState, "active">;
   /** The track an ayah plays, for scrolling to it while it plays. */
   trackUrlOf: (surah: number, ayah: number) => string | undefined;
+  /** Set when a range is chosen: whether an ayah is in it, so the range shows on the pages and not only by greying the rest. */
+  inRange?: (surah: number, ayah: number) => boolean;
   /** The playlist passage that starts at this ayah, so stepping to it can scroll here. */
   passageStartAt?: (surah: number, ayah: number) => number | undefined;
   /**
@@ -33,13 +35,14 @@ export type PageView = {
    * number does in the ayah by ayah layout. Gives the mark's label.
    */
   markLabel?: (ayah: number, surah: number) => string;
-  /** Set in Memorize mode: each ayah's status and mistakes, and what a tap on its words does. */
+  /** Set in Memorize mode: each ayah's status and mistakes. */
   memorize?: {
-    tool: MemorizeTool;
     statusOf: (surah: number, ayah: number) => MemorizationStatus | undefined;
     mistakesOf: (surah: number, ayah: number) => AyahMistakes | undefined;
     /** The word open in the mistake panel. */
     marking: MarkedPlace | null;
+    /** The ayah the mark bar is for. */
+    focus: FocusedAyah | null;
   };
   /** Which mushaf the page comes from: it sets the digits of the page number. */
   script: QuranScript;
@@ -63,9 +66,10 @@ type PageProps = {
   active: string;
 };
 
-const Group = ({ group, state, memorize, trackUrl, passage, markLabel, isLast }: {
+const Group = ({ group, state, ranged, memorize, trackUrl, passage, markLabel, isLast }: {
   group: MushafGroup;
   state: AyahState;
+  ranged: boolean;
   memorize?: PageView["memorize"];
   trackUrl?: string;
   passage?: number;
@@ -78,10 +82,10 @@ const Group = ({ group, state, memorize, trackUrl, passage, markLabel, isLast }:
   const status = marks?.statusOf(surah, ayah);
   const mistakes = marks?.mistakesOf(surah, ayah);
   const hidden = state === "concealed";
-  const marking = marks?.tool === "mistake" && !hidden;
-  const label = marks
-    ? describeMemorizeAyah(marks.tool, ayah, hidden, status, countMistakes(mistakes))
-    : `Ayah ${ayah}`;
+  // A shown ayah's words are each a button, to mark one wrong.
+  const marking = Boolean(marks) && !hidden;
+  const focused = marks?.focus?.surah === surah && marks.focus.ayah === ayah;
+  const label = marks ? describeMemorizeAyah(ayah, hidden, status, countMistakes(mistakes)) : `Ayah ${ayah}`;
   return (
     <span
       className="mushaf-ayah"
@@ -89,6 +93,8 @@ const Group = ({ group, state, memorize, trackUrl, passage, markLabel, isLast }:
       data-ayah={mine ? ayah : undefined}
       data-state={state}
       data-status={status}
+      data-focused={focused || undefined}
+      data-ranged={ranged || undefined}
     >
       {group.words.map((word, i) => {
         const startsAyah = mine && i === 0 && group.startsAyah;
@@ -168,6 +174,7 @@ const Line = ({ line, view, active }: { line: MushafLine; view: PageView; active
             key={i}
             group={group}
             state={state}
+            ranged={playable && Boolean(view.inRange?.(line.surah, group.ayah))}
             memorize={playable ? view.memorize : undefined}
             trackUrl={playable ? view.trackUrlOf(line.surah, group.ayah) : undefined}
             passage={playable && group.startsAyah ? view.passageStartAt?.(line.surah, group.ayah) : undefined}

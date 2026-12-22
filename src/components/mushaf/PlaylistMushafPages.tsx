@@ -5,7 +5,8 @@ import type { PlayerMode } from "../controls/RangeBar";
 import { useMushafPagesOf } from "../hooks/useSurahText";
 import { PlayIcon } from "../icons/ControlIcons";
 import { itemAyahCount, itemLabel, revealKey, scrollPassageIntoView, type PlaylistItem } from "../playlists/playlists";
-import { MEMORIZE_TIPS, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
+import { MEMORIZE_TIP, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
+import { useHold } from "../memorize/useHold";
 import { MushafPage, type PageView } from "./MushafPage";
 import { ayahAt, ayahKey, findWord, pageHasAyah, useMushafFit } from "./mushafView";
 import { findMushafLayout, type MushafLayout, type MushafPage as MushafPageData } from "./mushafLayouts";
@@ -197,7 +198,7 @@ export const PlaylistMushafPages = ({
     if (currentItem > 0) scrollPassageIntoView(currentItem, false);
   }, [blocks, fits, currentItem]);
 
-  const act = (target: EventTarget) => {
+  const act = (target: EventTarget, hold = false) => {
     const hit = ayahAt(target);
     const blockEl = hit?.el.closest<HTMLElement>("[data-block]");
     if (!hit || !blocks || !blockEl) return false;
@@ -215,10 +216,13 @@ export const PlaylistMushafPages = ({
         ayah,
         revealKey: revealKey(slot.item, ayah),
         word: index !== undefined && text ? { index, text } : undefined,
+        hold,
       });
-    } else onTapAyah(slot.item, slot.offset);
+    } else if (!hold) onTapAyah(slot.item, slot.offset);
     return true;
   };
+  // Holding a word in Memorize mode opens it, to narrow its mark to a letter or a haraka.
+  const holding = useHold((target) => act(target, true));
 
   return (
     <div
@@ -226,18 +230,23 @@ export const PlaylistMushafPages = ({
       data-ayat-list
       data-script={script}
       data-layout={layout}
+      data-memorizing={memorizing || undefined}
       className="player-list mushaf min-h-0 flex-1 overflow-y-auto"
       style={{ "--zoom": zoom } as React.CSSProperties}
       aria-label="Pages of the playlist"
-      onPointerDown={() => (touchedRef.current = true)}
+      {...(memorizing ? { ...holding, onPointerDown: undefined } : null)}
+      onPointerDown={(e) => {
+        touchedRef.current = true;
+        if (memorizing) holding.onPointerDown(e);
+      }}
       onWheel={() => (touchedRef.current = true)}
       onClick={(e) => act(e.target)}
       onKeyDown={(e) => {
         if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
-        else if (memorize?.tool === "mistake") moveBetweenWords(e);
+        else if (memorizing) moveBetweenWords(e);
       }}
     >
-      {memorize && blocks && <p className="mushaf-tip">{MEMORIZE_TIPS[memorize.tool]}</p>}
+      {memorizing && blocks && <p className="mushaf-tip">{MEMORIZE_TIP}</p>}
       {blocks ? (
         <div ref={sheetRef} className="mushaf-sheet">
         {blocks.map((block, b) => {

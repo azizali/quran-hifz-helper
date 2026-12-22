@@ -1,10 +1,11 @@
 import { App } from "@capacitor/app";
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLocalStorage } from "usehooks-ts";
 import { surahs } from "../_main/config";
 import { isNativePlatform } from "../_main/platform";
 import AyatList from "./controls/AyatList";
 import MushafPages from "./mushaf/MushafPages";
+import type { AyahRef } from "./mushaf/mushafFlow";
 import { hasRevealed, withSurahRevealed } from "./mushaf/revealedAyahs";
 import { findMushafLayout, type PageLayout } from "./mushaf/mushafLayouts";
 import ControlsRail from "./controls/ControlsRail";
@@ -45,11 +46,12 @@ import { RepeatSheet } from "./controls/RepeatControl";
 import { SpeedSheet } from "./controls/PlaybackSpeedControl";
 import SurahSelector from "./controls/SurahSelector";
 import useQuranPlayer from "./hooks/useQuranPlayer";
-import { useMemorization } from "./hooks/useMemorization";
+import { useMemorization, type MemorizationStatus } from "./hooks/useMemorization";
 import ClearedToast from "./memorize/ClearedToast";
-import MemorizeSwitch from "./memorize/MemorizeSwitch";
+import MarkBar from "./memorize/MarkBar";
+import { nextInMushaf, nextInPlaylist } from "./memorize/nextAyah";
 import MistakePanel from "./memorize/MistakePanel";
-import type { MarkedPlace, MemorizeTap, MemorizeTool } from "./memorize/memorizeTaps";
+import type { FocusedAyah, MarkedPlace, MemorizeTap } from "./memorize/memorizeTaps";
 import { useAppearance } from "./hooks/useAppearance";
 import { useAyahSelection } from "./hooks/useAyahSelection";
 import { useSurahVisit } from "./hooks/useSurahVisit";
@@ -203,9 +205,11 @@ const QuranApp = () => {
   // Shown ayahs in Memorize mode: keyed by ayah number, or "passage:ayah" in a playlist.
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const marks = useMemorization();
-  // What a tap on the words does in Memorize mode, and the word whose mistake is being marked.
-  const [memorizeTool, setMemorizeTool] = useState<MemorizeTool>("show");
+  // The word open in the mistake panel, and the ayah last tapped, which the mark bar speaks for.
   const [marking, setMarking] = useState<MarkedPlace | null>(null);
+  const [focus, setFocus] = useState<FocusedAyah | null>(null);
+  // Asks the surah pages to keep the ayah marking has moved on to in sight.
+  const [lookAt, setLookAt] = useState<AyahRef | null>(null);
 
   // Opening a surah, as opposed to reading on into it on the mushaf pages.
   const visit = useSurahVisit(surahNumber, ayatRange[0]);
@@ -217,30 +221,71 @@ const QuranApp = () => {
     setRevealedFor(listKey);
     setRevealed({});
   }
-  // So does the mistake panel close, and with another tool, layout or script.
-  const markingKey = `${listKey}:${memorizeTool}:${pageLayout}:${quranScript}`;
+  // So does the mistake panel close, and with another layout or script.
+  const markingKey = `${listKey}:${pageLayout}:${quranScript}`;
   const [markingFor, setMarkingFor] = useState(markingKey);
   if (markingFor !== markingKey) {
     setMarkingFor(markingKey);
     setMarking(null);
+    setFocus(null);
   }
   const toggleReveal = (key: string | number) => setRevealed((current) => ({ ...current, [key]: !current[key] }));
 
-  /** A tap on an ayah's words in Memorize mode does what the tool in hand is for. */
-  const onMemorizeTap = ({ surah, ayah, revealKey: key, word }: MemorizeTap) => {
-    if (memorizeTool === "status") return marks.advance(surah, ayah);
-    // A word can only be marked once its ayah is shown.
-    if (memorizeTool === "show" || !revealed[key]) return toggleReveal(key);
+  /**
+   * A tap on an ayah's words in Memorize mode: a hidden ayah is shown; on a shown one, a word is
+   * marked wrong, or put right when it was marked. A hold opens the word to narrow to a letter or haraka.
+   */
+  const onMemorizeTap = ({ surah, ayah, revealKey: key, word, hold }: MemorizeTap) => {
+    setFocus({ surah, ayah, revealKey: key });
+    if (!revealed[key]) return toggleReveal(key);
     if (!word) return;
-    // One tap is a mark; the panel then narrows it to a letter or a haraka.
-    if (!marks.mistakesOf(surah, ayah)?.[word.index]) marks.setMistake(surah, ayah, word.index, "word");
-    setMarking({ surah, ayah, word: word.index, text: word.text });
+    const marked = marks.mistakesOf(surah, ayah)?.[word.index];
+    if (hold) {
+      if (!marked) marks.setMistake(surah, ayah, word.index, "word");
+      return setMarking({ surah, ayah, word: word.index, text: word.text });
+    }
+    marks.setMistake(surah, ayah, word.index, marked ? null : "word");
+    setMarking(null);
   };
   const { statusOf, mistakesOf } = marks;
+
+  // The mark bar is for the ayah last tapped, else the first one being read.
+  const here = useMemo<FocusedAyah | null>(() => {
+    if (focus) return focus;
+    const first = playlist ? playlistItems[0] : { surahNumber, ayatRange };
+    if (!first) return null;
+    const [surah, ayah] = [first.surahNumber, first.ayatRange[0]];
+    return { surah, ayah, revealKey: `${playlist ? 0 : surah}:${ayah}` };
+  }, [focus, playlist, playlistItems, surahNumber, ayatRange]);
   const pageMarks = useMemo(
-    () => (mode === "memorize" ? { tool: memorizeTool, statusOf, mistakesOf, marking } : undefined),
-    [mode, memorizeTool, statusOf, mistakesOf, marking]
+    () => (mode === "memorize" ? { statusOf, mistakesOf, marking, focus: here } : undefined),
+    [mode, statusOf, mistakesOf, marking, here]
   );
+
+  /** Marks the ayah the bar is on, shown or not, and moves the bar on to the next. */
+  const markAndAdvance = (status: MemorizationStatus) => {
+    if (!here) return;
+    marks.mark(here.surah, here.ayah, status);
+    const next = playlist ? nextInPlaylist(here, playlistItems) : nextInMushaf(here);
+    if (!next) return;
+    setFocus(next);
+    if (playlist) followFocus.current = true;
+    else setLookAt({ surah: next.surah, ayah: next.ayah });
+  };
+  // In a playlist, after moving on, bring the new ayah into view if it is near or past the edge of the pages.
+  const followFocus = useRef(false);
+  useEffect(() => {
+    if (!followFocus.current || !focus) return;
+    followFocus.current = false;
+    const list = document.querySelector<HTMLElement>("[data-ayat-list]");
+    // An ayah has no box of its own (its parts are laid out in the lines), so its first word is the target.
+    const word = list?.querySelector<HTMLElement>(`.mushaf-ayah[data-surah="${focus.surah}"][data-ayah="${focus.ayah}"] .w`);
+    if (!list || !word) return;
+    const [box, at] = [list.getBoundingClientRect(), word.getBoundingClientRect()];
+    if (at.top > box.top + 48 && at.bottom < box.bottom - 48) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    word.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+  }, [focus]);
 
   const startingAyatNumber = tracksToPlay[0]?.ayatNumber ?? ayatRange[0];
 
@@ -358,7 +403,6 @@ const QuranApp = () => {
     setShowPlaylists(true);
   };
 
-  const markLayout = mushafLayout ? ("pages" as const) : ("list" as const);
   const memorization =
     mode === "memorize"
       ? {
@@ -367,9 +411,6 @@ const QuranApp = () => {
           ),
           anyRevealed,
           onToggleRevealAll: toggleRevealAll,
-          tool: memorizeTool,
-          onToolChange: setMemorizeTool,
-          layout: markLayout,
         }
       : undefined;
 
@@ -509,13 +550,6 @@ const QuranApp = () => {
         </button>
       </div>
 
-      {/* Memorizing keeps its switch while the other controls are hidden. */}
-      {memorization && (
-        <div className="player-compact shrink-0 border-b border-slate-200 px-2 pb-1.5">
-          <MemorizeSwitch tool={memorizeTool} onToolChange={setMemorizeTool} layout={markLayout} />
-        </div>
-      )}
-
       {playlist && mushafLayout ? (
         <PlaylistMushafPages
           key={`${playlist.id}-${mushafLayout.id}`}
@@ -548,7 +582,6 @@ const QuranApp = () => {
           revealed={revealed}
           onToggleReveal={toggleReveal}
           memorization={marks}
-          tool={memorizeTool}
           marking={marking}
           onMemorizeTap={onMemorizeTap}
           script={quranScript}
@@ -565,6 +598,7 @@ const QuranApp = () => {
           destination={visit.destination}
           // A marked start is something to keep too.
           onRead={(n) => !selection.hasSelection && enterSurah(n)}
+          lookAt={lookAt}
           cleared={cleared}
           tracksToPlay={tracksToPlay}
           activeTrackUrl={shownTrackUrl}
@@ -592,7 +626,6 @@ const QuranApp = () => {
           revealed={revealed}
           onToggleReveal={toggleReveal}
           memorization={marks}
-          tool={memorizeTool}
           marking={marking}
           onMemorizeTap={onMemorizeTap}
           script={quranScript}
@@ -600,7 +633,19 @@ const QuranApp = () => {
           translation={translation}
         />
       )}
+      {/* Floats up from here, so it covers the foot of the pages and never the mark bar below. */}
       <ClearedToast cleared={marks.cleared} onUndo={marks.undoCleared} onDone={marks.forgetCleared} />
+      {/* On the pages an ayah has no room for buttons, so one bar sets the status of the ayah being read. */}
+      {mode === "memorize" && mushafLayout && here && (
+        <MarkBar
+          focus={here}
+          shown={Boolean(revealed[here.revealKey])}
+          status={statusOf(here.surah, here.ayah)}
+          onShow={() => setRevealed((current) => ({ ...current, [here.revealKey]: true }))}
+          onHide={() => toggleReveal(here.revealKey)}
+          onMark={markAndAdvance}
+        />
+      )}
       {controlsHidden && (
         <ControlsRail
           isPlaying={isPlaying}

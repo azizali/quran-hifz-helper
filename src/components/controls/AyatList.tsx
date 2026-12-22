@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { Memorization } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
-import type { MarkedPlace, MemorizeTap, MemorizeTool } from "../memorize/memorizeTaps";
+import type { MarkedPlace, MemorizeTap } from "../memorize/memorizeTaps";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
 import AyahRow, { type AyahMarkState } from "./AyahRow";
 import { describeAyahTap } from "../hooks/useAyahSelection";
@@ -27,7 +27,6 @@ interface AyatListProps {
   onToggleReveal: (ayatNumber: number) => void;
   memorization: Memorization;
   /** In Memorize mode, "mistake" makes a tap on a word mark it. */
-  tool: MemorizeTool;
   /** The word open in the mistake panel. */
   marking: MarkedPlace | null;
   onMemorizeTap: (tap: MemorizeTap) => void;
@@ -57,7 +56,6 @@ export const AyatList: React.FC<AyatListProps> = ({
   revealed,
   onToggleReveal,
   memorization,
-  tool,
   marking,
   onMemorizeTap,
   script,
@@ -124,11 +122,11 @@ export const AyatList: React.FC<AyatListProps> = ({
             mistakes={memorization.mistakesOf(surahNumber, n)}
             openWord={marking?.ayah === n ? marking.word : undefined}
             onTapWord={
-              memorizing && tool === "mistake"
-                ? (word) => onMemorizeTap({ surah: surahNumber, ayah: n, revealKey: String(n), word })
+              memorizing
+                ? (word, hold) => onMemorizeTap({ surah: surahNumber, ayah: n, revealKey: String(n), word, hold })
                 : undefined
             }
-            onCycleStatus={() => memorization.advance(surahNumber, n)}
+            onMark={(status) => memorization.mark(surahNumber, n, status)}
             onToggleReveal={() => onToggleReveal(n)}
           />
         );

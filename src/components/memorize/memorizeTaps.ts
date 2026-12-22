@@ -1,11 +1,8 @@
 import type { KeyboardEvent } from "react";
-import { nextStatusLabel, statusLabel, type MemorizationStatus } from "../hooks/useMemorization";
+import { statusLabel, type MemorizationStatus } from "../hooks/useMemorization";
 import { mistakesLabel } from "./mistakes";
 
-/** What a tap on the words does in Memorize mode, chosen with the switch above them. */
-export type MemorizeTool = "show" | "status" | "mistake";
-
-/** A tap on an ayah's words: where it landed, for the tool in hand to act on. */
+/** A tap on an ayah's words: where it landed, for Memorize mode to act on. */
 export type MemorizeTap = {
   surah: number;
   ayah: number;
@@ -13,21 +10,21 @@ export type MemorizeTap = {
   revealKey: string;
   /** The word under the finger, when its place in the ayah is known. */
   word?: { index: number; text: string };
+  /** A long press: the word is opened for narrowing to a letter or a haraka, not just marked. */
+  hold?: boolean;
 };
 
 /** The word open in the mistake panel. */
 export type MarkedPlace = { surah: number; ayah: number; word: number; text: string };
 
-/** Above the mushaf pages in Memorize mode. */
-export const MEMORIZE_TIPS: Record<MemorizeTool, string> = {
-  show: "Tap an ayah to show or hide it. Tap its number to select it.",
-  status: "Tap an ayah to mark it: memorized, to revise, new.",
-  mistake: "Tap the word that was wrong.",
-};
+/** The ayah the mark bar speaks for: the last one the reader tapped. */
+export type FocusedAyah = { surah: number; ayah: number; revealKey: string };
 
-/** What an ayah on a page says to a screen reader: its state, and what a tap does with the tool in hand. */
+/** Above the mushaf pages in Memorize mode. */
+export const MEMORIZE_TIP = "Tap an ayah to show it. Tap a wrong word to mark it; hold to pick a letter.";
+
+/** What an ayah on a page says to a screen reader: its state, and what a tap does with it. */
 export const describeMemorizeAyah = (
-  tool: MemorizeTool,
   ayah: number,
   hidden: boolean,
   status: MemorizationStatus | undefined,
@@ -38,14 +35,9 @@ export const describeMemorizeAyah = (
     ...(mistakes ? [mistakesLabel(mistakes)] : []),
     ...(hidden ? ["hidden"] : []),
   ].join(", ");
-  const action =
-    tool === "status"
-      ? `Tap to mark ${nextStatusLabel(status, mistakes > 0)}.`
-      : hidden
-        ? "Tap to show it."
-        : tool === "show"
-          ? "Tap to hide it."
-          : "Tap to mark its first word. Left and right arrows move between words.";
+  const action = hidden
+    ? "Tap to show it."
+    : "Tap a word to mark it wrong. Hold it to pick a letter or a haraka. Left and right arrows move between words.";
   return `${state}. ${action}`;
 };
 
@@ -55,7 +47,7 @@ export const wordAt = (target: EventTarget): number | undefined => {
   return place === undefined ? undefined : Number(place);
 };
 
-/** With the Mistake tool, left and right arrows walk from word to word, so a keyboard reaches each one. */
+/** In Memorize mode, left and right arrows walk from word to word, so a keyboard reaches each one. */
 export const moveBetweenWords = (event: KeyboardEvent<HTMLElement>) => {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   const words = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-word]"));

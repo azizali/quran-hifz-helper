@@ -6,19 +6,27 @@ beforeEach(() => localStorage.clear());
 const open = () => renderHook(() => useMemorization()).result;
 
 describe("useMemorization", () => {
-  it("goes from new to memorized, to revise and back to new", () => {
+  it("sets an ayah memorized or to revise, and back to new when the same mark is made again", () => {
     const marks = open();
     const seen = [marks.current.statusOf(2, 8)];
-    for (let i = 0; i < 3; i++) {
-      act(() => marks.current.advance(2, 8));
+    for (const status of ["memorized", "revise", "revise"] as const) {
+      act(() => marks.current.mark(2, 8, status));
       seen.push(marks.current.statusOf(2, 8));
     }
     expect(seen).toEqual([undefined, "memorized", "revise", undefined]);
   });
 
+  it("keeps an ayah's mistakes when it is marked to revise", () => {
+    const marks = open();
+    act(() => marks.current.setMistake(2, 8, 4, "word"));
+    act(() => marks.current.mark(2, 8, "revise"));
+    expect(marks.current.mistakesOf(2, 8)).toEqual({ 4: "word" });
+    expect(marks.current.cleared).toBeNull();
+  });
+
   it("sets an ayah to revise when a word in it is marked, even a memorized one", () => {
     const marks = open();
-    act(() => marks.current.advance(2, 8));
+    act(() => marks.current.mark(2, 8, "memorized"));
     act(() => marks.current.setMistake(2, 8, 4, "word"));
     expect(marks.current.statusOf(2, 8)).toBe("revise");
     expect(marks.current.mistakesOf(2, 8)).toEqual({ 4: "word" });
@@ -32,7 +40,7 @@ describe("useMemorization", () => {
 
   it("counts every passage of a playlist, and an ayah in two of them once", () => {
     const marks = open();
-    act(() => marks.current.advance(112, 1));
+    act(() => marks.current.mark(112, 1, "memorized"));
     act(() => marks.current.setMistake(113, 2, 1, "word"));
     expect(
       marks.current.countsOf([
@@ -56,7 +64,7 @@ describe("useMemorization", () => {
     act(() => marks.current.setMistake(2, 8, 4, "word"));
     act(() => marks.current.setMistake(2, 8, 1, { text: "مَن", letters: [0], harakat: [] }));
     act(() => marks.current.setMistake(2, 9, 0, "word"));
-    act(() => marks.current.advance(2, 8));
+    act(() => marks.current.mark(2, 8, "memorized"));
     expect(marks.current.statusOf(2, 8)).toBe("memorized");
     expect(marks.current.mistakesOf(2, 8)).toBeUndefined();
     expect(marks.current.mistakesOf(2, 9)).toEqual({ 0: "word" });

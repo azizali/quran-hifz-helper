@@ -1,9 +1,10 @@
 import { Fragment } from "react";
-import { nextStatusLabel, statusLabel, type MemorizationStatus } from "../hooks/useMemorization";
+import type { MemorizationStatus } from "../hooks/useMemorization";
 import { EyeIcon, EyeOffIcon } from "../icons/ControlIcons";
 import { moveBetweenWords, wordAt } from "../memorize/memorizeTaps";
 import { wordsOfAyah } from "../memorize/letters";
 import MarkedWord from "../memorize/MarkedWord";
+import { useHold } from "../memorize/useHold";
 import { countMistakes, mistakesLabel, type AyahMistakes } from "../memorize/mistakes";
 import type { AyahText, QuranScript, TajweedSegment, Translation } from "../quranText";
 
@@ -51,12 +52,11 @@ export type AyahMarkState = "in" | "out" | "active" | "edge" | "pending";
 const ROSETTE =
   "M12 1L15.22 4.22H19.78V8.78L23 12L19.78 15.22V19.78H15.22L12 23L8.78 19.78H4.22V15.22L1 12L4.22 8.78V4.22H8.78Z";
 
-/** The status button takes its status's colour, so the row's tint and its button agree. */
-const STATUS_BUTTON: Record<string, string> = {
-  new: "border-slate-300 bg-surface text-slate-700 hover:border-slate-400",
-  revise: "border-revise-500/40 bg-surface text-revise-700 hover:border-revise-500",
-  memorized: "border-memorized-500/40 bg-surface text-memorized-700 hover:border-memorized-500",
-};
+/** A status button takes its status's colour once pressed, so the row's tint and its button agree. */
+const MARK_BUTTONS: { status: MemorizationStatus; glyph: string; label: string; on: string }[] = [
+  { status: "memorized", glyph: "✓", label: "Memorized", on: "border-memorized-500 bg-memorized-500/10 text-memorized-700" },
+  { status: "revise", glyph: "↻", label: "Revise", on: "border-revise-500 bg-revise-500/10 text-revise-700" },
+];
 
 export type AyahRowProps = {
   n: number;
@@ -87,9 +87,10 @@ export type AyahRowProps = {
   mistakes?: AyahMistakes;
   /** The word open in the mistake panel, by its place in the ayah. */
   openWord?: number;
-  /** Set while the Mistake tool is on: a tap on a word marks it, and one on a hidden ayah shows it. */
-  onTapWord?: (word: { index: number; text: string }) => void;
-  onCycleStatus: () => void;
+  /** In Memorize mode: a tap on a word marks it wrong, a hold opens it; a tap on a hidden ayah shows it. */
+  onTapWord?: (word: { index: number; text: string }, hold?: boolean) => void;
+  /** Sets the ayah's status, or back to new when it has it already. */
+  onMark: (status: MemorizationStatus) => void;
   onToggleReveal: () => void;
 };
 
@@ -119,7 +120,7 @@ export const AyahRow = ({
   mistakes,
   openWord,
   onTapWord,
-  onCycleStatus,
+  onMark,
   onToggleReveal,
 }: AyahRowProps) => {
   const statusKey = status ?? "new";
@@ -127,17 +128,18 @@ export const AyahRow = ({
   // Split into words only where a word can be marked or is.
   const showsWords = memorizing && (mistakeCount > 0 || Boolean(onTapWord));
 
-  /** With the Mistake tool, a tap on the words is for them; anywhere else on the row it plays or selects. */
-  const actOn = (target: EventTarget) => {
+  /** In Memorize mode, a tap on the words is for them; anywhere else on the row it plays or selects. */
+  const actOn = (target: EventTarget, hold = false) => {
     const element = target as HTMLElement;
     if (onTapWord && arabic && element.closest(".ayat-arabic")) {
-      if (hidden) return onToggleReveal();
+      if (hidden) return hold ? undefined : onToggleReveal();
       const index = wordAt(target);
       if (index === undefined) return;
-      return onTapWord({ index, text: wordsOfAyah(arabic)[index].text });
+      return onTapWord({ index, text: wordsOfAyah(arabic)[index].text }, hold);
     }
-    onPlay();
+    if (!hold) onPlay();
   };
+  const holding = useHold((target) => actOn(target, true));
   // The rule between rows and the marker at each start separate the ayat, as in a mushaf.
   const rowClass = isActive ? "bg-indigo-50" : "bg-surface hover:bg-slate-50";
   const textClass = isActive ? "text-indigo-950" : dim ? "text-slate-500" : "text-slate-900";
@@ -205,6 +207,7 @@ export const AyahRow = ({
       // Memorize mode tints the row by status, a shade apart on alternate rows.
       data-status={memorizing ? statusKey : undefined}
       data-alt={memorizing && index % 2 === 1 ? "" : undefined}
+      {...(onTapWord ? holding : null)}
       className={`ayah-row flex cursor-pointer border-b border-slate-200 last:border-b-0 ${rowClass}`}
     >
       <div className="ayat-gutter flex w-14 shrink-0 flex-col items-center pt-1.5">
@@ -217,7 +220,7 @@ export const AyahRow = ({
       <div className="min-w-0 flex-1 py-1.5 pr-3">
         {/* Keyboard target for the row; mouse and touch taps reach the row's onClick. */}
         <div
-          // With the Mistake tool each word is a button of its own.
+          // In Memorize mode each word is a button of its own.
           role={onTapWord ? "group" : "button"}
           tabIndex={0}
           onKeyDown={(e) => {
@@ -234,17 +237,21 @@ export const AyahRow = ({
         </div>
         {memorizing && (
           <div className="flex items-center justify-end gap-2 pb-1 pt-1.5">
-            <button
-              type="button"
-              onClick={onCycleStatus}
-              aria-label={`Ayah ${n}: ${statusLabel(status)}${
-                mistakeCount ? `, ${mistakesLabel(mistakeCount)}` : ""
-              }. Tap to mark ${nextStatusLabel(status, mistakeCount > 0)}.`}
-              className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${STATUS_BUTTON[statusKey]}`}
-            >
-              <span className="status-mark" data-status={statusKey} aria-hidden="true" />
-              {statusLabel(status)}
-            </button>
+            {MARK_BUTTONS.map(({ status: value, glyph, label, on }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onMark(value)}
+                aria-pressed={status === value}
+                aria-label={`Ayah ${n}: mark ${label.toLowerCase()}${mistakeCount ? `, ${mistakesLabel(mistakeCount)}` : ""}`}
+                className={`flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold ${
+                  status === value ? on : "border-slate-300 bg-surface text-slate-700 hover:border-slate-400"
+                }`}
+              >
+                <span aria-hidden="true">{glyph}</span>
+                {label}
+              </button>
+            ))}
             <button
               type="button"
               onClick={onToggleReveal}

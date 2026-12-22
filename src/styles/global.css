@@ -1240,6 +1240,30 @@ body,
   color: var(--status-ink);
 }
 
+/*
+ * A chosen range: its ayat carry a gold tint and rule, the rest of the surah is
+ * grey. Under the status band and the playing ayah, which keep their own colours.
+ */
+.mushaf-ayah[data-ranged] .w {
+  background-color: color-mix(in srgb, var(--color-gold-500) 16%, transparent);
+  box-shadow: inset 0 -0.12em 0 color-mix(in srgb, var(--color-gold-500) 70%, transparent);
+}
+
+/* The ayah the mark bar speaks for: underlined, so a status pressed there has an ayah to land on. */
+.mushaf-ayah[data-focused] .w:not(.e) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-indigo-500) 60%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
+/* Holding a word is for marking it, so the browser keeps its own selection and menu away. */
+.mushaf[data-memorizing] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .mushaf-ayah[data-state="active"] .w {
   background: var(--color-indigo-100);
   color: var(--color-indigo-950);

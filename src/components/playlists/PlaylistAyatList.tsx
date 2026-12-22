@@ -6,7 +6,7 @@ import type { PlayerMode } from "../controls/RangeBar";
 import type { Memorization } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
 import { PlayIcon } from "../icons/ControlIcons";
-import type { MarkedPlace, MemorizeTap, MemorizeTool } from "../memorize/memorizeTaps";
+import type { MarkedPlace, MemorizeTap } from "../memorize/memorizeTaps";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
 import { isWholeSurah, itemAyahCount, revealKey, scrollPassageIntoView, type PlaylistItem } from "./playlists";
 
@@ -29,7 +29,6 @@ type PlaylistAyatListProps = {
   onToggleReveal: (key: string) => void;
   memorization: Memorization;
   /** In Memorize mode, "mistake" makes a tap on a word mark it. */
-  tool: MemorizeTool;
   /** The word open in the mistake panel. */
   marking: MarkedPlace | null;
   onMemorizeTap: (tap: MemorizeTap) => void;
@@ -64,7 +63,6 @@ const PassageSection = ({
   revealed,
   onToggleReveal,
   memorization,
-  tool,
   marking,
   onMemorizeTap,
   script,
@@ -136,11 +134,11 @@ const PassageSection = ({
               mistakes={memorization.mistakesOf(surah.number, n)}
               openWord={marking?.surah === surah.number && marking.ayah === n ? marking.word : undefined}
               onTapWord={
-                memorizing && tool === "mistake"
-                  ? (word) => onMemorizeTap({ surah: surah.number, ayah: n, revealKey: key, word })
+                memorizing
+                  ? (word, hold) => onMemorizeTap({ surah: surah.number, ayah: n, revealKey: key, word, hold })
                   : undefined
               }
-              onCycleStatus={() => memorization.advance(surah.number, n)}
+              onMark={(status) => memorization.mark(surah.number, n, status)}
               onToggleReveal={() => onToggleReveal(key)}
             />
           );

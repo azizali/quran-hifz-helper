@@ -3,7 +3,8 @@ import { surahs } from "../../_main/config";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
 import { describeAyahTap } from "../hooks/useAyahSelection";
-import { MEMORIZE_TIPS, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
+import { MEMORIZE_TIP, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
+import { useHold } from "../memorize/useHold";
 import { getActiveAyatNumber, getTrackSurahNumber } from "../utils";
 import BackToAyah from "./BackToAyah";
 import { MushafPage, type PageView } from "./MushafPage";
@@ -23,6 +24,8 @@ type MushafPagesProps = {
   destination: AyahRef;
   /** The reader scrolled on to another surah. */
   onRead: (surahNumber: number) => void;
+  /** An ayah to keep in sight while marking moves on through them (see useMushafFlow). */
+  lookAt: AyahRef | null;
   /** How many times the reader has cleared the chip above Play (see useMushafFlow). */
   cleared: number;
   /** Tracks of the selected range, in order. Only these can be played. */
@@ -70,6 +73,7 @@ export const MushafPages = ({
   ayatRange,
   destination,
   onRead,
+  lookAt,
   cleared,
   tracksToPlay,
   activeTrackUrl,
@@ -114,6 +118,7 @@ export const MushafPages = ({
     destination,
     playing,
     marked: selected,
+    lookAt,
     onRead,
     cleared,
   });
@@ -140,6 +145,7 @@ export const MushafPages = ({
         const url = trackOf.get(ayah);
         return url && getTrackSurahNumber(url) === surah ? url : undefined;
       },
+      inRange: range ? (surah, ayah) => surah === range.surah && ayah >= range.start && ayah <= range.end : undefined,
       script,
       markLabel: (ayah, surah) => describeAyahTap(ayah, surah === selected?.surah ? selected.ayah : null, false),
       memorize,
@@ -147,7 +153,7 @@ export const MushafPages = ({
     [range, memorizing, revealed, trackOf, selected, script, memorize]
   );
 
-  const act = (target: EventTarget) => {
+  const act = (target: EventTarget, hold = false) => {
     const hit = ayahAt(target);
     if (!hit) return false;
     const { surah, ayah } = hit;
@@ -161,13 +167,16 @@ export const MushafPages = ({
         ayah,
         revealKey: ayahKey(surah, ayah),
         word: index !== undefined && text ? { index, text } : undefined,
+        hold,
       });
-    } else {
+    } else if (!hold) {
       flow.readHere(surah);
       onTapAyah(ayah, surah);
     }
     return true;
   };
+  // Holding a word in Memorize mode opens it, to narrow its mark to a letter or a haraka.
+  const holding = useHold((target) => act(target, true));
 
   return (
     <div
@@ -175,19 +184,21 @@ export const MushafPages = ({
       data-ayat-list
       data-script={script}
       data-layout={layout}
+      data-memorizing={memorizing || undefined}
       data-flow
       data-follow={flow.isFollowing ? "on" : "off"}
       className="player-list mushaf min-h-0 flex-1 overflow-y-auto"
       style={{ "--zoom": zoom } as React.CSSProperties}
+      {...(memorizing ? holding : null)}
       onClick={(e) => act(e.target)}
       onKeyDown={(e) => {
         if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
-        else if (memorize?.tool === "mistake") moveBetweenWords(e);
+        else if (memorizing) moveBetweenWords(e);
       }}
     >
       {memorizing && memorize && flow.ready && (
         <div className="mushaf-float" data-at="top">
-          <p className="mushaf-tip">{MEMORIZE_TIPS[memorize.tool]}</p>
+          <p className="mushaf-tip">{MEMORIZE_TIP}</p>
         </div>
       )}
       {flow.ready ? (

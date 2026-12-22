@@ -8,7 +8,7 @@ const view = (memorize: Partial<NonNullable<PageView["memorize"]>> = {}, hidden:
   script: "uthmani",
   stateOf: (_, ayah) => (hidden.includes(ayah) ? "concealed" : "in"),
   trackUrlOf: () => undefined,
-  memorize: { tool: "mistake", statusOf: () => undefined, mistakesOf: () => undefined, marking: null, ...memorize },
+  memorize: { statusOf: () => undefined, mistakesOf: () => undefined, marking: null, focus: null, ...memorize },
 });
 const at = (ayah: number) => ({ surah: 2, ayah, word: 0, text: "a" });
 
@@ -17,13 +17,18 @@ describe("looksSame", () => {
     expect(looksSame(page, view(), view({ statusOf: (_, n) => (n === 9 ? "revise" : undefined), marking: at(9) }, [9]))).toBe(true);
   });
 
-  it("is not for a status, mistake, open word, tool or hidden ayah on this one", () => {
+  it("is not for the range reaching an ayah on this page", () => {
+    expect(looksSame(page, { ...view(), inRange: () => true }, { ...view(), inRange: (_, n) => n !== 2 })).toBe(false);
+    expect(looksSame(page, { ...view(), inRange: () => true }, { ...view(), inRange: () => true })).toBe(true);
+  });
+
+  it("is not for a status, mistake, open word, focused ayah or hidden ayah on this one", () => {
     const mistakes = { 0: "word" } as const;
     for (const changed of [
       view({ statusOf: (_, n) => (n === 2 ? "revise" : undefined) }),
       view({ mistakesOf: (_, n) => (n === 2 ? mistakes : undefined) }),
       view({ marking: at(2) }),
-      view({ tool: "show" }),
+      view({ focus: { surah: 2, ayah: 2, revealKey: "2:2" } }),
       view({}, [2]),
     ]) {
       expect(looksSame(page, view(), changed)).toBe(false);

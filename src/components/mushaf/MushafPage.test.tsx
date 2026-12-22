@@ -14,10 +14,10 @@ const view = (memorize?: PageView["memorize"]): PageView => ({
   memorize,
 });
 const memorize: NonNullable<PageView["memorize"]> = {
-  tool: "mistake",
   statusOf: (_, ayah) => (ayah === 9 ? "revise" : undefined),
   mistakesOf: (_, ayah) => (ayah === 9 ? { 1: "word" } : undefined),
   marking: null,
+  focus: null,
 };
 
 describe("MushafPage in Memorize mode", () => {
@@ -29,6 +29,20 @@ describe("MushafPage in Memorize mode", () => {
     expect(container.querySelector('[data-ayah="9"] [role="button"]')?.getAttribute("aria-label")).toMatch(
       /^Ayah 9: to revise, 1 mistake\./
     );
+  });
+
+  it("makes the words of a shown ayah buttons, and none of a hidden one", () => {
+    const hiding: PageView = { ...view(memorize), stateOf: (_, ayah) => (ayah === 8 ? "concealed" : "in") };
+    const { container } = render(<MushafPage page={page} view={hiding} active="" />);
+    expect(container.querySelectorAll('[data-ayah="9"] [data-word][role="button"]').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('[data-ayah="8"] [data-word][role="button"]')).toHaveLength(0);
+  });
+
+  it("points out the focused ayah on each of its lines", () => {
+    const focused = view({ ...memorize, focus: { surah: 2, ayah: 9, revealKey: "2:9" } });
+    const { container } = render(<MushafPage page={page} view={focused} active="" />);
+    const focusedAyat = [...container.querySelectorAll('[data-focused="true"]')].map((el) => el.getAttribute("data-ayah"));
+    expect(focusedAyat).toEqual(["9", "9"]);
   });
 
   it("shows neither while reading", () => {
