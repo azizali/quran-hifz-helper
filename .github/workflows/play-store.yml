@@ -100,5 +100,5 @@ jobs:
           packageName: com.azizali.quran
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
           mappingFile: android/app/build/outputs/mapping/release/mapping.txt
-          track: ${{ steps.version.outputs.track }}
+          tracks: ${{ steps.version.outputs.track }}
           whatsNewDirectory: ${{ runner.temp }}/whatsnew
