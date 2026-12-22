@@ -132,15 +132,42 @@ Releases are automatic (`.github/workflows/play-store.yml`), after lint and test
 | Push to `main` | Internal testing |
 | `git tag v1.1 && git push origin v1.1` | Production, as version 1.1, once Google has reviewed it |
 
-Before a release, update the notes in `fastlane/metadata/android/en-US/changelogs/default.txt` (500 characters max). The version code is set by the workflow, and the version name is the latest tag.
+The version code is set by the workflow (100 + the run number), and the version name is the latest tag.
 
-It uses three GitHub Actions secrets:
+#### Releasing a new version to production
+
+1. Update the release notes in `fastlane/metadata/android/en-US/changelogs/default.txt` (500 characters max). Users see these on the Play listing, so list what changed since the last tag (`git log <last tag>..HEAD --no-merges`).
+2. Commit and push the notes to `main`.
+3. Tag that commit and push the tag:
+
+   ```bash
+   git tag -a v1.2 -m "v1.2"
+   git push origin v1.2
+   ```
+
+4. Check the run in GitHub Actions. The tag and the `main` push each build the same commit: `main` goes to internal testing and the tag to production. Builds run one at a time, so the production one gets the higher version code. The upload step's log ends with `Finished uploading to the Play Store`.
+5. In Play Console, open Hifz Helper → **Test and release → Production**. The new release shows as in review.
+6. Google reviews it, usually within a few hours to a day, then it goes live by itself. If **Publishing overview** shows managed publishing is on, click **Publish** there after approval.
+
+Builds on internal testing reach only the testers on that track, never the public store.
+
+#### Secrets
+
+The workflow uses three GitHub Actions secrets:
 
 | Secret | What it is |
 | :-- | :-- |
 | `ANDROID_KEYSTORE_BASE64` | The upload keystore, base64 encoded |
 | `ANDROID_KEYSTORE_PROPERTIES` | `android/keystore.properties` without its `storeFile` line |
-| `PLAY_SERVICE_ACCOUNT_JSON` | JSON key of a Google Cloud service account invited in Play Console with permission to release this app. Until it is set, pushes to `main` build the app but do not upload it |
+| `PLAY_SERVICE_ACCOUNT_JSON` | JSON key of the `play-uploader` service account in the Google Cloud project `hifz-helper-518503`. Until it is set, pushes to `main` build the app but do not upload it |
+
+To replace the service account key (if it leaks, or to rotate it):
+
+1. In Google Cloud, open **IAM & Admin → Service Accounts → play-uploader → Keys**, and create a new JSON key.
+2. Save it as the secret: `gh secret set PLAY_SERVICE_ACCOUNT_JSON < key.json`
+3. Delete the old key in Google Cloud, and delete `key.json` from your computer.
+
+If you set up a new service account instead, enable the **Google Play Android Developer API** in its Google Cloud project. Then, in Play Console, go to **Users and permissions → Invite new users**, enter the account's email, and give it these permissions for Hifz Helper: release to production, release to testing tracks, and manage testing tracks. Google can take a few hours to activate the permissions. Until it does, uploads fail with "The caller does not have permission".
 
 To build the signed bundle by hand, for example if the workflow is down (set `ANDROID_VERSION_CODE` above the last one on Play):
 
