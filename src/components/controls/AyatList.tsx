@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { TrackObject, TrackUrl } from "../../_main/types";
-import type { MemorizationStatus } from "../hooks/useMemorization";
+import type { Memorization } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
+import type { MarkedPlace, MemorizeTap } from "../memorize/memorizeTaps";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
 import AyahRow, { type AyahMarkState } from "./AyahRow";
 import { describeAyahTap } from "../hooks/useAyahSelection";
@@ -24,8 +25,11 @@ interface AyatListProps {
   mode: PlayerMode;
   revealed: Record<string, boolean>;
   onToggleReveal: (ayatNumber: number) => void;
-  statuses: Record<string, MemorizationStatus>;
-  onCycleStatus: (ayatNumber: number) => void;
+  memorization: Memorization;
+  /** In Memorize mode, "mistake" makes a tap on a word mark it. */
+  /** The word open in the mistake panel. */
+  marking: MarkedPlace | null;
+  onMemorizeTap: (tap: MemorizeTap) => void;
   script: QuranScript;
   textVariant: TextVariant;
   /** Translation shown under each ayah, or null for Arabic only. */
@@ -51,8 +55,9 @@ export const AyatList: React.FC<AyatListProps> = ({
   mode,
   revealed,
   onToggleReveal,
-  statuses,
-  onCycleStatus,
+  memorization,
+  marking,
+  onMemorizeTap,
   script,
   textVariant,
   translation,
@@ -113,8 +118,15 @@ export const AyatList: React.FC<AyatListProps> = ({
             playLabel={describeAyahTap(n, selectedAyah, isPlaying && Boolean(track))}
             memorizing={memorizing}
             hidden={hidden}
-            status={statuses[n]}
-            onCycleStatus={() => onCycleStatus(n)}
+            status={memorization.statusOf(surahNumber, n)}
+            mistakes={memorization.mistakesOf(surahNumber, n)}
+            openWord={marking?.ayah === n ? marking.word : undefined}
+            onTapWord={
+              memorizing
+                ? (word, hold) => onMemorizeTap({ surah: surahNumber, ayah: n, revealKey: String(n), word, hold })
+                : undefined
+            }
+            onMark={(status) => memorization.mark(surahNumber, n, status)}
             onToggleReveal={() => onToggleReveal(n)}
           />
         );

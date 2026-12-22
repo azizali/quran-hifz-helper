@@ -5,6 +5,7 @@ import {
   findAyah,
   firstPageOf,
   isOnScreen,
+  isWithin,
   pageAt,
   pageCount,
   pagesAround,
@@ -47,6 +48,8 @@ type Params = {
   playing: AyahRef | null;
   /** An ayah tapped as where Play starts. */
   marked: AyahRef | null;
+  /** An ayah to keep in sight, as marking moves on to it. A new object is a new request. */
+  lookAt: AyahRef | null;
   /** The reader scrolled on to another surah, and the scroll has come to rest. */
   onRead: (surahNumber: number) => void;
   /**
@@ -76,6 +79,7 @@ export const useMushafFlow = ({
   destination,
   playing,
   marked,
+  lookAt,
   onRead,
   cleared,
 }: Params) => {
@@ -92,7 +96,7 @@ export const useMushafFlow = ({
   if (playing === null && strayed) setStrayed(false);
 
   const files = useNearbyMushafPages(
-    [surahNumber, ...(playing ? [playing.surah] : []), ...sourcesOf(layout, from - PAGES_AHEAD, to + PAGES_AHEAD)],
+    [surahNumber, ...(playing ? [playing.surah] : []), ...(lookAt ? [lookAt.surah] : []), ...sourcesOf(layout, from - PAGES_AHEAD, to + PAGES_AHEAD)],
     layout
   );
   const pageData = (page: number) => files.get(sourceOf(layout, page))?.find((p) => p.page === page);
@@ -215,6 +219,23 @@ export const useMushafFlow = ({
     if (!inSight) show(span, target);
   });
   useLayoutEffect(() => goToDestination(), [destination, surahPages, flow]);
+
+  // ─── Keeping an ayah in sight ───
+  // Marking moves on to the next ayah; it is brought up the screen unless it already sits clear of both edges.
+  const lookedRef = useRef<AyahRef | null>(lookAt);
+  const lookPages = lookAt ? files.get(lookAt.surah) : undefined;
+  const keepInSight = useEffectEvent(() => {
+    const root = rootRef.current;
+    if (!root || !flow || !lookAt || !lookPages || lookedRef.current === lookAt) return;
+    lookedRef.current = lookAt;
+    const span = findAyah(lookPages, lookAt);
+    if (!span) return;
+    const room = root.clientHeight;
+    if (!isWithin(flow, span, root.scrollTop + room * 0.08, root.scrollTop + room * 0.8)) {
+      scrollTo(yOf(flow, span.first) - room * 0.3);
+    }
+  });
+  useLayoutEffect(() => keepInSight(), [lookAt, lookPages, flow]);
 
   // ─── Following the recitation ───
   // The player scrolls to each ayah itself (scrollTrackIntoView) when it is

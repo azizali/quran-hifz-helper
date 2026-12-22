@@ -23,7 +23,7 @@ const rest = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)))
 type Props = Partial<Parameters<typeof MushafPages>[0]>;
 
 const setup = (props: Props = {}) => {
-  const spies = { onRead: vi.fn(), onTapAyah: vi.fn() };
+  const spies = { onRead: vi.fn(), onTapAyah: vi.fn(), onMemorizeTap: vi.fn() };
   const surahNumber = props.surahNumber ?? 77;
   // One request, as the player keeps it until the reader asks for another place.
   const destination = { surah: surahNumber, ayah: props.ayatRange?.[0] ?? 1 };
@@ -36,12 +36,13 @@ const setup = (props: Props = {}) => {
       ayatRange: range,
       destination,
       cleared: 0,
+      lookAt: null,
       tracksToPlay: getTracksToPlay(range, surah, defaultQariKey),
       activeTrackUrl: "" as TrackUrl,
       selected: null,
       mode: "read",
       revealed: {},
-      onToggleReveal: vi.fn(),
+      memorize: undefined,
       zoom: 1,
       onZoomChange: vi.fn(),
       ...spies,
@@ -83,6 +84,48 @@ describe("MushafPages, reading on past the surah", () => {
     expect(ayah.dataset.state).toBe("in");
     fireEvent.click(ayah.querySelector(".w")!);
     expect(view.spies.onTapAyah).toHaveBeenCalledWith(31, 76);
+  });
+
+  it("in Memorize mode, reports a tap on the words of the surah before with its surah and key, and selects nothing", async () => {
+    const view = setup({ mode: "memorize", revealed: { "76:31": true }, memorize: { statusOf: () => undefined, mistakesOf: () => undefined, marking: null, focus: null } });
+    await opened();
+    const ayah = view.container.querySelector<HTMLElement>('.mushaf-ayah[data-surah="76"][data-ayah="31"]')!;
+    fireEvent.click(ayah.querySelector(".w")!);
+    expect(view.spies.onMemorizeTap).toHaveBeenCalledWith(
+      expect.objectContaining({ surah: 76, ayah: 31, revealKey: "76:31" })
+    );
+    expect(view.spies.onTapAyah).not.toHaveBeenCalled();
+  });
+
+  it("in Memorize mode, a hold on a word is told as a hold, and does not also tap", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const view = setup({ mode: "memorize", revealed: { "76:31": true }, memorize: { statusOf: () => undefined, mistakesOf: () => undefined, marking: null, focus: null } });
+      await vi.waitFor(() => expect(view.container.querySelector(".mushaf-ayah")).not.toBeNull());
+      const word = view.container.querySelector<HTMLElement>('.mushaf-ayah[data-surah="76"][data-ayah="31"] .w[data-word]')!;
+      fireEvent.pointerDown(word);
+      act(() => void vi.advanceTimersByTime(500));
+      fireEvent.pointerUp(word);
+      fireEvent.click(word);
+      expect(view.spies.onMemorizeTap).toHaveBeenCalledTimes(1);
+      expect(view.spies.onMemorizeTap).toHaveBeenCalledWith(expect.objectContaining({ ayah: 31, hold: true }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("marks the ayat of a chosen range, and none when the whole surah is chosen", async () => {
+    const ranged = setup({ ayatRange: [1, 10] });
+    await opened();
+    const marked = (surah: number, ayah: number) =>
+      ranged.container.querySelector<HTMLElement>(`.mushaf-ayah[data-surah="${surah}"][data-ayah="${ayah}"]`)?.dataset.ranged;
+    expect(marked(77, 2)).toBe("true");
+    expect(marked(77, 12)).toBeUndefined();
+    expect(marked(76, 31)).toBeUndefined();
+    cleanup();
+    const whole = setup();
+    await opened();
+    expect(whole.container.querySelector("[data-ranged]")).toBeNull();
   });
 
   it("greys only the rest of the surah that holds the range", async () => {

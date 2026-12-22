@@ -1,12 +1,13 @@
 import BookmarkIcon from "../icons/BookmarkIcon";
 import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { EyeIcon, EyeOffIcon } from "../icons/ControlIcons";
+import { mistakesLabel } from "../memorize/mistakes";
 import { selectFieldChevronClass, selectFieldClass, selectLabelClass } from "./selectStyles";
 
 export type PlayerMode = "read" | "memorize";
 
 export type MemorizationSummaryProps = {
-  counts: { memorized: number; revise: number; fresh: number };
+  counts: { memorized: number; revise: number; fresh: number; mistakes: number };
   anyRevealed: boolean;
   onToggleRevealAll: () => void;
 };
@@ -30,7 +31,7 @@ export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeCha
   </div>
 );
 
-/** Memorize mode's counts for the surah shown, and Show all / Hide all. */
+/** Memorize mode's counts for the surah or playlist shown, and Show all / Hide all. */
 export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: MemorizationSummaryProps) => (
   <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] text-slate-600">
     <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
@@ -46,6 +47,9 @@ export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: 
           {count} {label}
         </span>
       ))}
+      {counts.mistakes > 0 && (
+        <span className="font-medium text-mistake-600">{mistakesLabel(counts.mistakes)}</span>
+      )}
     </span>
     <button
       type="button"

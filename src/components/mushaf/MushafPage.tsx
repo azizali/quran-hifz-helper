@@ -2,7 +2,12 @@ import { memo } from "react";
 import { ayahKey } from "./mushafView";
 import { surahs } from "../../_main/config";
 import { arabicName } from "../../_main/surahSearch";
+import type { MemorizationStatus } from "../hooks/useMemorization";
+import MarkedWord from "../memorize/MarkedWord";
+import { describeMemorizeAyah, type FocusedAyah, type MarkedPlace } from "../memorize/memorizeTaps";
+import { countMistakes, type AyahMistakes } from "../memorize/mistakes";
 import type { QuranScript } from "../quranText";
+import { looksSame } from "./looksSame";
 import type { MushafGroup, MushafLine, MushafPage as MushafPageData } from "./mushafLayouts";
 
 /**
@@ -21,6 +26,8 @@ export type PageView = {
   stateOf: (surah: number, ayah: number) => Exclude<AyahState, "active">;
   /** The track an ayah plays, for scrolling to it while it plays. */
   trackUrlOf: (surah: number, ayah: number) => string | undefined;
+  /** Set when a range is chosen: whether an ayah is in it, so the range shows on the pages and not only by greying the rest. */
+  inRange?: (surah: number, ayah: number) => boolean;
   /** The playlist passage that starts at this ayah, so stepping to it can scroll here. */
   passageStartAt?: (surah: number, ayah: number) => number | undefined;
   /**
@@ -28,6 +35,15 @@ export type PageView = {
    * number does in the ayah by ayah layout. Gives the mark's label.
    */
   markLabel?: (ayah: number, surah: number) => string;
+  /** Set in Memorize mode: each ayah's status and mistakes. */
+  memorize?: {
+    statusOf: (surah: number, ayah: number) => MemorizationStatus | undefined;
+    mistakesOf: (surah: number, ayah: number) => AyahMistakes | undefined;
+    /** The word open in the mistake panel. */
+    marking: MarkedPlace | null;
+    /** The ayah the mark bar is for. */
+    focus: FocusedAyah | null;
+  };
   /** Which mushaf the page comes from: it sets the digits of the page number. */
   script: QuranScript;
 };
@@ -50,46 +66,67 @@ type PageProps = {
   active: string;
 };
 
-const Group = ({ group, state, trackUrl, passage, markLabel, isLast }: {
+const Group = ({ group, state, ranged, memorize, trackUrl, passage, markLabel, isLast }: {
   group: MushafGroup;
   state: AyahState;
+  ranged: boolean;
+  memorize?: PageView["memorize"];
   trackUrl?: string;
   passage?: number;
   markLabel?: string;
   isLast: boolean;
 }) => {
   const mine = state !== "foreign" && group.ayah > 0;
+  const { surah, ayah, firstWord } = group;
+  const marks = mine ? memorize : undefined;
+  const status = marks?.statusOf(surah, ayah);
+  const mistakes = marks?.mistakesOf(surah, ayah);
+  const hidden = state === "concealed";
+  // A shown ayah's words are each a button, to mark one wrong.
+  const marking = Boolean(marks) && !hidden;
+  const focused = marks?.focus?.surah === surah && marks.focus.ayah === ayah;
+  const label = marks ? describeMemorizeAyah(ayah, hidden, status, countMistakes(mistakes)) : `Ayah ${ayah}`;
   return (
     <span
       className="mushaf-ayah"
-      data-surah={mine ? group.surah : undefined}
-      data-ayah={mine ? group.ayah : undefined}
+      data-surah={mine ? surah : undefined}
+      data-ayah={mine ? ayah : undefined}
       data-state={state}
+      data-status={status}
+      data-focused={focused || undefined}
+      data-ranged={ranged || undefined}
     >
       {group.words.map((word, i) => {
         const startsAyah = mine && i === 0 && group.startsAyah;
         const closesLine = isLast && i === group.words.length - 1;
         const isMark = mine && word.isEnd && markLabel !== undefined;
+        const place = marks && !word.isEnd && firstWord !== null ? firstWord + i : undefined;
+        const mistake = place === undefined ? undefined : mistakes?.[place];
+        const open = marks?.marking;
+        const isOpen = open?.surah === surah && open.ayah === ayah && open.word === place;
         return (
           <span key={i} className="contents">
             <span
               className={word.isEnd ? "w e" : "w"}
               data-last={closesLine || undefined}
+              data-word={place}
               // The first word of an ayah stands for it: playback scrolls to it, the keyboard stops on it.
               {...(startsAyah
                 ? {
-                    "data-ayah-start": group.ayah,
+                    "data-ayah-start": ayah,
                     "data-track-url": trackUrl,
                     "data-passage": passage,
                     role: "button",
                     tabIndex: 0,
-                    "aria-label": state === "concealed" ? `Show ayah ${group.ayah}` : `Ayah ${group.ayah}`,
+                    "aria-label": label,
                   }
                 : isMark
                   ? { "data-mark": true, role: "button", tabIndex: 0, "aria-label": markLabel }
-                  : null)}
+                  : marking && place !== undefined
+                    ? { role: "button", tabIndex: -1 }
+                    : null)}
             >
-              {word.text}
+              {mistake || isOpen ? <MarkedWord text={word.text} mistake={mistake} selected={isOpen} /> : word.text}
             </span>
             {/* The gap after an ayah's mark belongs to no ayah, so it never takes a highlight. */}
             {word.isEnd && !closesLine && <span className="sp" aria-hidden="true" />}
@@ -137,6 +174,8 @@ const Line = ({ line, view, active }: { line: MushafLine; view: PageView; active
             key={i}
             group={group}
             state={state}
+            ranged={playable && Boolean(view.inRange?.(line.surah, group.ayah))}
+            memorize={playable ? view.memorize : undefined}
             trackUrl={playable ? view.trackUrlOf(line.surah, group.ayah) : undefined}
             passage={playable && group.startsAyah ? view.passageStartAt?.(line.surah, group.ayah) : undefined}
             markLabel={playable ? view.markLabel?.(group.ayah, line.surah) : undefined}
@@ -147,6 +186,9 @@ const Line = ({ line, view, active }: { line: MushafLine; view: PageView; active
     </div>
   );
 };
+
+const isSamePage = (before: PageProps, after: PageProps) =>
+  before.page === after.page && before.active === after.active && looksSame(after.page, before.view, after.view);
 
 /**
  * One printed page, laid out as the printed mushaf is: the juz and the surah
@@ -187,5 +229,5 @@ export const MushafPage = memo(({ page, view, active }: PageProps) => {
       </footer>
     </section>
   );
-});
+}, isSamePage);
 MushafPage.displayName = "MushafPage";

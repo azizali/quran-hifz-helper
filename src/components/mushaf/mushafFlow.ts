@@ -144,6 +144,10 @@ export const scrollTopFor = (flow: MushafFlow, { first }: AyahSpan, ayah: number
 export const isOnScreen = (flow: MushafFlow, { first, last }: AyahSpan, scrollTop: number, viewHeight: number) =>
   yOf(flow, last) + flow.lineHeights[last.page - 1] > scrollTop && yOf(flow, first) < scrollTop + viewHeight;
 
+/** Whether an ayah lies wholly between two heights of the scroll. */
+export const isWithin = (flow: MushafFlow, { first, last }: AyahSpan, top: number, bottom: number) =>
+  yOf(flow, first) >= top && yOf(flow, last) + flow.lineHeights[last.page - 1] <= bottom;
+
 /** The surah printed at a height in the scroll, or null while its page loads. */
 export const surahAt = (flow: MushafFlow, pageData: (page: number) => MushafPage | undefined, y: number) => {
   const { page, line } = placeAt(flow, y);
