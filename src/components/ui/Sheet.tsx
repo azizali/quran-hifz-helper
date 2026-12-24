@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useId, useRef, type ReactNode, useEffectEvent } from "react";
+import { createContext, useContext, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeftIcon } from "../icons/ControlIcons";
-import { isTopSheet, pushSheet } from "./openSheets";
+import { useDialog } from "./useDialog";
 import { useSheetDrag } from "./useSheetDrag";
 
 /**
@@ -40,32 +40,9 @@ type SheetProps = {
 export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children }: SheetProps) => {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  // The latest onClose, for the key listener set up once per opening.
-  const close = useEffectEvent(onClose);
   const handleDrag = useSheetDrag(panelRef, onClose);
 
-  // Focus moves into the sheet and comes back to the button that opened it.
-  useEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement as HTMLElement | null;
-    const panel = panelRef.current;
-    const autofocus = panel?.querySelector<HTMLElement>("[autofocus], [data-autofocus]");
-    (autofocus ?? panel)?.focus({ preventScroll: true });
-    const closeThis = () => close();
-    const removeSheet = pushSheet(closeThis);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isTopSheet(closeThis)) {
-        e.stopPropagation();
-        close();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      removeSheet();
-      opener?.focus?.({ preventScroll: true });
-    };
-  }, [open]);
+  useDialog(panelRef, { open, onClose, modal: true });
 
   if (!open) return null;
 

@@ -10,6 +10,7 @@ import { useHold } from "../memorize/useHold";
 import { MushafPage, type PageView } from "./MushafPage";
 import { ayahAt, ayahKey, findWord, pageHasAyah, useMushafFit } from "./mushafView";
 import { findMushafLayout, type MushafLayout, type MushafPage as MushafPageData } from "./mushafLayouts";
+import LoadingPages from "./LoadingPages";
 import { useMushafZoom } from "./useMushafZoom";
 import ZoomBadge from "./ZoomBadge";
 
@@ -92,13 +93,6 @@ const blockLabel = (block: Block, items: PlaylistItem[]) =>
     : `${block.first + 1}–${block.last + 1} · ${itemLabel(items[block.first])} to ${itemLabel(items[block.last])}`;
 
 /**
- * A playlist as the pages of a mushaf, as it reads in print. The pages of each
- * passage follow in playlist order; passages that run on from one another (the
- * surahs of a juz) read as one run of pages, and each run opens with a heading
- * that plays it. Ayat of the playlist are inked; the rest of a page is grey.
- * A tap on an ayah plays it from there (in Memorize mode: goes to onMemorizeTap).
- */
-/**
  * The ayah playing, looked for in the passage playing first: the same ayah can
  * be in two passages, and the one shown is the one meant.
  */
@@ -120,6 +114,13 @@ const findActiveAyah = (
   return null;
 };
 
+/**
+ * A playlist as the pages of a mushaf, as it reads in print. The pages of each
+ * passage follow in playlist order; passages that run on from one another (the
+ * surahs of a juz) read as one run of pages, and each run opens with a heading
+ * that plays it. Ayat of the playlist are inked; the rest of a page is grey.
+ * A tap on an ayah plays it from there (in Memorize mode: goes to onMemorizeTap).
+ */
 export const PlaylistMushafPages = ({
   layout,
   items,
@@ -285,7 +286,7 @@ export const PlaylistMushafPages = ({
         })}
         </div>
       ) : (
-        <p className="px-4 py-6 text-sm text-slate-500">Loading the pages…</p>
+        <LoadingPages />
       )}
       <ZoomBadge badge={badge} />
     </div>

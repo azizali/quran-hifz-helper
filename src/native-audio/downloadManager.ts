@@ -1,11 +1,10 @@
 import { Capacitor } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
-import { surahs } from "../_main/config";
 import type { TrackObject, TrackUrl } from "../_main/types";
 import type { QariKey } from "../components/controls/qari";
 import { getTracksToPlay } from "../components/utils";
+import { fetchAudio, type DownloadOptions } from "./fetchAudio";
 
-const FETCH_TIMEOUT_MS = 30_000;
 const MANIFEST_PATH = "downloads/manifest.json";
 const AUDIO_DIR = "downloads/audio";
 
@@ -57,7 +56,16 @@ function readManifest(): Promise<Manifest> {
   return manifestCache;
 }
 
-async function writeManifest(manifest: Manifest): Promise<void> {
+// One write at a time: two surahs can be saving at once, into the same file.
+let lastWrite: Promise<unknown> = Promise.resolve();
+
+function writeManifest(manifest: Manifest): Promise<void> {
+  const write = lastWrite.then(() => saveManifest(manifest));
+  lastWrite = write.catch(() => {}); // the one who asked hears of it; the next write still goes ahead
+  return write;
+}
+
+async function saveManifest(manifest: Manifest): Promise<void> {
   await Filesystem.writeFile({
     path: MANIFEST_PATH,
     directory: STORAGE_DIRECTORY,
@@ -72,23 +80,6 @@ function localFileName(track: TrackObject, qariKey: QariKey): string {
   return `${qariKey}_${track.surahNumber.toString().padStart(3, "0")}${track.ayatNumber
     .toString()
     .padStart(3, "0")}.mp3`;
-}
-
-const allAyahNumbers = (surahNumber: number): number[] => {
-  const surah = surahs[surahNumber - 1];
-  return surah ? Array.from({ length: surah.numberOfAyats }, (_, i) => i + 1) : [];
-};
-
-const fullSurahTracks = (surahNumber: number, qariKey: QariKey) => {
-  const surah = surahs[surahNumber - 1];
-  return surah ? getTracksToPlay([1, surah.numberOfAyats], surahNumber, qariKey) : [];
-};
-
-export async function isSurahDownloaded(surahNumber: number, qariKey: QariKey): Promise<boolean> {
-  const tracks = fullSurahTracks(surahNumber, qariKey);
-  if (tracks.length === 0) return false;
-  const manifest = await readManifest();
-  return tracks.every((track) => Boolean(manifest[track.trackUrl]));
 }
 
 const tracksForAyahs = (surahNumber: number, qariKey: QariKey, ayatNumbers: number[]) =>
@@ -117,7 +108,7 @@ export async function downloadAyahs(
   surahNumber: number,
   qariKey: QariKey,
   ayatNumbers: number[],
-  onProgress?: (loaded: number, total: number) => void
+  { onProgress, signal }: DownloadOptions = {}
 ): Promise<void> {
   const tracks = tracksForAyahs(surahNumber, qariKey, ayatNumbers);
   const manifest = await readManifest();
@@ -128,23 +119,7 @@ export async function downloadAyahs(
   try {
     for (const track of tracks) {
       if (!manifest[track.trackUrl]) {
-        // A stalled connection must end in an error the user can see and retry.
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-        let buffer: ArrayBuffer;
-        try {
-          const response = await fetch(track.trackUrl, { signal: controller.signal });
-          if (!response.ok) {
-            throw new Error(`Failed to download ${track.trackUrl}: HTTP ${response.status}`);
-          }
-          buffer = await response.arrayBuffer();
-        } catch (err) {
-          throw controller.signal.aborted
-            ? new Error("the connection timed out")
-            : err;
-        } finally {
-          clearTimeout(timeout);
-        }
+        const buffer = await (await fetchAudio(track.trackUrl, signal)).arrayBuffer();
         const fileName = localFileName(track, qariKey);
 
         await Filesystem.writeFile({
@@ -197,19 +172,6 @@ export async function deleteAyahs(
 
   await writeManifest(manifest);
   changeListeners.forEach((listener) => listener("removed"));
-}
-
-export const downloadSurah = (
-  surahNumber: number,
-  qariKey: QariKey,
-  onProgress?: (loaded: number, total: number) => void
-) => downloadAyahs(surahNumber, qariKey, allAyahNumbers(surahNumber), onProgress);
-
-export const deleteSurahDownload = (surahNumber: number, qariKey: QariKey) =>
-  deleteAyahs(surahNumber, qariKey, allAyahNumbers(surahNumber));
-
-export async function getDownloadedTrackUrls(): Promise<string[]> {
-  return Object.keys(await readManifest());
 }
 
 export async function getLocalPaths(): Promise<Map<string, string>> {

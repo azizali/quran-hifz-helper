@@ -126,7 +126,7 @@ const PlayerActionBar = ({
           {describeProgress(activeAyatNumber, repeat, repeatCounters)}
         </p>
       )}
-      <div className="player-actions flex items-center gap-2">
+      <div data-tour="play" className="player-actions flex items-center gap-2">
         <SpeedPill playbackRate={playbackRate} onClick={onOpenSpeed} />
         <div className="player-play inline-flex min-w-0 flex-1 gap-1" role="group">
           <button

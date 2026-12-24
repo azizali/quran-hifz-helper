@@ -25,11 +25,13 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/ios": "^9.2.0",
+    "@capacitor/share": "^9.0.3",
     "@fontsource/amiri": "^5.3.1",
     "@fontsource/roboto": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "usehooks-ts": "^3.1.1"
+    "usehooks-ts": "^3.1.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",

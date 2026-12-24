@@ -1,3 +1,6 @@
+import { cleanup } from "@testing-library/react";
+import { afterEach } from "vitest";
+
 // Newer Node defines its own localStorage, which hides jsdom's and is
 // undefined unless Node is given a file for it. Hooks such as useLocalStorage
 // need one, so tests get an in-memory Storage in that case.
@@ -15,3 +18,6 @@ if (typeof globalThis.localStorage?.clear !== "function") {
   };
   Object.defineProperty(globalThis, "localStorage", { value: memoryStorage, configurable: true });
 }
+
+// A hook left mounted would go on answering storage events in the next test.
+afterEach(cleanup);

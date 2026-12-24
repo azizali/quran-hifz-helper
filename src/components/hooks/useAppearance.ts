@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { useLocalStorage } from "usehooks-ts";
+import { oneOf } from "../savedData";
+import { useStoredValue } from "./useStoredValue";
 
 export type Appearance = "system" | "light" | "dark";
 
@@ -17,6 +18,9 @@ export const MUSHAF_PALETTES = [
 
 export type MushafPalette = (typeof MUSHAF_PALETTES)[number]["id"];
 
+const appearanceSchema = oneOf(["system", "light", "dark"]);
+const paletteSchema = oneOf(MUSHAF_PALETTES.map(({ id }) => id));
+
 const THEME_COLOR = { light: "#EDEDF4", dark: "#0B0B0B" };
 
 const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -31,8 +35,8 @@ const resolve = (appearance: Appearance): "light" | "dark" =>
  * before the first paint, so a dark app never flashes light.
  */
 export const useAppearance = () => {
-  const [appearance, setAppearance] = useLocalStorage<Appearance>("appearance", "system");
-  const [mushafPalette, setMushafPalette] = useLocalStorage<MushafPalette>("mushafPalette", "classic");
+  const [appearance, setAppearance] = useStoredValue<Appearance>("appearance", appearanceSchema, "system");
+  const [mushafPalette, setMushafPalette] = useStoredValue<MushafPalette>("mushafPalette", paletteSchema, "classic");
 
   useEffect(() => {
     const apply = () => {
@@ -53,3 +57,5 @@ export const useAppearance = () => {
 
   return { appearance, setAppearance, mushafPalette, setMushafPalette };
 };
+
+export type Look = ReturnType<typeof useAppearance>;

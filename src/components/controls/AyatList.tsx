@@ -26,7 +26,6 @@ interface AyatListProps {
   revealed: Record<string, boolean>;
   onToggleReveal: (ayatNumber: number) => void;
   memorization: Memorization;
-  /** In Memorize mode, "mistake" makes a tap on a word mark it. */
   /** The word open in the mistake panel. */
   marking: MarkedPlace | null;
   onMemorizeTap: (tap: MemorizeTap) => void;
@@ -36,6 +35,8 @@ interface AyatListProps {
   translation: Translation | null;
   /** Reader's text size, 1 = default. */
   textScale: number;
+  /** Changes when a place is opened, e.g. a bookmark, also when it is the one shown. */
+  destination: object;
 }
 
 /**
@@ -62,6 +63,7 @@ export const AyatList: React.FC<AyatListProps> = ({
   textVariant,
   translation,
   textScale,
+  destination,
 }) => {
   const surahText = useSurahText(surahNumber, textVariant);
   const surahTranslation = useSurahTranslation(surahNumber, translation?.id ?? null);
@@ -69,14 +71,14 @@ export const AyatList: React.FC<AyatListProps> = ({
   const [start, end] = ayatRange;
   const memorizing = mode === "memorize";
 
-  // Bring the start of the range into view when it changes or the text arrives.
+  // Bring the start of the range into view when it changes, is opened again or the text arrives.
   useEffect(() => {
     const list = listRef.current;
     const row = list?.querySelector<HTMLElement>(`[data-ayat="${start}"]`);
     if (!list || !row) return;
     const offset = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
     list.scrollTop += offset - 8;
-  }, [start, surahNumber, surahText]);
+  }, [start, surahNumber, surahText, destination]);
 
   return (
     <ol

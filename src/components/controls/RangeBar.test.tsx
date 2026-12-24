@@ -5,7 +5,7 @@ import { RangeBar, type MemorizationSummaryProps, type PlayerMode } from "./Rang
 const memorization: MemorizationSummaryProps = {
   counts: { memorized: 2, revise: 1, fresh: 3, mistakes: 0 },
   anyRevealed: false,
-  onToggleRevealAll: vi.fn(),
+  onToggleRevealAll: vi.fn(), toReviseCount: 0, onOpenRevise: vi.fn(),
 };
 
 const renderBar = (mode: PlayerMode) =>

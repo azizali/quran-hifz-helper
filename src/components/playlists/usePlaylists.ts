@@ -1,10 +1,11 @@
 import { useCallback } from "react";
-import { useLocalStorage } from "usehooks-ts";
+import { useStoredValue } from "../hooks/useStoredValue";
+import { playlistsSchema } from "../savedData";
 import { validItems, type Playlist } from "./playlists";
 
 /** The user's own playlists, saved on this device, newest first. */
 export function usePlaylists() {
-  const [playlists, setPlaylists] = useLocalStorage<Playlist[]>("playlists", []);
+  const [playlists, setPlaylists] = useStoredValue("playlists", playlistsSchema, []);
 
   const savePlaylist = useCallback(
     (playlist: Playlist) => {

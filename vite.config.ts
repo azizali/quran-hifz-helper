@@ -66,7 +66,9 @@ export default defineConfig({
           },
           {
             urlPattern: /\/quran-text\/(?:[a-z0-9]+\/)*\d+\.json$/,
-            handler: 'CacheFirst',
+            // Shown from the cache at once, and fetched again behind it: a
+            // correction to the text must reach readers who already have it.
+            handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'quran-text-cache',
               expiration: {

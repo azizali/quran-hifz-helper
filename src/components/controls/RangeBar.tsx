@@ -11,11 +11,14 @@ export type MemorizationSummaryProps = {
   counts: { memorized: number; revise: number; fresh: number; mistakes: number };
   anyRevealed: boolean;
   onToggleRevealAll: () => void;
+  /** Ayat to revise in every surah, not only the one shown. */
+  toReviseCount: number;
+  onOpenRevise: () => void;
 };
 
 /** Read / Memorize, shared by the range bar and the playlist bar. */
 export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeChange: (mode: PlayerMode) => void }) => (
-  <div className="flex shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode">
+  <div className="flex shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode" data-tour="mode">
     {(["read", "memorize"] as const).map((value) => (
       <button
         key={value}
@@ -32,8 +35,17 @@ export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeCha
   </div>
 );
 
-/** Memorize mode's counts for the surah or playlist shown, and Show all / Hide all. */
-export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: MemorizationSummaryProps) => (
+const summaryButton =
+  "flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-surface px-3 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:text-primary";
+
+/** Memorize mode's counts for the surah or playlist shown, the list of all there is to revise, and Show all / Hide all. */
+export const MemorizationSummary = ({
+  counts,
+  anyRevealed,
+  onToggleRevealAll,
+  toReviseCount,
+  onOpenRevise,
+}: MemorizationSummaryProps) => (
   <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] text-slate-600">
     <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
       {(
@@ -52,14 +64,26 @@ export const MemorizationSummary = ({ counts, anyRevealed, onToggleRevealAll }: 
         <span className="font-medium text-mistake-600">{mistakesLabel(counts.mistakes)}</span>
       )}
     </span>
-    <button
-      type="button"
-      onClick={onToggleRevealAll}
-      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-surface px-3 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:text-primary"
-    >
-      {anyRevealed ? <EyeOffIcon /> : <EyeIcon />}
-      {anyRevealed ? "Hide all" : "Show all"}
-    </button>
+    <span className="flex shrink-0 items-center gap-1.5">
+      {/* Nothing marked, nothing to open. */}
+      {toReviseCount > 0 && (
+        <button
+          type="button"
+          onClick={onOpenRevise}
+          aria-label={`To revise in all surahs: ${toReviseCount}`}
+          title="To revise in all surahs"
+          className={`${summaryButton} tabular-nums`}
+        >
+          <span aria-hidden="true">↻</span>
+          {toReviseCount}
+          <ChevronDownIcon />
+        </button>
+      )}
+      <button type="button" onClick={onToggleRevealAll} className={summaryButton}>
+        {anyRevealed ? <EyeOffIcon /> : <EyeIcon />}
+        {anyRevealed ? "Hide all" : "Show all"}
+      </button>
+    </span>
   </div>
 );
 
@@ -141,8 +165,8 @@ export const RangeBar = ({
           From and To fill the first line and the rest the second; in the narrow landscape
           column the surah gets a line of its own, so its name isn't cut. */}
       <div className="flex flex-wrap items-end gap-x-1.5 gap-y-1.5">
-        {surahField && <div className="flex min-w-40 flex-1">{surahField}</div>}
-        <div className="flex items-end gap-1">
+        {surahField && <div data-tour="surah" className="flex min-w-40 flex-1">{surahField}</div>}
+        <div data-tour="range" className="flex items-end gap-1">
           <AyahSelect
             id="range-from"
             label="From"
@@ -164,7 +188,7 @@ export const RangeBar = ({
         </div>
         {offlineButton}
         {/* One split button for both bookmark actions: save this range, or open the saved ones. */}
-        <div className="flex h-11 shrink-0 rounded-lg border border-slate-300 bg-surface" role="group" aria-label="Bookmark">
+        <div className="flex h-11 shrink-0 rounded-lg border border-slate-300 bg-surface" role="group" aria-label="Bookmark" data-tour="bookmark">
           <button
             type="button"
             onClick={onToggleBookmark}

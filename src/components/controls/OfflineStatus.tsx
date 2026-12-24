@@ -38,6 +38,7 @@ export const OfflineStatus = ({ surah, qariKey, ayatRange, open, onOpenChange }:
     <>
       <button
         type="button"
+        data-tour="offline"
         onClick={() => onOpenChange(true)}
         aria-label={`Offline: ${label}. Manage downloads.`}
         title={label}
@@ -59,6 +60,7 @@ export const OfflineStatus = ({ surah, qariKey, ayatRange, open, onOpenChange }:
         progress={progress}
         error={offline.error}
         onDownload={offline.download}
+        onCancel={offline.cancel}
         onRemove={offline.remove}
       />
     </>

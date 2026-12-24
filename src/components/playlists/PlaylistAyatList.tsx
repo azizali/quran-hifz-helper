@@ -28,7 +28,6 @@ type PlaylistAyatListProps = {
   revealed: Record<string, boolean>;
   onToggleReveal: (key: string) => void;
   memorization: Memorization;
-  /** In Memorize mode, "mistake" makes a tap on a word mark it. */
   /** The word open in the mistake panel. */
   marking: MarkedPlace | null;
   onMemorizeTap: (tap: MemorizeTap) => void;

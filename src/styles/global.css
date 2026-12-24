@@ -1486,3 +1486,26 @@ body,
     display: none;
   }
 }
+
+/* The tour (components/tour): the app is dimmed by the shadow of the part that is lit. */
+.tour-light {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px var(--color-primary),
+    0 0 0 200vmax rgb(15 15 25 / 0.6);
+  transition: top 220ms ease-out, left 220ms ease-out, width 220ms ease-out, height 220ms ease-out;
+}
+
+.tour-card {
+  position: absolute;
+  width: min(23rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-light {
+    transition: none;
+  }
+}

@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { isNativePlatform } from "../../_main/platform";
 import { fullCacheClear } from "../../utils/cacheUtils";
-import type { DownloadProgress } from "../hooks/useOfflineAyahs";
-import { Sheet, SheetBody, SheetHeader, sheetDangerButton, sheetPrimaryButton } from "../ui/Sheet";
+import type { DownloadProgress } from "../../native-audio/offlineDownloads";
+import { Sheet, SheetBody, SheetHeader, sheetDangerButton, sheetPrimaryButton, sheetSecondaryButton } from "../ui/Sheet";
 
 // Surahs up to this many ayat get the one-button view first.
 const SHORT_SURAH_MAX = 30;
@@ -18,6 +18,7 @@ type DownloadSheetProps = {
   progress: DownloadProgress | null;
   error: string | null;
   onDownload: (ayatNumbers: number[]) => void;
+  onCancel: () => void;
   onRemove: (ayatNumbers: number[]) => void;
 };
 
@@ -25,6 +26,25 @@ const formatSize = (bytes: number) => {
   const mb = bytes / (1024 * 1024);
   return mb < 0.1 ? "under 0.1 MB" : `${mb.toFixed(1)} MB`;
 };
+
+/** How far the download has got, filling up behind the words, and the way to stop it. */
+const Downloading = ({ progress, onCancel }: { progress: DownloadProgress; onCancel: () => void }) => (
+  <div className="flex gap-2">
+    <div className="relative grid min-h-11 flex-1 place-items-center overflow-hidden rounded-lg bg-indigo-400 px-4 font-semibold text-on-primary" role="status">
+      <span
+        className="absolute inset-y-0 left-0 bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
+        style={{ width: `${(progress.loaded / Math.max(progress.total, 1)) * 100}%` }}
+        aria-hidden="true"
+      />
+      <span className="relative tabular-nums">
+        Downloading {progress.loaded}/{progress.total}
+      </span>
+    </div>
+    <button type="button" className={sheetSecondaryButton} onClick={onCancel} aria-label="Cancel the download">
+      Cancel
+    </button>
+  </div>
+);
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
@@ -39,6 +59,7 @@ export const DownloadSheet = ({
   progress,
   error,
   onDownload,
+  onCancel,
   onRemove,
 }: DownloadSheetProps) => {
   const isShort = numberOfAyats <= SHORT_SURAH_MAX;
@@ -112,14 +133,11 @@ export const DownloadSheet = ({
                 {numberOfAyats} ayahs · about {formatSize(numberOfAyats * avgBytes)}
               </div>
             </div>
-            {downloaded.size < numberOfAyats ? (
-              <button
-                type="button"
-                className={sheetPrimaryButton}
-                disabled={busy}
-                onClick={() => onDownload(range(1, numberOfAyats))}
-              >
-                {busy ? `Downloading ${progress.loaded}/${progress.total}…` : "Download surah"}
+            {progress ? (
+              <Downloading progress={progress} onCancel={onCancel} />
+            ) : downloaded.size < numberOfAyats ? (
+              <button type="button" className={sheetPrimaryButton} onClick={() => onDownload(range(1, numberOfAyats))}>
+                Download surah
               </button>
             ) : (
               <button
@@ -227,10 +245,8 @@ export const DownloadSheet = ({
             </div>
             <div className="text-center text-xs text-slate-500">Tap to select · drag across to select a range</div>
             <div className="flex flex-col gap-1.5">
-              {busy ? (
-                <button type="button" className={sheetPrimaryButton} disabled>
-                  Downloading {progress.loaded}/{progress.total}…
-                </button>
+              {progress ? (
+                <Downloading progress={progress} onCancel={onCancel} />
               ) : selected.size === 0 ? (
                 <button type="button" className={sheetPrimaryButton} disabled>
                   Select ayahs

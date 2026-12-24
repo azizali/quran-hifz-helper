@@ -1,5 +1,6 @@
-import { useLocalStorage } from "usehooks-ts";
 import type { TrackObject } from "../../../_main/types";
+import { between } from "../../savedData";
+import { useStoredValue } from "../useStoredValue";
 import type { RepeatCounters } from "./useAudioElementEvents";
 
 export const MAX_REPEAT = 20;
@@ -16,16 +17,16 @@ export type RepeatSettings = {
 // Defaults suit plain listening: play everything once.
 export const DEFAULT_REPEAT: RepeatSettings = { each: 1, whole: 1 };
 
+const eachSchema = between(1, MAX_REPEAT);
+const wholeSchema = between(REPEAT_FOREVER, MAX_REPEAT);
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export function useRepeatSettings() {
-  const [each, setEach] = useLocalStorage<number>("repeatEach", DEFAULT_REPEAT.each);
-  const [whole, setWhole] = useLocalStorage<number>("repeatWhole", DEFAULT_REPEAT.whole);
+  const [each, setEach] = useStoredValue("repeatEach", eachSchema, DEFAULT_REPEAT.each);
+  const [whole, setWhole] = useStoredValue("repeatWhole", wholeSchema, DEFAULT_REPEAT.whole);
 
-  const settings: RepeatSettings = {
-    each: clamp(Math.round(each) || 1, 1, MAX_REPEAT),
-    whole: clamp(Math.round(whole) || 0, REPEAT_FOREVER, MAX_REPEAT),
-  };
+  const settings: RepeatSettings = { each: Math.round(each), whole: Math.round(whole) };
 
   return {
     repeat: settings,
@@ -78,11 +79,10 @@ export const baseTrackUrl = (id: string): string => id.split(REPEAT_ID_SEPARATOR
 
 export function expandForQueue(
   tracks: TrackObject[],
-  { each, whole }: RepeatSettings,
-  // A looping range is repeated by the player itself, not by duplication.
-  canExpandWhole: boolean
+  { each, whole }: RepeatSettings
 ): QueueEntry[] {
-  const passes = canExpandWhole && whole !== REPEAT_FOREVER ? whole : 1;
+  // A looping range is repeated by the player itself, not by duplication.
+  const passes = whole !== REPEAT_FOREVER ? whole : 1;
   const entries: QueueEntry[] = [];
   let copy = 0;
   for (let pass = 0; pass < passes; pass++) {

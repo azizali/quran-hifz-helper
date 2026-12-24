@@ -9,9 +9,16 @@ A Quran memorization practice player built with React, Vite, TypeScript and Tail
 ## Features
 
 - Audio playback of Quranic verses with multiple Qaris
-- Repeat, playback speed, bookmarks, per-ayat selection
+- Repeat, playback speed, bookmarks, playlists, per-ayat selection
+- Reading as a list with translation, or as printed mushaf pages
+- Memorize mode: hide ayat, mark them memorized or to revise, and mark wrong words, letters and harakat
+- To revise: one list of everything marked to revise and every mistake
+- Backup: marks, bookmarks and playlists saved to a file, and restored on any device, with no account
+- A tour for new users, which can be taken again from Text and appearance
 - Web: installable PWA with cached audio for offline use
 - iOS/Android: native queue player that keeps playing with the screen off, lock-screen and notification controls, and a "Download for offline" button per surah
+
+Who the app is for and how each of them uses it is in [docs/user-personas.md](docs/user-personas.md).
 
 ## Prerequisites
 
@@ -92,6 +99,14 @@ src/                       React app (shared by web, iOS, Android)
     useQuranPlayer.ts        picks the web or native player at startup
     useWebQuranPlayer.ts     web: concatenates ayats into one WAV, MediaSession
     useNativeQuranPlayer.ts  native: drives the NativeQuranAudio plugin
+    quranPlayer/             what the two players share, and the web player's audio
+  components/controls/       the bars, buttons and sheets around the text
+  components/mushaf/         printed mushaf pages
+  components/memorize/       hiding, marks and mistakes
+  components/backup/         the backup file: saving, checking and merging it
+  components/playlists/      playlists and juz
+  components/tour/           the tour for new users
+  components/savedData.ts    schemas for everything saved on the device; add new keys here
   native-audio/              TypeScript side of the native plugin + offline downloads
   _main/platform.ts          isNativePlatform() helper
 android/                   Android project (Capacitor + Kotlin audio plugin)
@@ -203,14 +218,13 @@ The workflow uploads the app and its release notes; the listing text and images 
 - [x] Update web app when it updates
 - [x] Show icons on what is downloaded/cached
 - [x] iOS and Android apps
-- [ ] Optional "continue to next surah" toggle (the native player supports it, there is no UI yet)
+- [ ] Optional "continue to next surah" toggle
 - [~] FIX: On initial load shows the first ayat
   - The problem is in Brave, not in Chrome.
 - [ ] FIX: The audio stops on the next ayat
   - Could not replicate. Maybe the problem is in Brave only
 - [ ] FIX: Click on 'Play' does not Play and have to click 'play' button on player to play
   - Could not replicate. Maybe the problem is in Brave only
-- [ ] Known lint findings in older web code (`pnpm lint` reports them)
 
 Additional features
 

@@ -31,6 +31,41 @@ const loadFile = <T,>(path: string): Promise<T[]> => {
   return request;
 };
 
+const FIRST_RETRY_MS = 3_000;
+const LAST_RETRY_MS = 60_000;
+
+/**
+ * Loads a file, and after a failure tries again: once the device is back online,
+ * and now and then before that. Returns what stops it.
+ */
+const keepLoading = (path: string, onLoaded: () => void, onFailed: () => void = () => {}) => {
+  let stopped = false;
+  let timer = 0;
+  let wait = FIRST_RETRY_MS;
+  const stopWaiting = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("online", attempt);
+  };
+  function attempt() {
+    stopWaiting();
+    loadFile(path).then(
+      () => !stopped && onLoaded(),
+      () => {
+        if (stopped) return;
+        onFailed();
+        timer = window.setTimeout(attempt, wait);
+        wait = Math.min(wait * 2, LAST_RETRY_MS);
+        window.addEventListener("online", attempt);
+      }
+    );
+  }
+  attempt();
+  return () => {
+    stopped = true;
+    stopWaiting();
+  };
+};
+
 /**
  * Loads one per-surah file (index 0 = ayah 1). Null while loading, or when
  * there is no path. The cache is read during render; the effect only fetches
@@ -40,14 +75,8 @@ function useSurahFile<T>(path: string | null): T[] | null {
   const [, setFetched] = useState(0);
   useEffect(() => {
     if (!path || cache.has(path)) return;
-    let cancelled = false;
-    loadFile<T>(path).then(
-      () => !cancelled && setFetched((n) => n + 1),
-      () => {} // Text is an enhancement; the list falls back to plain labels.
-    );
-    return () => {
-      cancelled = true;
-    };
+    // Until it is there, the list falls back to plain labels.
+    return keepLoading(path, () => setFetched((n) => n + 1));
   }, [path]);
   return path ? ((cache.get(path) as T[] | undefined) ?? null) : null;
 }
@@ -70,31 +99,41 @@ const numbersOf = (key: string) => {
 
 /**
  * The printed pages of several surahs, by surah, e.g. for a playlist. Null until
- * every one has loaded; a surah that fails to load is left out.
+ * every one has loaded; a surah that fails to load is left out until it does.
  */
 export const useMushafPagesOf = (surahNumbers: number[], layout: MushafLayout) => {
   const key = `${layout}:${[...new Set(surahNumbers)].join(",")}`;
   // The key whose loads have all settled, so a surah that failed is left out rather than awaited.
   const [settled, setSettled] = useState<string | null>(null);
+  const [, setArrivedLate] = useState(0);
 
   useEffect(() => {
-    const paths = numbersOf(key).map((n) => mushafPagesPath(layout, n));
-    if (paths.every((path) => cache.has(path))) return;
-    let cancelled = false;
-    Promise.allSettled(paths.map((path) => loadFile<StoredPage>(path))).then(() => !cancelled && setSettled(key));
-    return () => {
-      cancelled = true;
+    const missing = numbersOf(key).map((n) => mushafPagesPath(layout, n)).filter((path) => !cache.has(path));
+    if (missing.length === 0) return;
+    const waitingFor = new Set(missing);
+    const settle = (path: string) => {
+      if (waitingFor.delete(path) && waitingFor.size === 0) setSettled(key);
     };
+    const stops = missing.map((path) =>
+      keepLoading(
+        path,
+        () => {
+          settle(path);
+          setArrivedLate((n) => n + 1);
+        },
+        () => settle(path)
+      )
+    );
+    return () => stops.forEach((stop) => stop());
   }, [key, layout]);
 
+  const numbers = numbersOf(key);
+  const loaded = numbers.filter((n) => cache.has(mushafPagesPath(layout, n)));
+  const shown = loaded.length < numbers.length && settled !== key ? null : loaded.join(",");
   return useMemo(() => {
-    const numbers = numbersOf(key);
-    const loaded = numbers.filter((n) => cache.has(mushafPagesPath(layout, n)));
-    if (loaded.length < numbers.length && settled !== key) return null;
-    return new Map(
-      loaded.map((n) => [n, toMushafPages(cache.get(mushafPagesPath(layout, n)) as StoredPage[], AYAH_COUNTS)])
-    );
-  }, [key, layout, settled]);
+    if (shown === null) return null;
+    return new Map(numbersOf(`:${shown}`).map((n) => [n, loadedPages(n, layout) ?? []]));
+  }, [shown, layout]);
 };
 
 // Kept by file, so a page is the same object each time it is drawn and need not redraw.
@@ -118,18 +157,12 @@ export const useNearbyMushafPages = (surahNumbers: number[], layout: MushafLayou
   const [, setFetched] = useState(0);
 
   useEffect(() => {
-    let cancelled = false;
-    for (const n of numbersOf(key)) {
-      const path = mushafPagesPath(layout, n);
-      if (cache.has(path)) continue;
-      loadFile<StoredPage>(path).then(
-        () => !cancelled && setFetched((count) => count + 1),
-        () => {} // Its pages stay blank sheets; scrolling on asks for the file again.
-      );
-    }
-    return () => {
-      cancelled = true;
-    };
+    // Until a file is there, its pages are blank sheets.
+    const stops = numbersOf(key)
+      .map((n) => mushafPagesPath(layout, n))
+      .filter((path) => !cache.has(path))
+      .map((path) => keepLoading(path, () => setFetched((count) => count + 1)));
+    return () => stops.forEach((stop) => stop());
   }, [key, layout]);
 
   const pages = new Map<number, MushafPage[]>();

@@ -1,11 +1,11 @@
 import type { QariKey } from "../components/controls/qari";
 import { getTracksToPlay } from "../components/utils";
+import { fetchAudio, type DownloadOptions } from "./fetchAudio";
 
 // In the browser, "saved on this device" means saved in the same Cache Storage
 // bucket the service worker already serves audio from (see vite.config.ts), so
 // playback picks the saved ayat up with no other changes.
 const AUDIO_CACHE = "audio-cache";
-const FETCH_TIMEOUT_MS = 30_000;
 
 type Change = "added" | "removed";
 const listeners = new Set<(change: Change) => void>();
@@ -40,7 +40,7 @@ export async function downloadWebAyahs(
   surahNumber: number,
   qariKey: QariKey,
   ayatNumbers: number[],
-  onProgress?: (loaded: number, total: number) => void
+  { onProgress, signal }: DownloadOptions = {}
 ): Promise<void> {
   const cache = await caches.open(AUDIO_CACHE);
   let loaded = 0;
@@ -48,19 +48,7 @@ export async function downloadWebAyahs(
   try {
     for (const n of ayatNumbers) {
       const url = urlFor(surahNumber, qariKey, n);
-      if (!(await cache.match(url))) {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-        try {
-          const response = await fetch(url, { signal: controller.signal });
-          if (!response.ok) throw new Error(`Failed to download ${url}: HTTP ${response.status}`);
-          await cache.put(url, response);
-        } catch (err) {
-          throw controller.signal.aborted ? new Error("the connection timed out") : err;
-        } finally {
-          clearTimeout(timeout);
-        }
-      }
+      if (!(await cache.match(url))) await cache.put(url, await fetchAudio(url, signal));
       loaded++;
       onProgress?.(loaded, ayatNumbers.length);
     }

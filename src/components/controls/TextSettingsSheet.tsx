@@ -1,34 +1,19 @@
 import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { Sheet, SheetBody, SheetHeader, SheetSectionLabel, sheetSecondaryButton } from "../ui/Sheet";
-import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, findTranslation, type QuranScript, type Translation } from "../quranText";
+import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, type Translation } from "../quranText";
 import { MUSHAF_LAYOUTS, type PageLayout } from "../mushaf/mushafLayouts";
 import { selectFieldChevronClass, selectFieldClass } from "./selectStyles";
-import { MUSHAF_PALETTES, type Appearance, type MushafPalette } from "../hooks/useAppearance";
+import type { ReadingSettings } from "../hooks/useReadingSettings";
+import { MUSHAF_PALETTES, type Appearance, type Look } from "../hooks/useAppearance";
 import { PAGE_ZOOM_STEPS } from "../mushaf/useMushafZoom";
 
 type TextSettingsSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** One ayah per row, or the pages of a printed mushaf. */
-  pageLayout: PageLayout;
-  onPageLayoutChange: (layout: PageLayout) => void;
-  script: QuranScript;
-  onScriptChange: (script: QuranScript) => void;
-  tajweed: boolean;
-  onTajweedChange: (tajweed: boolean) => void;
-  textScale: number;
-  onTextScaleChange: (scale: number) => void;
-  /** Mushaf page zoom: the size control when pages are shown. */
-  pageZoom: number;
-  onPageZoomChange: (zoom: number) => void;
-  /** Translation id, or null for Arabic only. */
-  translationId: number | null;
-  onTranslationChange: (id: number | null) => void;
-  appearance: Appearance;
-  onAppearanceChange: (appearance: Appearance) => void;
-  /** The colours of mushaf pages; offered only when pages are shown. */
-  mushafPalette: MushafPalette;
-  onMushafPaletteChange: (palette: MushafPalette) => void;
+  reading: ReadingSettings;
+  look: Look;
+  onTakeTour: () => void;
+  onOpenBackup: () => void;
 };
 
 const APPEARANCES: { id: Appearance; label: string }[] = [
@@ -53,26 +38,15 @@ const nearestScaleIndex = (scale: number) =>
 export const TextSettingsSheet = ({
   open,
   onOpenChange,
-  pageLayout,
-  onPageLayoutChange,
-  script,
-  onScriptChange,
-  tajweed,
-  onTajweedChange,
-  textScale,
-  onTextScaleChange,
-  pageZoom,
-  onPageZoomChange,
-  translationId,
-  onTranslationChange,
-  appearance,
-  onAppearanceChange,
-  mushafPalette,
-  onMushafPaletteChange,
+  reading,
+  look,
+  onTakeTour,
+  onOpenBackup,
 }: TextSettingsSheetProps) => {
+  const { pageLayout, script, tajweed, textScale, pageZoom, translation: chosenTranslation } = reading;
+  const { appearance, mushafPalette } = look;
   const tajweedAvailable = script === "uthmani";
   const asPages = pageLayout !== "list";
-  const chosenTranslation = findTranslation(translationId);
   const layoutOptions: { id: PageLayout; label: string; hint: string }[] = [
     { id: "list", label: "Ayah by ayah", hint: "One ayah per row, with translation" },
     ...MUSHAF_LAYOUTS.map((l) => ({ ...l, hint: `Arabic only · ${l.hint}` })),
@@ -86,7 +60,7 @@ export const TextSettingsSheet = ({
         isDefault: pageZoom === 1,
         smaller: [...PAGE_ZOOM_STEPS].reverse().find((z) => z < pageZoom - 0.01),
         larger: PAGE_ZOOM_STEPS.find((z) => z > pageZoom + 0.01),
-        set: onPageZoomChange,
+        set: reading.setPageZoom,
       }
     : (() => {
         const i = nearestScaleIndex(textScale);
@@ -97,7 +71,7 @@ export const TextSettingsSheet = ({
           isDefault: i === 1,
           smaller: TEXT_SCALES[i - 1],
           larger: TEXT_SCALES[i + 1],
-          set: onTextScaleChange,
+          set: reading.setTextScale,
         };
       })();
   const sizeButton =
@@ -156,7 +130,7 @@ export const TextSettingsSheet = ({
                   key={id}
                   type="button"
                   aria-pressed={appearance === id}
-                  onClick={() => onAppearanceChange(id)}
+                  onClick={() => look.setAppearance(id)}
                   className={`min-h-10 rounded-md px-3 text-sm font-semibold ${
                     appearance === id ? "bg-surface text-primary shadow-xs" : "text-slate-600 hover:text-slate-900"
                   }`}
@@ -186,7 +160,7 @@ export const TextSettingsSheet = ({
                       name="page-layout"
                       value={option.id}
                       checked={selected}
-                      onChange={() => onPageLayoutChange(option.id)}
+                      onChange={() => reading.setPageLayout(option.id)}
                       className="accent-primary"
                     />
                     <span className="min-w-0">
@@ -220,7 +194,7 @@ export const TextSettingsSheet = ({
                         name="mushaf-palette"
                         value={id}
                         checked={selected}
-                        onChange={() => onMushafPaletteChange(id)}
+                        onChange={() => look.setMushafPalette(id)}
                         className="sr-only"
                         aria-describedby={`palette-${id}`}
                       />
@@ -262,7 +236,7 @@ export const TextSettingsSheet = ({
               </p>
               <button
                 type="button"
-                onClick={() => onPageLayoutChange("list")}
+                onClick={() => reading.setPageLayout("list")}
                 className={`${sheetSecondaryButton} mt-3 w-full`}
               >
                 {chosenTranslation ? "Switch to Ayah by ayah to read it" : "Switch to Ayah by ayah"}
@@ -292,7 +266,7 @@ export const TextSettingsSheet = ({
                         name="quran-script"
                         value={option.id}
                         checked={selected}
-                        onChange={() => onScriptChange(option.id)}
+                        onChange={() => reading.setScript(option.id)}
                         className="accent-primary"
                       />
                       <span className="text-sm font-semibold text-slate-900">{option.label}</span>
@@ -322,7 +296,7 @@ export const TextSettingsSheet = ({
                 role="switch"
                 checked={tajweedAvailable && tajweed}
                 disabled={!tajweedAvailable}
-                onChange={(e) => onTajweedChange(e.target.checked)}
+                onChange={(e) => reading.setTajweed(e.target.checked)}
                 className="h-5 w-5 shrink-0 accent-primary"
               />
             </label>
@@ -353,8 +327,8 @@ export const TextSettingsSheet = ({
                 <select
                   id="translation"
                   className={selectFieldClass}
-                  value={translationId ?? ""}
-                  onChange={(e) => onTranslationChange(e.target.value ? Number(e.target.value) : null)}
+                  value={chosenTranslation?.id ?? ""}
+                  onChange={(e) => reading.setTranslationId(e.target.value ? Number(e.target.value) : null)}
                 >
                   <option value="">Off (Arabic only)</option>
                   {[...TRANSLATION_GROUPS].map(([language, options]) => (
@@ -373,6 +347,26 @@ export const TextSettingsSheet = ({
           </div>
             </>
           )}
+
+          <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+            <span>
+              <span className="block text-sm font-semibold text-slate-900">Backup</span>
+              <span className="block text-xs text-slate-500">Your marks, bookmarks and playlists, in a file</span>
+            </span>
+            <button type="button" onClick={onOpenBackup} className={`${sheetSecondaryButton} shrink-0 text-sm`}>
+              Back up or restore
+            </button>
+          </div>
+
+          <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+            <span>
+              <span className="block text-sm font-semibold text-slate-900">New here?</span>
+              <span className="block text-xs text-slate-500">See what each button does</span>
+            </span>
+            <button type="button" onClick={onTakeTour} className={`${sheetSecondaryButton} shrink-0 text-sm`}>
+              Take the tour
+            </button>
+          </div>
       </SheetBody>
     </Sheet>
   );
