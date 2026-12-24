@@ -1,82 +1,15 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useMemo, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { surahs } from "../_main/config";
-import type { TrackUrl } from "../_main/types";
+import { audio, resetAudio } from "../test/fakePlayer";
 import { stubPhoneLayout, yOfAyah } from "../test/phoneLayout";
-import { defaultQariKey } from "./controls/qari";
 import QuranApp from "./Player";
-import { getTracksToPlay } from "./utils";
 
-/** The audio side, which these tests only watch: is it playing, and what does it hold. */
-const audio = { isPlaying: false, hasStarted: false };
-
-const useFakePlayer = () => {
-  const [surahNumber, setSurahNumber] = useState(() => JSON.parse(localStorage.getItem("surahNumber") ?? "77"));
-  const [ayatRange, setAyatRange] = useState<[number, number]>(() => JSON.parse(localStorage.getItem("ayatRange") ?? "[1,50]"));
-  // Kept between renders, as the player keeps it: the app follows changes to it.
-  const tracksToPlay = useMemo(() => getTracksToPlay(ayatRange, surahNumber, defaultQariKey), [ayatRange, surahNumber]);
-  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
-  const loadSelection = ({ surahNumber: n, ayatRange: range }: { surahNumber: number; ayatRange: [number, number] }) => {
-    setSurahNumber(n);
-    setAyatRange(range);
-  };
-  return {
-    ...audio,
-    activeTrackUrl: (audio.hasStarted ? tracksToPlay[0].trackUrl : "") as TrackUrl,
-    activeAyatNumber: 0,
-    qariKey: defaultQariKey,
-    setQariKey: vi.fn(),
-    surah: surahs[surahNumber - 1],
-    surahNumber,
-    setSurahNumber,
-    ayatRange,
-    setAyatRange,
-    loadSelection,
-    playlist: null,
-    playPlaylist: vi.fn(),
-    updateActivePlaylist: vi.fn(),
-    bookmarks: [],
-    addCurrentSelectionToBookmarks: vi.fn(),
-    removeBookmark: vi.fn(),
-    reorderBookmarks: vi.fn(),
-    repeat: { each: 1, whole: 1 },
-    repeatCounters: { ayatPlay: 1, rangePass: 1 },
-    setEach: vi.fn(),
-    setWhole: vi.fn(),
-    tracksToPlay,
-    audioPlayerRef,
-    preloadProgress: { loaded: 0, total: 0 },
-    isLoading: false,
-    buildError: null,
-    retryAudioBuild: vi.fn(),
-    playbackRate: 1,
-    changePlaybackRate: vi.fn(),
-    onIncreasePlaybackRate: vi.fn(),
-    onDecreasePlaybackRate: vi.fn(),
-    canIncreasePlaybackRate: true,
-    canDecreasePlaybackRate: false,
-    handlePlay: vi.fn(),
-    handlePause: vi.fn(),
-    handleReset: vi.fn(),
-    handleAyatClick: vi.fn(),
-    cancelLoading: vi.fn(),
-    subscribeToPosition: () => () => {},
-    seekTo: vi.fn(),
-  };
-};
-
-// Called through a hook of the real one's name: the mock is set up before useFakePlayer exists.
-vi.mock("./hooks/useQuranPlayer", () => ({
-  default: function useQuranPlayer() {
-    return useFakePlayer();
-  },
-}));
+vi.mock("./hooks/useQuranPlayer", async () => ({ default: (await import("../test/fakePlayer")).useFakePlayer }));
 
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("pageLayout", JSON.stringify("madani15"));
-  Object.assign(audio, { isPlaying: false, hasStarted: false });
+  resetAudio();
   stubPhoneLayout();
 });
 

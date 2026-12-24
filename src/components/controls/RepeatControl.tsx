@@ -75,6 +75,7 @@ export const RepeatPill = ({ repeat, onClick }: { repeat: RepeatSettings; onClic
   return (
     <button
       type="button"
+      data-tour="repeat"
       onClick={onClick}
       aria-label={`Repeat settings: ${describeRepeat(repeat)}`}
       title={`Repeat: ${describeRepeat(repeat)}`}

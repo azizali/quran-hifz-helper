@@ -1,91 +1,83 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { surahs } from "../../_main/config";
 import { isNativePlatform } from "../../_main/platform";
 import {
   deleteAyahs,
-  downloadAyahs,
   getAverageAyahBytes,
   getDownloadedAyahs,
   subscribeToDownloadChanges,
 } from "../../native-audio/downloadManager";
 import {
+  cancelDownload,
+  clearDownloadError,
+  downloadStateOf,
+  startDownload,
+  subscribeToDownloads,
+} from "../../native-audio/offlineDownloads";
+import {
   deleteWebAyahs,
-  downloadWebAyahs,
   getWebDownloadedAyahs,
   isWebStorageAvailable,
   subscribeToWebDownloadChanges,
 } from "../../native-audio/webDownloads";
-import { surahs } from "../../_main/config";
 import type { QariKey } from "../controls/qari";
 
 // Used for the size estimate until some ayat of the surah are saved.
 const FALLBACK_AYAH_BYTES = 100 * 1024;
 
-export type DownloadProgress = { loaded: number; total: number };
+type Saved = { ayat: Set<number>; avgBytes: number };
+const NOTHING_SAVED: Saved = { ayat: new Set(), avgBytes: FALLBACK_AYAH_BYTES };
 
 /** Can this device save ayat for offline use? Native uses files, the browser uses its cache. */
 export const canSaveOffline = () => isNativePlatform() || isWebStorageAvailable();
 
+const readSaved = async (surahNumber: number, qariKey: QariKey): Promise<Saved> => {
+  if (!isNativePlatform()) {
+    const ayat = await getWebDownloadedAyahs(surahNumber, qariKey, surahs[surahNumber - 1].numberOfAyats);
+    return { ayat, avgBytes: FALLBACK_AYAH_BYTES };
+  }
+  const [ayat, average] = await Promise.all([
+    getDownloadedAyahs(surahNumber, qariKey),
+    getAverageAyahBytes(surahNumber, qariKey),
+  ]);
+  return { ayat, avgBytes: average ?? FALLBACK_AYAH_BYTES };
+};
+
 /** Which ayat of a surah are saved on this device, plus download and delete actions. */
 export function useOfflineAyahs(surahNumber: number, qariKey: QariKey) {
-  const [downloaded, setDownloaded] = useState<Set<number>>(new Set());
-  const [avgBytes, setAvgBytes] = useState(FALLBACK_AYAH_BYTES);
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // What is shown now, so a refresh that finishes after a change is dropped.
-  const latest = useRef({ surahNumber, qariKey });
-
-  // Another surah or reciter clears the last one's error, during render.
-  const shown = `${surahNumber}:${qariKey}`;
-  const [errorFor, setErrorFor] = useState(shown);
-  if (errorFor !== shown) {
-    setErrorFor(shown);
-    setError(null);
-  }
-
-  const refresh = useCallback(async () => {
-    if (!canSaveOffline()) return;
-    const { surahNumber: s, qariKey: q } = latest.current;
-    const [saved, average] = isNativePlatform()
-      ? await Promise.all([getDownloadedAyahs(s, q), getAverageAyahBytes(s, q)])
-      : [await getWebDownloadedAyahs(s, q, surahs[s - 1].numberOfAyats), null];
-    if (latest.current.surahNumber !== s || latest.current.qariKey !== q) return;
-    setDownloaded(saved);
-    setAvgBytes(average ?? FALLBACK_AYAH_BYTES);
-  }, []);
+  const [saved, setSaved] = useState(NOTHING_SAVED);
+  const { progress, error } = useSyncExternalStore(subscribeToDownloads, () => downloadStateOf(surahNumber, qariKey));
 
   useEffect(() => {
-    latest.current = { surahNumber, qariKey };
+    if (!canSaveOffline()) return;
+    let latestRead = 0;
+    const refresh = () => {
+      const read = ++latestRead;
+      readSaved(surahNumber, qariKey).then(
+        (next) => read === latestRead && setSaved(next),
+        (err) => console.error("Could not read what is saved for offline use:", err)
+      );
+    };
     refresh();
     const subscribe = isNativePlatform() ? subscribeToDownloadChanges : subscribeToWebDownloadChanges;
-    return subscribe(() => {
-      refresh();
-    });
-  }, [surahNumber, qariKey, refresh]);
+    const unsubscribe = subscribe(refresh);
+    return () => {
+      latestRead = -1; // a read that ends after a change is dropped
+      unsubscribe();
+      clearDownloadError(surahNumber, qariKey);
+    };
+  }, [surahNumber, qariKey]);
 
-  const download = useCallback(
-    async (ayatNumbers: number[]) => {
-      setError(null);
-      setProgress({ loaded: 0, total: ayatNumbers.length });
-      try {
-        const run = isNativePlatform() ? downloadAyahs : downloadWebAyahs;
-        await run(surahNumber, qariKey, ayatNumbers, (loaded, total) => setProgress({ loaded, total }));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setProgress(null);
-        refresh();
-      }
-    },
-    [surahNumber, qariKey, refresh]
-  );
-
-  const remove = useCallback(
-    async (ayatNumbers: number[]) => {
-      await (isNativePlatform() ? deleteAyahs : deleteWebAyahs)(surahNumber, qariKey, ayatNumbers);
-      refresh();
-    },
-    [surahNumber, qariKey, refresh]
-  );
-
-  return { downloaded, avgBytes, progress, error, download, remove };
+  return {
+    downloaded: saved.ayat,
+    avgBytes: saved.avgBytes,
+    progress,
+    error,
+    download: useCallback((ayatNumbers: number[]) => startDownload(surahNumber, qariKey, ayatNumbers), [surahNumber, qariKey]),
+    cancel: useCallback(() => cancelDownload(surahNumber, qariKey), [surahNumber, qariKey]),
+    remove: useCallback(
+      (ayatNumbers: number[]) => (isNativePlatform() ? deleteAyahs : deleteWebAyahs)(surahNumber, qariKey, ayatNumbers),
+      [surahNumber, qariKey]
+    ),
+  };
 }

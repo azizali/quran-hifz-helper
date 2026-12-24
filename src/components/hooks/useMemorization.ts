@@ -1,5 +1,8 @@
-import { useCallback, useState } from "react";
-import { useLocalStorage } from "usehooks-ts";
+import { useCallback, useMemo, useState } from "react";
+import { useChangesSinceBackup } from "../backup/useChangesSinceBackup";
+import { listToRevise } from "../memorize/toRevise";
+import { memorizationSchema, mistakesSchema } from "../savedData";
+import { useStoredValue } from "./useStoredValue";
 import { countMistakes, type AyahMistakes, type Mistake } from "../memorize/mistakes";
 
 /** memorized, or marked to revise. An ayat with no entry is "new". */
@@ -36,8 +39,9 @@ export type ClearedMistakes = {
 
 /** Memorization marks of every surah, and the mistakes made in them, saved on this device. */
 export function useMemorization() {
-  const [statuses, setStatuses] = useLocalStorage<AyahStore<MemorizationStatus>>("memorization", {});
-  const [mistakes, setMistakes] = useLocalStorage<AyahStore<AyahMistakes>>("memorizationMistakes", {});
+  const [statuses, setStatuses] = useStoredValue("memorization", memorizationSchema, {});
+  const [mistakes, setMistakes] = useStoredValue("memorizationMistakes", mistakesSchema, {});
+  const { countChange } = useChangesSinceBackup();
   const [cleared, setCleared] = useState<ClearedMistakes | null>(null);
 
   const statusOf = useCallback(
@@ -58,6 +62,7 @@ export function useMemorization() {
     const made = mistakesOf(surah, ayah);
     const next = before === status ? undefined : status;
     setStatuses((current) => withAyah(current, surah, ayah, next));
+    countChange();
     const clears = next === "memorized" && Boolean(made);
     if (clears) setMistakes((current) => withAyah(current, surah, ayah, undefined));
     setCleared(clears && made ? { surah, ayah, count: countMistakes(made), status: before, mistakes: made } : null);
@@ -66,6 +71,7 @@ export function useMemorization() {
   /** Marks a word's mistake, which sets its ayah to revise. Null removes the mark and leaves the status. */
   const setMistake = (surah: number, ayah: number, word: number, mistake: Mistake | null) => {
     setMistakes((current) => withAyah(current, surah, ayah, unlessEmpty(withEntry(current[surah]?.[ayah], word, mistake ?? undefined))));
+    countChange();
     if (mistake) setStatuses((current) => withAyah(current, surah, ayah, "revise"));
     setCleared(null);
   };
@@ -94,7 +100,15 @@ export function useMemorization() {
     return counts;
   };
 
-  return { statusOf, mistakesOf, mark, setMistake, cleared, undoCleared, forgetCleared, countsOf };
+  /** Everything left to work on, in every surah. */
+  const toRevise = useMemo(() => listToRevise(statuses, mistakes), [statuses, mistakes]);
+
+  const markedAyat = useMemo(
+    () => Object.values(statuses).reduce((sum, ayat) => sum + Object.keys(ayat).length, 0),
+    [statuses]
+  );
+
+  return { toRevise, markedAyat, statusOf, mistakesOf, mark, setMistake, cleared, undoCleared, forgetCleared, countsOf };
 }
 
 export type Memorization = ReturnType<typeof useMemorization>;

@@ -41,20 +41,19 @@ describe("expandForQueue", () => {
   const tracks = [track(1), track(2)];
 
   it("repeats each ayah in a row, then the whole range", () => {
-    const entries = expandForQueue(tracks, { each: 2, whole: 2 }, true);
+    const entries = expandForQueue(tracks, { each: 2, whole: 2 });
     expect(entries.map((e) => e.track.ayatNumber)).toEqual([1, 1, 2, 2, 1, 1, 2, 2]);
   });
 
   it("gives every copy its own id that maps back to the track", () => {
-    const entries = expandForQueue(tracks, { each: 2, whole: 1 }, true);
+    const entries = expandForQueue(tracks, { each: 2, whole: 1 });
     const ids = entries.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids[0]).toBe(tracks[0].trackUrl);
     expect(ids.map(baseTrackUrl)).toEqual(entries.map((e) => e.track.trackUrl));
   });
 
-  it("leaves a looping range, or one that cannot be expanded, to the player", () => {
-    expect(expandForQueue(tracks, { each: 1, whole: REPEAT_FOREVER }, true)).toHaveLength(2);
-    expect(expandForQueue(tracks, { each: 1, whole: 3 }, false)).toHaveLength(2);
+  it("leaves a looping range to the player", () => {
+    expect(expandForQueue(tracks, { each: 1, whole: REPEAT_FOREVER })).toHaveLength(2);
   });
 });

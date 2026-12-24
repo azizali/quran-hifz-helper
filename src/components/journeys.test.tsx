@@ -1,0 +1,314 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { audio, resetAudio } from "../test/fakePlayer";
+import { stubPhoneLayout } from "../test/phoneLayout";
+import QuranApp from "./Player";
+
+/** The whole app, used the ways docs/user-personas.md tells of. Only the sound is a fake. */
+
+vi.mock("./hooks/useQuranPlayer", async () => ({ default: (await import("../test/fakePlayer")).useFakePlayer }));
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem("surahNumber", "1");
+  localStorage.setItem("ayatRange", "[1,7]");
+  resetAudio();
+  stubPhoneLayout();
+  Element.prototype.scrollIntoView = vi.fn(); // jsdom has neither
+  Element.prototype.scrollTo = vi.fn();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const open = async () => {
+  const app = render(<QuranApp />);
+  await screen.findByText(/ٱلۡعَٰلَمِينَ|ٱلْعَـٰلَمِينَ|ٱلْعَٰلَمِينَ|ٱلۡعَـٰلَمِينَ/);
+  return app;
+};
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const press = (name: string | RegExp) => fireEvent.click(button(name));
+const row = (n: number) => document.querySelector<HTMLElement>(`[data-ayat-list] [data-ayat="${n}"]`)!;
+const sheet = () => within(screen.getByRole("dialog"));
+const saved = (key: string) => JSON.parse(localStorage.getItem(key) ?? "null");
+const surahField = () => document.querySelector("#surah")?.textContent;
+
+describe("the reader", () => {
+  it("opens a surah by its name and reads it, with no sound", async () => {
+    await open();
+    fireEvent.click(document.querySelector("#surah")!);
+    fireEvent.change(sheet().getByRole("combobox"), { target: { value: "ikhlas" } });
+    fireEvent.keyDown(sheet().getByRole("combobox"), { key: "Enter" });
+    expect(surahField()).toBe("112. Al-Ikhlas");
+    await waitFor(() => expect(document.querySelectorAll("[data-ayat-list] .ayat-arabic")).toHaveLength(4));
+    expect(audio.handlePlay).not.toHaveBeenCalled();
+  });
+
+  it("sets how the text looks, and finds it so the next time", async () => {
+    const app = await open();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Text and appearance/ })[0]);
+    press("Larger text");
+    press("Dark");
+    fireEvent.change(sheet().getByLabelText(/^Translation/), { target: { value: "" } });
+    expect(document.querySelector(".ayat-translation")).toBeNull();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    app.unmount();
+    await open();
+    expect(document.querySelector<HTMLElement>("[data-ayat-list]")!.style.getPropertyValue("--ayah-scale")).toBe("1.15");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("hides the controls for more room, and brings them back", async () => {
+    await open();
+    press("Focus: hide the controls");
+    expect(document.querySelector(".app-shell")!.getAttribute("data-controls")).toBe("hidden");
+    fireEvent.click(screen.getAllByRole("button", { name: "Show controls" })[0]);
+    expect(document.querySelector(".app-shell")!.getAttribute("data-controls")).toBe("shown");
+  });
+
+  it("takes the tour again from the text sheet, with the controls it points at", async () => {
+    localStorage.setItem("controlsHidden", "true");
+    await open();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Text and appearance/ })[0]);
+    press("Take the tour");
+    expect(screen.getByRole("dialog", { name: "Welcome to Hifz Helper" })).toBeTruthy();
+    expect(document.querySelector(".app-shell")!.getAttribute("data-controls")).toBe("shown");
+  });
+});
+
+describe("the listener", () => {
+  it("taps two ayat for a range, and keeps it as a bookmark", async () => {
+    const app = await open();
+    fireEvent.click(row(2));
+    fireEvent.click(row(5));
+    expect(document.querySelector<HTMLSelectElement>("#range-from")!.value).toBe("2");
+    expect(document.querySelector<HTMLSelectElement>("#range-to")!.value).toBe("5");
+    press(/^Bookmark/);
+    expect(saved("bookmarks")).toMatchObject([{ surahNumber: 1, ayatRange: [2, 5] }]);
+    app.unmount();
+    localStorage.setItem("surahNumber", "112");
+    localStorage.setItem("ayatRange", "[1,4]");
+    render(<QuranApp />);
+    press(/bookmarks?\b.*(open|see|saved)|(open|see|saved).*bookmark/i);
+    press("Open Al-Fatihah 2–5");
+    expect(surahField()).toBe("1. Al-Fatihah");
+  });
+
+  it("moves to a tapped ayah while the recitation plays", async () => {
+    Object.assign(audio, { isPlaying: true, hasStarted: true });
+    await open();
+    fireEvent.click(row(4));
+    expect(audio.handleAyatClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("chooses a reciter", async () => {
+    await open();
+    press(/^Reciter/);
+    const other = sheet().getAllByRole<HTMLInputElement>("radio").find((radio) => !radio.checked)!;
+    const name = other.closest("label")!.querySelector("span")!.textContent!;
+    fireEvent.click(other);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const [firstName] = name.split(" ");
+    expect(button(/^Reciter/).getAttribute("aria-label")).toContain(firstName);
+  });
+
+  it("is told when the sound can't be loaded, and can try again", async () => {
+    audio.buildError = "No connection";
+    await open();
+    expect(screen.getByText("No connection")).toBeTruthy();
+    press("Retry");
+    expect(audio.retryAudioBuild).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays a juz as a playlist, passage by passage, and goes back to a surah", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("tab", { name: /^Playlist/ }));
+    press(/^Juz 30,/);
+    fireEvent.click(sheet().getByRole("button", { name: "Play" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelectorAll("[data-passage]")).toHaveLength(37);
+    press("Next passage");
+    expect(button(/passage 2 of 37/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Surah" }));
+    expect(surahField()).toBe("79. An-Nazi'at");
+  });
+
+  it("makes a playlist from a recommended one, and deletes it", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("tab", { name: /^Playlist/ }));
+    fireEvent.click(within(screen.getByRole("list", { name: "Recommended" })).getAllByRole("button", { name: /^See passages of/ })[0]);
+    press("Copy and edit");
+    press(/^Save/);
+    expect(saved("playlists")).toHaveLength(1);
+    press("Delete playlist");
+    press("Delete");
+    expect(saved("playlists")).toEqual([]);
+  });
+});
+
+describe("on printed mushaf pages", () => {
+  beforeEach(() => localStorage.setItem("pageLayout", '"madani15"'));
+
+  it("plays a playlist, and marks its ayat one after another", async () => {
+    render(<QuranApp />);
+    fireEvent.click(screen.getByRole("tab", { name: /^Playlist/ }));
+    press(/^Juz 30,/);
+    fireEvent.click(sheet().getByRole("button", { name: "Play" }));
+    await waitFor(() => expect(document.querySelector('.mushaf-ayah[data-surah="78"][data-ayah="1"]')).toBeTruthy());
+    press("Memorize");
+    press("Mark ayah 1 memorized, then go on to the next");
+    press("Mark ayah 2 revise, then go on to the next");
+    expect(saved("memorization")).toEqual({ 78: { 1: "memorized", 2: "revise" } });
+    expect(screen.getByRole("group", { name: /^Ayah 3:/ })).toBeTruthy();
+  });
+});
+
+describe("the hafiz", () => {
+  it("repeats each ayah, and the range until stopped", async () => {
+    await open();
+    press(/^Repeat settings/);
+    press("More each ayah");
+    press("More each ayah");
+    fireEvent.click(screen.getByRole("radio", { name: /Until I stop/ }));
+    expect(screen.queryByRole("button", { name: "More times" })).toBeNull();
+    expect(document.querySelector('[data-tour="repeat"]')!.textContent).toBe("3×·∞");
+    fireEvent.click(screen.getByRole("radio", { name: "Set times" }));
+    press("More times");
+    expect(document.querySelector('[data-tour="repeat"]')!.textContent).toBe("3×·2×");
+  });
+
+  it("recites a hidden ayah, shows it to check, and hides them all again", async () => {
+    await open();
+    press("Memorize");
+    expect(screen.getAllByText("Hidden ayah")).toHaveLength(7);
+    fireEvent.click(row(2).querySelector(".ayat-arabic")!);
+    expect(screen.getAllByText("Hidden ayah")).toHaveLength(6);
+    press(/^Hide all/);
+    expect(screen.getAllByText("Hidden ayah")).toHaveLength(7);
+    press(/^Show all/);
+    expect(screen.queryByText("Hidden ayah")).toBeNull();
+  });
+});
+
+describe("the reviser", () => {
+  it("marks what is memorized and what to revise, and finds it the next time", async () => {
+    const app = await open();
+    press("Memorize");
+    press("Ayah 1: mark memorized");
+    press("Ayah 2: mark revise");
+    app.unmount();
+    await open();
+    expect(row(1).dataset.status).toBe("memorized");
+    expect(row(2).dataset.status).toBe("revise");
+    expect(row(3).dataset.status).toBe("new");
+    press("Ayah 1: mark memorized");
+    expect(row(1).dataset.status).toBe("new");
+  });
+
+  it("marks a word read wrong, puts it right, and loses no mistake by accident", async () => {
+    await open();
+    press("Memorize");
+    fireEvent.click(row(2).querySelector(".ayat-arabic")!);
+    const word = () => row(2).querySelector('[data-word="1"]')!;
+    fireEvent.click(word());
+    expect(saved("memorizationMistakes")).toEqual({ 1: { 2: { 1: "word" } } });
+    fireEvent.click(word());
+    expect(saved("memorizationMistakes")?.[1]?.[2]).toBeUndefined();
+
+    fireEvent.click(word());
+    press(/^Ayah 2: mark memorized/);
+    expect(saved("memorizationMistakes")?.[1]?.[2]).toBeUndefined();
+    press(/^Undo/);
+    expect(saved("memorizationMistakes")).toEqual({ 1: { 2: { 1: "word" } } });
+  });
+
+  it("reaches each word with the arrow keys, right to left", async () => {
+    await open();
+    press("Memorize");
+    fireEvent.click(row(2).querySelector(".ayat-arabic")!);
+    const words = screen.getByRole("group", { name: /^Ayah 2\./ });
+    words.focus();
+    fireEvent.keyDown(words, { key: "ArrowLeft" });
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+    expect(document.activeElement?.getAttribute("data-word")).toBe("1");
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    expect(document.activeElement?.getAttribute("data-word")).toBe("0");
+  });
+
+  it("finds everything to revise in one list, and opens an ayah hidden, ready to recite", async () => {
+    localStorage.setItem("memorization", JSON.stringify({ 1: { 2: "memorized" }, 2: { 255: "revise" }, 112: { 3: "revise" } }));
+    localStorage.setItem("memorizationMistakes", JSON.stringify({ 112: { 3: { 0: "word" } } }));
+    await open();
+    press("Memorize");
+    press("To revise in all surahs: 2");
+    expect(sheet().getAllByRole("button", { name: /^Revise / })).toHaveLength(2);
+    press("With mistakes 1");
+    expect(sheet().getAllByRole("button", { name: /^Revise / })).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole("dialog").querySelector('[data-mistake="word"]')).toBeTruthy());
+    press("Revise Al-Ikhlas 3, 1 mistake");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(surahField()).toBe("112. Al-Ikhlas");
+    expect(document.querySelector<HTMLSelectElement>("#range-from")!.value).toBe("3");
+    expect(within(row(3)).getByText("Hidden ayah")).toBeTruthy();
+    expect(audio.handlePlay).not.toHaveBeenCalled();
+    press(/^Ayah 3: mark memorized/);
+    expect(button("To revise in all surahs: 1")).toBeTruthy();
+  });
+
+  it("backs up to a file and restores it on another device", async () => {
+    let file: File | undefined;
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    Object.assign(URL, { createObjectURL: (blob: File) => ((file = blob), "blob:backup"), revokeObjectURL: vi.fn() });
+    localStorage.setItem("memorization", JSON.stringify({ 1: { 1: "memorized", 2: "revise" } }));
+    const openBackup = () => {
+      fireEvent.click(screen.getAllByRole("button", { name: /^Text and appearance/ })[0]);
+      press("Back up or restore");
+    };
+    const restoreFrom = (chosen: File) =>
+      fireEvent.change(screen.getByLabelText("Backup file"), { target: { files: [chosen] } });
+
+    const app = await open();
+    openBackup();
+    expect(screen.getByText(/Not backed up yet/)).toBeTruthy();
+    press("Back up");
+    await screen.findByText(/Saved to your downloads/);
+    expect(screen.getByText(/Last backup:/)).toBeTruthy();
+    app.unmount();
+
+    localStorage.setItem("memorization", JSON.stringify({ 1: { 1: "revise", 3: "memorized" } }));
+    await open();
+    press("Memorize");
+    openBackup();
+    restoreFrom(new File(["a photo"], "photo.jpg"));
+    await screen.findByText(/not a Hifz Helper backup/);
+    restoreFrom(file!);
+    await screen.findByText(/1 ayah is marked differently/);
+    expect(saved("memorization")).toEqual({ 1: { 1: "revise", 3: "memorized" } });
+    press("Use the backup's");
+    expect(screen.getByText("Your backup is restored.")).toBeTruthy();
+    expect(saved("memorization")).toEqual({ 1: { 1: "memorized", 2: "revise", 3: "memorized" } });
+    expect(row(1).dataset.status).toBe("memorized"); // on the screen behind, without a reload
+  });
+
+  it("is reminded to back up once there is much to lose", async () => {
+    const marks = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, "revise"]));
+    localStorage.setItem("memorization", JSON.stringify({ 2: marks }));
+    await open();
+    press("Memorize");
+    press("To revise in all surahs: 30");
+    fireEvent.click(sheet().getByRole("button", { name: "Back up" }));
+    expect(screen.getByRole("dialog", { name: "Backup" })).toBeTruthy();
+  });
+
+  it("marks the passages of a playlist too", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("tab", { name: /^Playlist/ }));
+    press(/^Juz 30,/);
+    fireEvent.click(sheet().getByRole("button", { name: "Play" }));
+    press("Memorize");
+    const passage = within(document.querySelector<HTMLElement>('[data-passage="36"]')!);
+    fireEvent.click(passage.getByRole("button", { name: "Ayah 1: mark revise" }));
+    expect(saved("memorization")).toEqual({ 114: { 1: "revise" } });
+  });
+});

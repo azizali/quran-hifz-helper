@@ -2,7 +2,8 @@ import { useState } from "react";
 import { surahs } from "../../_main/config";
 import type { SURAH, TrackObject, TrackUrl } from "../../_main/types";
 import type { PlaylistItem } from "../playlists/playlists";
-import { useLocalStorage } from "usehooks-ts";
+import { flagSchema } from "../savedData";
+import { useStoredValue } from "./useStoredValue";
 
 type Range = [number, number];
 
@@ -103,7 +104,7 @@ export const useAyahSelection = ({
   const [pendingStart, setPendingStart] = useState<SurahStart | null>(null);
   const [playlistStart, setPlaylistStart] = useState<PlaylistStart | null>(null);
   // The one-time hint above Play; the key is kept from the older range tip.
-  const [tipSeen, setTipSeen] = useLocalStorage<boolean>("rangeTipSeen", false);
+  const [tipSeen, setTipSeen] = useStoredValue("rangeTipSeen", flagSchema, false);
 
   const clear = () => {
     setPendingStart(null);

@@ -12,6 +12,7 @@ import { ayahAt, ayahKey, findWord, pageHasAyah } from "./mushafView";
 import type { AyahRef } from "./mushafFlow";
 import { findMushafLayout, type MushafLayout } from "./mushafLayouts";
 import { useMushafFlow } from "./useMushafFlow";
+import LoadingPages from "./LoadingPages";
 import { useMushafZoom } from "./useMushafZoom";
 import ZoomBadge from "./ZoomBadge";
 
@@ -221,7 +222,7 @@ export const MushafPages = ({
           <div style={{ height: flow.below }} />
         </>
       ) : (
-        <p className="px-4 py-6 text-sm text-slate-500">Loading the pages…</p>
+        <LoadingPages />
       )}
       {flow.awayFrom && <BackToAyah to={flow.awayFrom} isAbove={flow.homeIsAbove} onBack={flow.comeBack} />}
       <ZoomBadge badge={badge} />

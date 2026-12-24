@@ -36,6 +36,7 @@ export const SourceSwitch = ({ source, onSurah, onPlaylist, todayCount }: Source
       <button
         type="button"
         role="tab"
+        data-tour="playlists"
         aria-selected={source === "playlist"}
         onClick={onPlaylist}
         aria-label={

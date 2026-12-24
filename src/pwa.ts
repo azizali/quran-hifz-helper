@@ -1,16 +1,7 @@
-import { Capacitor } from '@capacitor/core'
-import { registerSW } from 'virtual:pwa-register'
+import { registerSW } from "virtual:pwa-register";
+import { isNativePlatform } from "./_main/platform";
+import { reloadUnlessInUse } from "./utils/reloadUnlessInUse";
 
-if (!Capacitor.isNativePlatform()) {
-  registerSW({
-    onNeedRefresh() {
-      console.log('New content available, please refresh.')
-    },
-    onOfflineReady() {
-      console.log('PWA application ready to work offline')
-    },
-    onRegisteredSW(swScriptUrl) {
-      console.log('SW registered: ', swScriptUrl)
-    },
-  })
+if (!isNativePlatform()) {
+  registerSW({ onNeedReload: reloadUnlessInUse() });
 }

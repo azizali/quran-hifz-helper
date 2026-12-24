@@ -4,10 +4,9 @@ import { RowArabic, RowText } from "../ui/RowList";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 import qaris, { sortQaris, type QariKey } from "./qari";
 
-/** A microphone: "who recites". */
+/** A person reciting: head and shoulders, with the voice going out. */
 const ReciterIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {/* A person reciting: head and shoulders, with the voice going out. */}
     <circle cx="9" cy="8" r="3.5" />
     <path d="M3 20a6 6 0 0 1 12 0" />
     <path d="M16.5 6.5a4.5 4.5 0 0 1 0 6" />

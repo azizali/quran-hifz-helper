@@ -1,6 +1,6 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import type { QuranScript } from "../quranText";
-import { isTopSheet, pushSheet } from "../ui/openSheets";
+import { useDialog } from "../ui/useDialog";
 import { useSheetDrag } from "../ui/useSheetDrag";
 import { splitWord } from "./letters";
 import MarkedWord from "./MarkedWord";
@@ -78,24 +78,8 @@ export const MistakePanel = ({ place, mistake, script, onChange, onClose }: Mist
   const handleDrag = useSheetDrag(panelRef, onClose);
   useWordAbovePanel(panelRef, `${place.surah}:${place.ayah}:${place.word}`);
 
-  const close = useEffectEvent(onClose);
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus({ preventScroll: true });
-    const closeThis = () => close();
-    const removeSheet = pushSheet(closeThis);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !isTopSheet(closeThis)) return;
-      e.stopPropagation();
-      close();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      removeSheet();
-      opener?.focus?.({ preventScroll: true });
-    };
-  }, []);
+  // Not modal: the page behind stays in reach, to tap the next word.
+  useDialog(panelRef, { open: true, onClose, modal: false });
 
   const shown = mistake && mistakeIn(place.text, mistake);
   const marked = shown === "word" ? undefined : shown;
