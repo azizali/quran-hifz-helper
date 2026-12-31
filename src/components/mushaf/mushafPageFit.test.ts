@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitPage, type MeasuredLine } from "./mushafView";
+import { fitPage, type MeasuredLine } from "./mushafPageFit";
 
 const text = (width: number, mayCentre = false): MeasuredLine => ({ width, isText: true, mayCentre });
 

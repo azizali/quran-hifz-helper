@@ -101,13 +101,3 @@ export const samePlayback = (a: Playlist | null, b: Playlist | null) =>
 /** Playlists planned for today's day of the week. */
 export const playlistsForToday = (playlists: Playlist[], now = new Date()) =>
   playlists.filter((p) => p.days.includes(now.getDay()));
-
-/** Scrolls the list so a passage's heading is at the top. */
-export const scrollPassageIntoView = (itemIndex: number, smooth = true) => {
-  const section = document.querySelector<HTMLElement>(`[data-passage="${itemIndex}"]`);
-  const list = section?.closest<HTMLElement>("[data-ayat-list]");
-  if (!section || !list) return;
-  const top = list.scrollTop + section.getBoundingClientRect().top - list.getBoundingClientRect().top;
-  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  list.scrollTo({ top: Math.max(0, top), behavior: smooth && !reduceMotion ? "smooth" : "auto" });
-};

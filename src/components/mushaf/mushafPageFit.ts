@@ -1,37 +1,96 @@
 import type { MushafLayout } from "./mushafLayouts";
 import { measureOf, linesOn, type PageMetrics } from "./mushafFlow";
-import { fitPage } from "./mushafView";
 
-const MEASURING = "measuring";
+/** Font size the lines are measured at, before each page is scaled to its width (set in global.css). */
+const MEASURE_PX = 20;
+/** A closing line this much narrower than its page's widest is centred instead of stretched. */
+const SHORT_LINE = 0.8;
+/**
+ * How far a line's letters may be drawn narrower or wider to meet the page's
+ * width. A printed mushaf evens its lines in the writing; here a line wider
+ * than the page's measure is drawn a little narrower, and a shorter one a
+ * little wider before the rest of the gap goes between its words. Kept small,
+ * so the script still looks like itself.
+ */
+const MAX_SQUEEZE = 0.9;
+const MAX_STRETCH = 1.06;
+
+/** A page's line as measured: its natural width, and what kind of line it is. */
+export type MeasuredLine = { width: number; isText: boolean; mayCentre: boolean };
+
+/** How a page is fitted: its measure, and per line whether it is centred and how its letters scale. */
+export type PageFit = { measure: number; lines: { short: boolean; fitX: number }[] };
 
 /**
- * Fits pages to their width as useMushafFit does, but only the ones given and
- * to their known measure, so a page entering the scroll is as tall as the room
- * kept for it and the pages around it are left alone.
+ * Fits one page from its lines' natural widths. The measure is the median of
+ * the lines stretched to the width, but never under the widest line squeezed
+ * as far as it may go. Each text line's letters then scale towards the measure
+ * (fitX: under 1 draws them narrower, over 1 wider), within the limits above.
+ * A `knownMeasure` (see mushafFlow.ts) is used instead of the median.
  */
-export const fitPageElements = (pages: HTMLElement[], layout: MushafLayout) => {
-  const linesOf = (page: HTMLElement) => page.querySelectorAll<HTMLElement>('.mushaf-line:not([data-kind="name"])');
-  for (const page of pages) {
-    page.style.setProperty("--natural", String(measureOf(layout, Number(page.dataset.page))));
-    page.dataset.fit = MEASURING;
-  }
+export const fitPage = (lines: MeasuredLine[], knownMeasure?: number): PageFit => {
+  const widest = Math.max(1, ...lines.map((l) => l.width));
+  const short = lines.map((l) => l.mayCentre && l.width < widest * SHORT_LINE);
+  const full = lines
+    .filter((l, i) => l.isText && !short[i])
+    .map((l) => l.width)
+    .sort((a, b) => a - b);
+  const median = full.length ? full[Math.floor(full.length / 2)] : widest;
+  const measure = knownMeasure ?? Math.max(median, widest * MAX_SQUEEZE);
+  return {
+    measure,
+    lines: lines.map((l, i) => ({
+      short: short[i],
+      fitX: l.isText && !short[i] && l.width > 0 ? Math.min(MAX_STRETCH, measure / l.width) : 1,
+    })),
+  };
+};
+
+/**
+ * Fits drawn pages to their width: every line is laid out at one size and
+ * measured once. CSS then scales a page so a line of its measure fills the
+ * width (--natural; see .mushaf-line), and each line's letters take up some of
+ * the difference (--fit-x; see fitPage). Give `knownMeasure` where a page must
+ * be as tall as the room already kept for it.
+ */
+export const fitPageElements = (pages: HTMLElement[], knownMeasure?: (pageNumber: number) => number) => {
+  for (const page of pages) page.dataset.fit = "measuring";
   // Every line is measured before any is changed, so the layout is read once.
   const fits = pages.map((page) => {
-    const lines = Array.from(linesOf(page), (line) => ({
+    const lines = Array.from(page.querySelectorAll<HTMLElement>('.mushaf-line:not([data-kind="name"])'));
+    const measured = lines.map((line) => ({
       width: line.offsetWidth,
       isText: line.dataset.kind === "text",
       mayCentre: line.hasAttribute("data-may-centre"),
     }));
-    return fitPage(lines, measureOf(layout, Number(page.dataset.page)));
+    return { page, lines, fit: fitPage(measured, knownMeasure?.(Number(page.dataset.page))) };
   });
-  pages.forEach((page, p) => {
-    linesOf(page).forEach((line, i) => {
-      const { short, fitX } = fits[p].lines[i];
+  for (const { page, lines, fit } of fits) {
+    page.style.setProperty("--natural", String(fit.measure));
+    lines.forEach((line, i) => {
+      const { short, fitX } = fit.lines[i];
       line.toggleAttribute("data-short", short);
       line.style.setProperty("--fit-x", fitX.toFixed(4));
     });
     page.dataset.fit = "done";
-  });
+  }
+};
+
+/**
+ * Calls `refit` once the mushaf font under `root` has arrived: its letters have
+ * other widths than the ones first measured. Returns a function that cancels it.
+ */
+export const onMushafFont = (root: HTMLElement, refit: () => void) => {
+  let cancelled = false;
+  const run = () => {
+    if (!cancelled) refit();
+  };
+  const family = getComputedStyle(root).getPropertyValue("--mushaf-font").trim();
+  if (family) document.fonts?.load?.(`${MEASURE_PX}px ${family}`).then(run, () => {});
+  document.fonts?.ready.then(run, () => {});
+  return () => {
+    cancelled = true;
+  };
 };
 
 /** Reads the sizes every page's height follows from off one fitted page. Null when nothing is laid out. */

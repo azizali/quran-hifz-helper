@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SURAH } from "../../_main/types";
+import { scrollAyahIntoView } from "../ayatScroll";
 import type { SelectionRange } from "../controls/libraryTypes";
 import { useMemorization, type MemorizationStatus } from "../hooks/useMemorization";
 import type { AyahRef } from "../mushaf/mushafFlow";
@@ -26,18 +27,6 @@ type Params = {
   listKey: string;
   /** Changes with the layout or script: the word open in the mistake panel is let go. */
   textKey: string;
-};
-
-/** In a playlist on mushaf pages, brings an ayah into view if it is near or past the edge of the pages. */
-const bringIntoView = ({ surah, ayah }: AyahRef) => {
-  const list = document.querySelector<HTMLElement>("[data-ayat-list]");
-  // An ayah has no box of its own (its parts are laid out in the lines), so its first word is the target.
-  const word = list?.querySelector<HTMLElement>(`.mushaf-ayah[data-surah="${surah}"][data-ayah="${ayah}"] .w`);
-  if (!list || !word) return;
-  const [box, at] = [list.getBoundingClientRect(), word.getBoundingClientRect()];
-  if (at.top > box.top + 48 && at.bottom < box.bottom - 48) return;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  word.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
 };
 
 /**
@@ -118,7 +107,7 @@ export const useMemorizeSession = ({ active, surah, ayatRange, passages, listKey
   useEffect(() => {
     if (!followFocus.current || !focus) return;
     followFocus.current = false;
-    bringIntoView(focus);
+    scrollAyahIntoView(focus.surah, focus.ayah);
   }, [focus]);
 
   // What Show all and Hide all are about: the playlist, or the surah being read.

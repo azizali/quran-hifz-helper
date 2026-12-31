@@ -57,7 +57,7 @@ async function measureSurah(layout, surah, ayahCount) {
     [layout, surah, ayahCount]
   );
   await tab.reload();
-  await tab.waitForSelector('.mushaf[data-fit="done"] .mushaf-page');
+  await tab.waitForSelector('.mushaf-page[data-fit="done"]');
   await tab.evaluate(() => document.fonts.ready);
   await tab.waitForTimeout(60);
   return tab.$$eval(".mushaf-page", (els) =>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { surahs } from "../../_main/config";
 import type { TrackUrl } from "../../_main/types";
+import { scrollPassageIntoView } from "../ayatScroll";
 import AyahRow from "../controls/AyahRow";
 import type { PlayerMode } from "../controls/RangeBar";
 import type { Memorization } from "../hooks/useMemorization";
@@ -9,7 +10,7 @@ import { PlayIcon } from "../icons/ControlIcons";
 import type { MarkedPlace, MemorizeTap } from "../memorize/memorizeTaps";
 import type { AyahPlace } from "../memorize/shownAyat";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
-import { isWholeSurah, itemAyahCount, scrollPassageIntoView, type PlaylistItem } from "./playlists";
+import { isWholeSurah, itemAyahCount, type PlaylistItem } from "./playlists";
 import type { PlaylistQueue } from "./playlistQueue";
 
 type PlaylistAyatListProps = {
@@ -22,6 +23,8 @@ type PlaylistAyatListProps = {
   onPlay: (itemIndex: number, offset: number) => void;
   /** A tap on an ayah: plays it while audio plays, otherwise marks where Play starts. */
   onTapAyah: (itemIndex: number, offset: number) => void;
+  /** Audio is playing: a tap moves playback. Otherwise it marks where Play starts. */
+  isPlaying: boolean;
   mode: PlayerMode;
   /** Whether an ayah is shown in Memorize mode. */
   isShown: (place: AyahPlace) => boolean;
@@ -50,6 +53,7 @@ const PassageSection = ({
   activeTrackUrl,
   onPlay,
   onTapAyah,
+  isPlaying,
   mode,
   isShown,
   onToggleShown,
@@ -119,7 +123,7 @@ const PassageSection = ({
               inRange
               rangeEdge={[n === from && "from", n === to && "to"].filter(Boolean).join(" ")}
               onPlay={() => onTapAyah(itemIndex, offset)}
-              playLabel={`Play ${surah.name} ayah ${n}`}
+              playLabel={`${isPlaying ? "Play" : "Start from"} ${surah.name} ayah ${n}`}
               memorizing={memorizing}
               hidden={hidden}
               status={memorization.statusOf(surah.number, n)}

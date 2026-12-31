@@ -1079,7 +1079,7 @@ body,
 
 /*
  * A line's letters drawn a little narrower or wider to meet the width
- * (--fit-x, set by useMushafFit): the line is laid out at the width that,
+ * (--fit-x, set by fitPageElements): the line is laid out at the width that,
  * once scaled, exactly fills the page, and its words justify within that.
  */
 .mushaf-line[data-kind="text"] {
@@ -1089,13 +1089,13 @@ body,
 }
 
 /* While measuring: natural width at the reference size, nothing stretched. */
-:is(.mushaf, .mushaf-page)[data-fit="measuring"] .mushaf-line {
+.mushaf-page[data-fit="measuring"] .mushaf-line {
   width: max-content;
   font-size: 20px;
   transform: none;
 }
 
-:is(.mushaf, .mushaf-page)[data-fit="measuring"] :is(.w, .sp) {
+.mushaf-page[data-fit="measuring"] :is(.w, .sp) {
   flex-grow: 0;
 }
 

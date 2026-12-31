@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useRef } from "react";
 import { surahs } from "../../_main/config";
 import type { TrackUrl } from "../../_main/types";
+import { scrollPassageIntoView } from "../ayatScroll";
 import type { PlayerMode } from "../controls/RangeBar";
 import { useMushafPagesOf } from "../hooks/useSurahText";
 import { PlayIcon } from "../icons/ControlIcons";
-import { itemAyahCount, itemLabel, scrollPassageIntoView, type PlaylistItem } from "../playlists/playlists";
+import { itemAyahCount, itemLabel, type PlaylistItem } from "../playlists/playlists";
 import type { PlaylistQueue, QueuePlace } from "../playlists/playlistQueue";
-import { MEMORIZE_TIP, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
+import { MEMORIZE_TIP, type MemorizeTap } from "../memorize/memorizeTaps";
 import type { AyahPlace } from "../memorize/shownAyat";
-import { useHold } from "../memorize/useHold";
 import { MushafPage, type PageView } from "./MushafPage";
-import { ayahAt, ayahKey, findWord, pageHasAyah, useMushafFit } from "./mushafView";
+import { ayahKey, pageHasAyah } from "./mushafView";
 import { findMushafLayout, type MushafLayout, type MushafPage as MushafPageData } from "./mushafLayouts";
 import LoadingPages from "./LoadingPages";
+import { useMushafFit } from "./useMushafFit";
+import { useMushafTaps } from "./useMushafTaps";
 import { useMushafZoom } from "./useMushafZoom";
 import ZoomBadge from "./ZoomBadge";
 
@@ -162,31 +164,16 @@ export const PlaylistMushafPages = ({
     if (currentItem > 0) scrollPassageIntoView(currentItem, false);
   }, [blocks, fits, currentItem]);
 
-  const act = (target: EventTarget, hold = false) => {
-    const hit = ayahAt(target);
-    const blockEl = hit?.el.closest<HTMLElement>("[data-block]");
-    if (!hit || !blocks || !blockEl) return false;
-    const { surah, ayah } = hit;
-    const block = blocks[Number(blockEl.dataset.block)];
-    const slot = block?.slots.get(ayahKey(surah, ayah));
-    if (!slot) return false;
-    // In Memorize mode the words have their own actions, so only the end mark selects.
-    const onMark = Boolean((target as HTMLElement).closest(".w.e"));
-    if (memorizing && !onMark) {
-      const index = wordAt(target);
-      const text = index === undefined ? undefined : findWord(block.pages, surah, ayah, index);
-      onMemorizeTap({
-        surah,
-        ayah,
-        passage: slot.passage,
-        word: index !== undefined && text ? { index, text } : undefined,
-        hold,
-      });
-    } else if (!hold) onTapAyah(slot.passage, slot.offset);
-    return true;
-  };
-  // Holding a word in Memorize mode opens it, to narrow its mark to a letter or a haraka.
-  const holding = useHold((target) => act(target, true));
+  const taps = useMushafTaps({
+    memorizing,
+    find: (surah, ayah, el) => {
+      const block = blocks?.[Number(el.closest<HTMLElement>("[data-block]")?.dataset.block)];
+      const slot = block?.slots.get(ayahKey(surah, ayah));
+      if (!block || !slot) return null;
+      return { pages: block.pages, passage: slot.passage, select: () => onTapAyah(slot.passage, slot.offset) };
+    },
+    onMemorizeTap,
+  });
 
   return (
     <div
@@ -198,17 +185,9 @@ export const PlaylistMushafPages = ({
       className="player-list mushaf min-h-0 flex-1 overflow-y-auto"
       style={{ "--zoom": zoom } as React.CSSProperties}
       aria-label="Pages of the playlist"
-      {...(memorizing ? { ...holding, onPointerDown: undefined } : null)}
-      onPointerDown={(e) => {
-        touchedRef.current = true;
-        if (memorizing) holding.onPointerDown(e);
-      }}
+      onPointerDownCapture={() => (touchedRef.current = true)}
       onWheel={() => (touchedRef.current = true)}
-      onClick={(e) => act(e.target)}
-      onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
-        else if (memorizing) moveBetweenWords(e);
-      }}
+      {...taps}
     >
       {memorizing && blocks && <p className="mushaf-tip">{MEMORIZE_TIP}</p>}
       {blocks ? (

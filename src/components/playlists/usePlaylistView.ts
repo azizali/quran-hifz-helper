@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import type { TrackObject, TrackUrl } from "../../_main/types";
+import { scrollPassageIntoView } from "../ayatScroll";
 import { createPlaylistQueue } from "./playlistQueue";
-import { itemStartIndexes, scrollPassageIntoView, validItems, type Playlist, type PlaylistItem } from "./playlists";
+import { itemStartIndexes, validItems, type Playlist, type PlaylistItem } from "./playlists";
 
 type Params = {
   /** The playlist playing, or null while a surah is chosen. */

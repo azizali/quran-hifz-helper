@@ -164,6 +164,8 @@ describe("the listener", () => {
     fireEvent.click(sheet().getByRole("button", { name: "Play" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.querySelectorAll("[data-passage]")).toHaveLength(37);
+    // Nothing sounds yet, so a tap on an ayah only marks where Play starts, and says so.
+    expect(button("Start from An-Naba ayah 2")).toBeTruthy();
     press("Next passage");
     expect(button(/passage 2 of 37/)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Surah" }));

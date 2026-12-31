@@ -2,18 +2,18 @@ import { useMemo, useRef } from "react";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
 import { describeAyahTap } from "../hooks/useAyahSelection";
-import { MEMORIZE_TIP, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
+import { MEMORIZE_TIP, type MemorizeTap } from "../memorize/memorizeTaps";
 import { isWholeSurah } from "../playlists/playlists";
 import type { AyahPlace } from "../memorize/shownAyat";
-import { useHold } from "../memorize/useHold";
 import { getActiveAyatNumber, getTrackSurahNumber } from "../utils";
 import BackToAyah from "./BackToAyah";
 import { MushafPage, type PageView } from "./MushafPage";
-import { ayahAt, ayahKey, findWord, pageHasAyah } from "./mushafView";
+import { ayahKey, pageHasAyah } from "./mushafView";
 import type { AyahRef } from "./mushafFlow";
 import { findMushafLayout, type MushafLayout } from "./mushafLayouts";
 import { useMushafFlow } from "./useMushafFlow";
 import LoadingPages from "./LoadingPages";
+import { useMushafTaps } from "./useMushafTaps";
 import { useMushafZoom } from "./useMushafZoom";
 import ZoomBadge from "./ZoomBadge";
 
@@ -155,29 +155,17 @@ export const MushafPages = ({
     [range, memorizing, isShown, trackOf, selected, script, memorize]
   );
 
-  const act = (target: EventTarget, hold = false) => {
-    const hit = ayahAt(target);
-    if (!hit) return false;
-    const { surah, ayah } = hit;
-    // In Memorize mode the words have their own actions, so only the end mark selects.
-    const onMark = Boolean((target as HTMLElement).closest(".w.e"));
-    if (memorizing && !onMark) {
-      const index = wordAt(target);
-      const text = index === undefined ? undefined : findWord(loadedPages, surah, ayah, index);
-      onMemorizeTap({
-        surah,
-        ayah,
-        word: index !== undefined && text ? { index, text } : undefined,
-        hold,
-      });
-    } else if (!hold) {
-      flow.readHere(surah);
-      onTapAyah(ayah, surah);
-    }
-    return true;
-  };
-  // Holding a word in Memorize mode opens it, to narrow its mark to a letter or a haraka.
-  const holding = useHold((target) => act(target, true));
+  const taps = useMushafTaps({
+    memorizing,
+    find: (surah, ayah) => ({
+      pages: loadedPages,
+      select: () => {
+        flow.readHere(surah);
+        onTapAyah(ayah, surah);
+      },
+    }),
+    onMemorizeTap,
+  });
 
   return (
     <div
@@ -190,12 +178,7 @@ export const MushafPages = ({
       data-follow={flow.isFollowing ? "on" : "off"}
       className="player-list mushaf min-h-0 flex-1 overflow-y-auto"
       style={{ "--zoom": zoom } as React.CSSProperties}
-      {...(memorizing ? holding : null)}
-      onClick={(e) => act(e.target)}
-      onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && act(e.target)) e.preventDefault();
-        else if (memorizing) moveBetweenWords(e);
-      }}
+      {...taps}
     >
       {memorizing && memorize && flow.ready && (
         <div className="mushaf-float" data-at="top">

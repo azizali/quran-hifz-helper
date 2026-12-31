@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { ayatList, scrollBehavior } from "../ayatScroll";
 import type { QuranScript } from "../quranText";
 import { useDialog } from "../ui/useDialog";
 import { useSheetDrag } from "../ui/useSheetDrag";
@@ -13,7 +14,7 @@ const ROOM_ABOVE_PANEL = 16;
 const useWordAbovePanel = (panelRef: RefObject<HTMLElement | null>, place: string) => {
   useLayoutEffect(() => {
     const panel = panelRef.current;
-    const list = document.querySelector<HTMLElement>("[data-ayat-list]");
+    const list = ayatList();
     const word = list?.querySelector<HTMLElement>("[data-word-selected]");
     if (!panel || !list || !word) return;
     const box = list.getBoundingClientRect();
@@ -23,13 +24,12 @@ const useWordAbovePanel = (panelRef: RefObject<HTMLElement | null>, place: strin
     const covered = isBeside ? 0 : Math.max(0, box.bottom - top);
     list.style.setProperty("--panel-room", `${covered}px`);
     const hiddenBy = word.getBoundingClientRect().bottom + ROOM_ABOVE_PANEL - (box.bottom - covered);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (hiddenBy > 0) list.scrollBy({ top: hiddenBy, behavior: reduced ? "auto" : "smooth" });
+    if (hiddenBy > 0) list.scrollBy({ top: hiddenBy, behavior: scrollBehavior() });
   }, [panelRef, place]);
 
   useEffect(
     () => () => {
-      document.querySelector<HTMLElement>("[data-ayat-list]")?.style.removeProperty("--panel-room");
+      ayatList()?.style.removeProperty("--panel-room");
     },
     []
   );

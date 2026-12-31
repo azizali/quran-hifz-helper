@@ -6,6 +6,7 @@ import {
   firstPageOf,
   isOnScreen,
   isWithin,
+  measureOf,
   pageAt,
   pageCount,
   pagesAround,
@@ -22,7 +23,7 @@ import {
   type Place,
 } from "./mushafFlow";
 import type { MushafLayout } from "./mushafLayouts";
-import { fitPageElements, readPageMetrics, sameMetrics } from "./mushafPageFit";
+import { fitPageElements, onMushafFont, readPageMetrics, sameMetrics } from "./mushafPageFit";
 
 /** The scroll has come to rest: long enough that a flick past many surahs names only the last. */
 const REST_MS = 140;
@@ -158,27 +159,19 @@ export const useMushafFlow = ({
     const arrived = Array.from(root?.querySelectorAll<HTMLElement>(".mushaf-page[data-page]:not([data-fit])") ?? []);
     if (!root || arrived.length === 0) return;
     const { scrollTop } = root;
-    fitPageElements(arrived, layout);
+    fitPageElements(arrived, (page) => measureOf(layout, page));
     // At the end of the mushaf, measuring can shorten the scroll for a moment.
     if (root.scrollTop !== scrollTop) root.scrollTop = scrollTop;
-    root.dataset.fit = "done";
     readMetrics();
   });
 
   // The mushaf font may still be on its way. Its letters have other widths, but the pages keep their height.
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || !document.fonts) return;
-    let cancelled = false;
-    const refit = () => {
-      if (!cancelled) fitPageElements(Array.from(root.querySelectorAll<HTMLElement>(".mushaf-page[data-fit]")), layout);
-    };
-    const family = getComputedStyle(root).getPropertyValue("--mushaf-font").trim();
-    if (family) document.fonts.load(`20px ${family}`).then(refit, () => {});
-    document.fonts.ready.then(refit, () => {});
-    return () => {
-      cancelled = true;
-    };
+    if (!root) return;
+    return onMushafFont(root, () =>
+      fitPageElements(Array.from(root.querySelectorAll<HTMLElement>(".mushaf-page[data-fit]")), (page) => measureOf(layout, page))
+    );
   }, [rootRef, layout]);
 
   // A turned phone, the controls sliding away or another page colour: every page has a new size.

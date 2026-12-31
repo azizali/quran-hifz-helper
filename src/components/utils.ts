@@ -1,6 +1,8 @@
 import type { TrackObject, TrackUrl } from "../_main/types";
 import qaris, { defaultQariKey, type QariKey } from "./controls/qari";
 
+export { scrollTrackIntoView } from "./ayatScroll";
+
 const audioExtention = "mp3"; // 'opus' | 'mp3'
 const audioSrcBaseUrl = `https://everyayah.com/data`;
 
@@ -33,43 +35,6 @@ export const getTracksToPlay = (
   });
 
   return trackObjects;
-};
-
-/**
- * Bring the playing ayah's row into the ayat list's view. Rows already fully
- * visible stay put; otherwise the row is centred, or, when it is too tall to
- * centre, its first line is placed at the top so reading starts there.
- * A list marked data-follow="off" stays put: its reader has scrolled away.
- */
-export const scrollTrackIntoView = (trackUrl: string) => {
-  const escaped =
-    window.CSS && typeof window.CSS.escape === "function"
-      ? window.CSS.escape(trackUrl)
-      : trackUrl.replace(/"/g, '\\"');
-  const row = document.querySelector<HTMLElement>(`[data-track-url="${escaped}"]`);
-  const list = row?.closest<HTMLElement>("[data-ayat-list]");
-  if (!row || !list || list.dataset.follow === "off") return;
-
-  const listBox = list.getBoundingClientRect();
-  const rowBox = row.getBoundingClientRect();
-  const margin = 8;
-  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const behavior = reduceMotion ? "auto" : "smooth";
-
-  // A zoomed mushaf page is wider than the screen: bring the ayah's start
-  // (its right edge, the text being Arabic) into view sideways too.
-  const wide = list.scrollWidth > list.clientWidth + 1;
-  const offSide = wide && (rowBox.right > listBox.right - margin || rowBox.right < listBox.left + margin * 4);
-  const left = offSide ? list.scrollLeft + rowBox.right - (listBox.right - margin) : list.scrollLeft;
-  if (rowBox.top >= listBox.top + margin && rowBox.bottom <= listBox.bottom - margin) {
-    if (offSide) list.scrollTo({ left, behavior });
-    return;
-  }
-
-  const rowTop = list.scrollTop + (rowBox.top - listBox.top);
-  const fitsCentred = rowBox.height < listBox.height * 0.6;
-  const top = fitsCentred ? rowTop - (listBox.height - rowBox.height) / 2 : rowTop - margin;
-  list.scrollTo({ top: Math.max(0, top), left, behavior });
 };
 
 export const getActiveAyatNumber = (activeTrackUrl: TrackUrl): number => {

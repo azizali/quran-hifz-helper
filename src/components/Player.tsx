@@ -44,7 +44,7 @@ import { flagSchema, oneOf } from "./savedData";
 import TourCard from "./tour/TourCard";
 import { useTour } from "./tour/useTour";
 import { closeTopSheet } from "./ui/openSheets";
-import { scrollTrackIntoView } from "./utils";
+import { scrollTrackIntoView } from "./ayatScroll";
 
 // Read was called Listen before; anything but Memorize is Read.
 const modeSchema = oneOf<PlayerMode[]>(["read", "memorize"]);
@@ -286,6 +286,7 @@ const QuranApp = () => {
           activeTrackUrl={shownTrackUrl}
           onPlay={view.playItem}
           onTapAyah={place.tapPlaylistAyah}
+          isPlaying={isPlaying}
           mode={mode}
           isShown={memorize.isShown}
           onToggleShown={memorize.toggleShown}
