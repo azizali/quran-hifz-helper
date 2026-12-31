@@ -19,7 +19,7 @@ type RepeatControlProps = {
   onOpenChange: (open: boolean) => void;
   /** What "whole" repeats: the range, or a playlist. */
   wholeLabel?: string;
-  /** Opens the sheet that repeats part of an ayah. */
+  /** Goes on to choose part of an ayah to repeat. */
   onOpenWords: () => void;
 };
 

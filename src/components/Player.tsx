@@ -1,5 +1,5 @@
 import { App } from "@capacitor/app";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { isNativePlatform } from "../_main/platform";
 import type { TrackUrl } from "../_main/types";
 import BackupSheet from "./backup/BackupSheet";
@@ -46,9 +46,11 @@ import { flagSchema, oneOf } from "./savedData";
 import TourCard from "./tour/TourCard";
 import { useTour } from "./tour/useTour";
 import { closeTopSheet } from "./ui/openSheets";
-import { scrollTrackIntoView } from "./ayatScroll";
+import { scrollAyahIntoView, scrollTrackIntoView } from "./ayatScroll";
 import { getActiveAyatNumber, getTrackSurahNumber } from "./utils";
-import WordRepeatSheet, { type WordRepeatPlace } from "./words/WordRepeatSheet";
+import type { AyahPlace } from "./memorize/shownAyat";
+import { isChoosingIn } from "./words/wordChoice";
+import { useWordSelection } from "./words/useWordSelection";
 
 // Read was called Listen before; anything but Memorize is Read.
 const modeSchema = oneOf<PlayerMode[]>(["read", "memorize"]);
@@ -65,7 +67,8 @@ const modeSchema = oneOf<PlayerMode[]>(["read", "memorize"]);
  * ayah (its words or its number, the same) changes the audio only while it
  * plays. Otherwise it selects: the first tap marks where Play starts, a second
  * makes a range (the same ayah again: that ayah alone). A chip above Play says
- * what is selected, and Clear beside it undoes it.
+ * what is selected, and Clear beside it undoes it. Words, beside them, goes on
+ * to choose words of that ayah the same way, for Play to repeat (useWordSelection).
  */
 const QuranApp = () => {
   const player = useQuranPlayer();
@@ -121,8 +124,6 @@ const QuranApp = () => {
   const [showTextSettings, setShowTextSettings] = useState(false);
   const [showBookmarks, setShowBookmarks] = useState(false);
   const [showRepeat, setShowRepeat] = useState(false);
-  // The ayah whose words are being repeated, while that sheet is open.
-  const [wordsOf, setWordsOf] = useState<WordRepeatPlace | null>(null);
   const [showSpeed, setShowSpeed] = useState(false);
   const [showReciter, setShowReciter] = useState(false);
   const [showDownloads, setShowDownloads] = useState(false);
@@ -171,6 +172,49 @@ const QuranApp = () => {
     textKey: `${reading.pageLayout}:${reading.script}`,
   });
   const { marks, marking, here } = memorize;
+
+  // ─── Repeating words of an ayah ───
+  const words = useWordSelection({
+    qariKey,
+    script: reading.shownScript,
+    playbackRate,
+    isReciting: isPlaying || isLoading,
+    stopReciting: isLoading ? cancelLoading : handlePause,
+    resetKey: place.listKey,
+  });
+  const { choosing } = words;
+  const chooseWords = (at: AyahPlace, first?: number) => {
+    if (place.hasMark) place.clearMark(); // the words' own chip takes its place
+    words.open(at, first);
+    memorize.focusOn(at);
+  };
+  // The ayah being worked on is shown, and hidden again afterwards if it was.
+  const choice = choosing?.choice;
+  const { isShown } = memorize;
+  const isShownNow = useCallback((at: AyahPlace) => isChoosingIn(choice, at) || isShown(at), [choice, isShown]);
+  const tapAyah = (ayah: number, n = surahNumber) =>
+    choosing ? chooseWords({ surah: n, ayah }) : place.tapAyah(ayah, n);
+  const tapPlaylistAyah = (passage: number, offset: number) => {
+    const item = view.items[passage];
+    if (choosing && item) chooseWords({ surah: item.surahNumber, ayah: item.ayatRange[0] + offset, passage });
+    else place.tapPlaylistAyah(passage, offset);
+  };
+  /** Hiding the ayah whose words are chosen ends that. */
+  const toggleShown = (at: AyahPlace) => {
+    if (words.isOn(at)) {
+      words.leave();
+      if (!memorize.isShown(at)) return;
+    }
+    memorize.toggleShown(at);
+  };
+  // The words let go of the sound before the recitation takes it.
+  const playPassage: typeof view.playItem = (...at) => {
+    words.leave();
+    view.playItem(...at);
+  };
+  const chip = words.chip ?? (place.chip && { ...place.chip, onWords: place.oneAyah ? () => chooseWords(place.oneAyah!) : undefined });
+  // Play is for the words while they are chosen.
+  const transport = choosing ? words : { isPlaying, isLoading, pause: handlePause, cancelLoading, playTarget: place.playTarget };
   const memorizationSummary = memorize.summary && {
     ...memorize.summary,
     toReviseCount: countToRevise(marks.toRevise),
@@ -188,7 +232,8 @@ const QuranApp = () => {
   // the app so a relaunch doesn't restart the JS layer and stop playback.
   const onBack = useEffectEvent(() => {
     if (closeTopSheet()) return;
-    if (place.hasMark) place.clearMark();
+    if (choosing) words.leave();
+    else if (place.hasMark) place.clearMark();
     else App.minimizeApp();
   });
   useEffect(() => {
@@ -223,7 +268,10 @@ const QuranApp = () => {
         <PlaylistBar
           playlist={{ ...playlist, items: view.items }}
           itemIndex={view.itemIndex}
-          onPlayItem={view.stepTo}
+          onPlayItem={(index) => {
+            words.leave();
+            view.stepTo(index);
+          }}
           onOpenPlaylist={() => openPlaylists(playlist.id)}
           mode={mode}
           onModeChange={setMode}
@@ -277,12 +325,13 @@ const QuranApp = () => {
           queue={view.queue}
           currentItem={view.itemIndex}
           activeTrackUrl={shownTrackUrl}
-          onPlay={view.playItem}
-          onTapAyah={place.tapPlaylistAyah}
+          onPlay={playPassage}
+          onTapAyah={tapPlaylistAyah}
           mode={mode}
-          isShown={memorize.isShown}
+          isShown={isShownNow}
           memorize={memorize.pageMarks}
           onMemorizeTap={memorize.onTap}
+          choosing={choosing}
           zoom={reading.pageZoom}
           onZoomChange={reading.setPageZoom}
         />
@@ -292,15 +341,16 @@ const QuranApp = () => {
           queue={view.queue}
           currentItem={view.itemIndex}
           activeTrackUrl={shownTrackUrl}
-          onPlay={view.playItem}
-          onTapAyah={place.tapPlaylistAyah}
+          onPlay={playPassage}
+          onTapAyah={tapPlaylistAyah}
           isPlaying={isPlaying}
           mode={mode}
-          isShown={memorize.isShown}
-          onToggleShown={memorize.toggleShown}
+          isShown={isShownNow}
+          onToggleShown={toggleShown}
           memorization={marks}
           marking={marking}
           onMemorizeTap={memorize.onTap}
+          choosing={choosing}
           script={reading.script}
           textVariant={reading.textVariant}
           translation={reading.translation}
@@ -319,11 +369,12 @@ const QuranApp = () => {
           tracksToPlay={tracksToPlay}
           activeTrackUrl={shownTrackUrl}
           selected={place.marked}
-          onTapAyah={place.tapAyah}
+          onTapAyah={tapAyah}
           mode={mode}
-          isShown={memorize.isShown}
+          isShown={isShownNow}
           memorize={memorize.pageMarks}
           onMemorizeTap={memorize.onTap}
+          choosing={choosing}
           zoom={reading.pageZoom}
           onZoomChange={reading.setPageZoom}
         />
@@ -337,13 +388,14 @@ const QuranApp = () => {
           activeTrackUrl={shownTrackUrl}
           selectedAyah={place.markedAyah}
           isPlaying={isPlaying}
-          onTapAyah={place.tapAyah}
+          onTapAyah={tapAyah}
           mode={mode}
-          isShown={memorize.isShown}
-          onToggleShown={memorize.toggleShown}
+          isShown={isShownNow}
+          onToggleShown={toggleShown}
           memorization={marks}
           marking={marking}
           onMemorizeTap={memorize.onTap}
+          choosing={choosing}
           script={reading.script}
           textVariant={reading.textVariant}
           translation={reading.translation}
@@ -356,27 +408,30 @@ const QuranApp = () => {
       {mode === "memorize" && mushafLayout && here && (
         <MarkBar
           focus={here}
-          shown={memorize.isHereShown}
+          shown={isShownNow(here)}
           status={marks.statusOf(here.surah, here.ayah)}
           onShow={memorize.showHere}
-          onHide={memorize.hideHere}
+          onHide={() => {
+            if (words.isOn(here)) words.leave();
+            memorize.hideHere();
+          }}
           onMark={memorize.markAndAdvance}
         />
       )}
       {controlsHidden && (
         <ControlsRail
-          isPlaying={isPlaying}
-          isLoading={isLoading}
-          onPlay={place.playTarget?.play ?? (() => handlePlay({ activeTrackUrl }))}
-          onCancelLoading={cancelLoading}
-          playTarget={place.playTarget}
-          selection={place.chip}
-          onPause={handlePause}
-          onRestart={handleReset}
+          isPlaying={transport.isPlaying}
+          isLoading={transport.isLoading}
+          onPlay={transport.playTarget?.play ?? (() => handlePlay({ activeTrackUrl }))}
+          onCancelLoading={transport.cancelLoading}
+          playTarget={transport.playTarget}
+          selection={chip}
+          onPause={transport.pause}
+          onRestart={choosing ? undefined : handleReset}
           onOpenRepeat={() => setShowRepeat(true)}
           onShowControls={() => setControlsHidden(false)}
           startingAyatNumber={startingAyatNumber}
-          activeAyatNumber={activeAyatNumber}
+          activeAyatNumber={choosing ? 0 : activeAyatNumber}
           progressLabel={describeProgress(activeAyatNumber, repeat, repeatCounters)}
           repeatLabel={describeRepeat(repeat)}
         />
@@ -424,7 +479,7 @@ const QuranApp = () => {
         </div>
       )}
 
-      {(hasStarted || isPlaying || isLoading) && (
+      {!choosing && (hasStarted || isPlaying || isLoading) && (
         <PlaybackBar
           tracks={tracksToPlay}
           activeTrackUrl={activeTrackUrl}
@@ -439,22 +494,22 @@ const QuranApp = () => {
       {!isNativePlatform() && <audio ref={audioPlayerRef} hidden playsInline preload="auto" />}
 
       <PlayerActionBar
-        isPlaying={isPlaying}
-        isLoading={isLoading}
-        loadProgress={preloadProgress}
-        hasStarted={hasStarted}
+        isPlaying={transport.isPlaying}
+        isLoading={transport.isLoading}
+        loadProgress={choosing ? undefined : preloadProgress}
+        hasStarted={hasStarted && !choosing}
         activeTrackUrl={activeTrackUrl}
         activeAyatNumber={activeAyatNumber}
         playbackRate={playbackRate}
         onOpenSpeed={() => setShowSpeed(true)}
         handlePlay={handlePlay}
-        handlePause={handlePause}
-        onCancelLoading={cancelLoading}
+        handlePause={transport.pause}
+        onCancelLoading={transport.cancelLoading}
         repeat={repeat}
         repeatCounters={repeatCounters}
         onOpenRepeat={() => setShowRepeat(true)}
-        playTarget={place.playTarget}
-        selection={place.chip}
+        playTarget={transport.playTarget}
+        selection={chip}
         hint={
           place.showTip && mode === "read"
             ? { text: "Tap an ayah to play from it, or two for a range.", onDismiss: place.dismissTip }
@@ -504,6 +559,10 @@ const QuranApp = () => {
           script={reading.shownScript}
           onChange={(mistake) => marks.setMistake(marking.surah, marking.ayah, marking.word, mistake)}
           onClose={memorize.closeMarking}
+          onRepeat={() => {
+            memorize.closeMarking();
+            chooseWords({ surah: marking.surah, ayah: marking.ayah, passage: marking.passage }, marking.word);
+          }}
         />
       )}
       <ReciterSheet
@@ -531,24 +590,17 @@ const QuranApp = () => {
         wholeLabel={playlist ? "Whole playlist" : undefined}
         onOpenWords={() => {
           setShowRepeat(false);
-          setWordsOf(
-            place.marked ??
-              (shownTrackUrl
-                ? { surah: getTrackSurahNumber(shownTrackUrl), ayah: getActiveAyatNumber(shownTrackUrl) }
-                : { surah: viewSurahNumber, ayah: viewRange[0] })
-          );
+          const passage = playlist ? view.itemIndex : undefined;
+          const at: AyahPlace =
+            place.oneAyah ??
+            (shownTrackUrl
+              ? { surah: getTrackSurahNumber(shownTrackUrl), ayah: getActiveAyatNumber(shownTrackUrl), passage }
+              : { surah: viewSurahNumber, ayah: viewRange[0], passage });
+          chooseWords(at);
+          if (mushafLayout && !playlist) memorize.look(at.surah, at.ayah);
+          else scrollAyahIntoView(at.surah, at.ayah, at.passage);
         }}
       />
-      {wordsOf && (
-        <WordRepeatSheet
-          start={wordsOf}
-          onClose={() => setWordsOf(null)}
-          qariKey={qariKey}
-          script={reading.shownScript}
-          playbackRate={playbackRate}
-          onTakeSound={handlePause}
-        />
-      )}
       {tour.step && <TourCard step={tour.step} onNext={tour.next} onBack={tour.back} onSkip={tour.skip} />}
     </div>
   );

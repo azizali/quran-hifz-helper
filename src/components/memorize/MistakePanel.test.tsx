@@ -25,6 +25,7 @@ const Panel = ({ first }: { first: Mistake }) => {
         setMistake(next);
       }}
       onClose={onClose}
+      onRepeat={() => {}}
     />
   );
 };

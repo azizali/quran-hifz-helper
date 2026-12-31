@@ -23,9 +23,3 @@ export const spanOfPhrase = (stored: StoredTimings | undefined, wordCount: numbe
   // Words not timed on their own start together, so the phrase ends where the next one that does starts.
   return { start: starts[from], end: starts.slice(to + 1).find((start) => start > starts[to]) };
 };
-
-/** The phrase after a tap: the first word, then the last (either way round), then a new first word. */
-export const tapWord = (phrase: Phrase | null, word: number): Phrase =>
-  phrase && phrase.from === phrase.to && phrase.from !== word
-    ? { from: Math.min(phrase.from, word), to: Math.max(phrase.from, word) }
-    : { from: word, to: word };

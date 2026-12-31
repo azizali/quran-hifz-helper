@@ -30,7 +30,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     title: "Repeat to memorize",
-    text: "Play each ayah several times in a row, the whole range several times, or keep it going until you stop it. Repeat words loops just part of an ayah.",
+    text: "Play each ayah several times in a row, the whole range several times, or keep it going until you stop it. To loop only a few words, tap an ayah, then Words.",
     targets: at("repeat"),
   },
   {

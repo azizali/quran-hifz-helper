@@ -1,12 +1,16 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { audio, resetAudio } from "../test/fakePlayer";
 import { stubPhoneLayout } from "../test/phoneLayout";
+import { audioBorrower } from "./hooks/audioBorrower";
 import QuranApp from "./Player";
+import { loadAyahSound } from "./words/ayahSound";
 
 /** The whole app, used the ways docs/user-personas.md tells of. Only the sound is a fake. */
 
 vi.mock("./hooks/useQuranPlayer", async () => ({ default: (await import("../test/fakePlayer")).useFakePlayer }));
+
+vi.mock("./words/ayahSound", () => ({ loadAyahSound: vi.fn() }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -453,5 +457,153 @@ describe("the reviser", () => {
     const passage = within(document.querySelector<HTMLElement>('[data-passage="36"]')!);
     fireEvent.click(passage.getByRole("button", { name: "Ayah 1: mark revise" }));
     expect(saved("memorization")).toEqual({ 114: { 1: "revise" } });
+  });
+});
+
+describe("someone repeating a few words", () => {
+  const sounds: HTMLAudioElement[] = [];
+  beforeEach(() => {
+    sounds.length = 0;
+    localStorage.setItem("quranScript", '"naskh"');
+    vi.mocked(loadAyahSound).mockResolvedValue({ samples: new Float32Array(20_000).fill(0.5), sampleRate: 1000 });
+    URL.createObjectURL = vi.fn(() => "blob:clip");
+    URL.revokeObjectURL = vi.fn();
+    // jsdom plays nothing; it only has to say that it does.
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async function (this: HTMLAudioElement) {
+      if (!sounds.includes(this)) sounds.push(this);
+      this.dispatchEvent(new Event("play"));
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (this: HTMLAudioElement) {
+      this.dispatchEvent(new Event("pause"));
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const number = (n: number) => row(n).querySelector(".ayah-mark")!;
+  const word = (ayah: number, n: number) => row(ayah).querySelector(`[data-word="${n}"]`)!;
+  const chosen = () => [...document.querySelectorAll("[data-word][data-chosen]")].map((el) => el.getAttribute("data-word"));
+  const chooseWords = "Choose words of this ayah to repeat";
+  const mode = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  it("taps an ayah, Words, the first word and the last, and hears them until paused", async () => {
+    await open();
+    fireEvent.click(number(2));
+    press(chooseWords);
+    fireEvent.click(word(2, 1));
+    expect(chosen()).toEqual(["1", "2", "3"]);
+    button("Play words 2 to 4 of ayah 2, on repeat");
+    fireEvent.click(word(2, 2));
+    press("Play words 2 to 3 of ayah 2, on repeat");
+    await waitFor(() => expect(sounds).toHaveLength(1));
+    expect(sounds[0].loop).toBe(true);
+    expect(audioBorrower()).toBeTruthy();
+    press("Pause");
+    expect(audio.handlePlay).not.toHaveBeenCalled();
+    press("Clear: stop choosing words");
+    expect(audioBorrower()).toBeNull();
+    expect(document.querySelector("[data-word]")).toBeNull();
+    press("Play");
+    expect(audio.handlePlay).toHaveBeenCalledOnce();
+  });
+
+  it("moves to another ayah with a tap on it", async () => {
+    await open();
+    fireEvent.click(number(2));
+    press(chooseWords);
+    fireEvent.click(word(2, 0));
+    fireEvent.click(number(3));
+    expect(chosen()).toEqual([]);
+    expect(word(3, 0)).toBeTruthy();
+    expect(row(2).querySelector("[data-word]")).toBeNull();
+    button("Play ayah 3, on repeat");
+  });
+
+  it("marks no mistake meanwhile in Memorize, and hides the ayah again", async () => {
+    await open();
+    mode("Memorize");
+    const isHidden = (n: number) => row(n).querySelector(".ayat-concealed") !== null;
+    fireEvent.click(number(2));
+    press(chooseWords);
+    expect(isHidden(2)).toBe(false);
+    fireEvent.click(word(2, 1));
+    fireEvent.click(word(2, 1));
+    button("Play word 2 of ayah 2, on repeat");
+    expect(saved("mistakes")).toBeFalsy();
+    press("Clear: stop choosing words");
+    expect(isHidden(2)).toBe(true);
+  });
+
+  it("repeats from a word held for its mistake", async () => {
+    await open();
+    mode("Memorize");
+    fireEvent.click(row(2).querySelector(".ayat-arabic")!);
+    vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockReturnValue(document.body); // jsdom has no layout
+    Element.prototype.scrollBy = vi.fn();
+    vi.useFakeTimers();
+    fireEvent.pointerDown(word(2, 2));
+    act(() => void vi.advanceTimersByTime(600));
+    vi.useRealTimers();
+    press("Repeat from here");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    button("Play words 3 to 4 of ayah 2, on repeat");
+  });
+
+  it("gets there from the Repeat sheet, and works on mushaf pages", async () => {
+    localStorage.setItem("pageLayout", '"madani15"');
+    render(<QuranApp />);
+    await waitFor(() => expect(document.querySelector(".mushaf-ayah[data-ayah='1']")).toBeTruthy());
+    press(/^Repeat settings/);
+    press(/^Repeat words/);
+    const at = (n: number) => document.querySelector(`.mushaf-ayah[data-surah="1"][data-ayah="1"] [data-word="${n}"]`)!;
+    await waitFor(() => expect(at(1)).toBeTruthy());
+    fireEvent.click(at(1));
+    fireEvent.click(at(2));
+    expect(chosen()).toEqual(["1", "2"]);
+    button("Play words 2 to 3 of ayah 1, on repeat");
+  });
+
+  it("chooses words in a playlist's passage, and lets go when a passage is played", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("tab", { name: /^Playlist/ }));
+    press(/^Juz 30,/);
+    fireEvent.click(sheet().getByRole("button", { name: "Play" }));
+    await waitFor(() => expect(row(2)?.querySelector(".ayat-arabic")).toBeTruthy());
+    fireEvent.click(row(2));
+    press(chooseWords);
+    fireEvent.click(word(2, 0));
+    expect(chosen().length).toBeGreaterThan(1);
+    fireEvent.click(row(3));
+    button("Play ayah 3, on repeat");
+    fireEvent.click(screen.getAllByRole("button", { name: /^Play passage 2,/ })[0]);
+    expect(document.querySelector("[data-choosing]")).toBeNull();
+  });
+
+  it("says when the reciter's words are not timed, and still repeats the ayah", async () => {
+    localStorage.setItem("surahNumber", "10");
+    localStorage.setItem("ayatRange", "[1,1]"); // Alafasy's timings count another number of words here
+    render(<QuranApp />);
+    await waitFor(() => expect(row(1).querySelector(".ayat-arabic")).toBeTruthy());
+    press(chooseWords);
+    await screen.findByText(/not timed here/);
+    fireEvent.click(word(1, 0));
+    expect(chosen()).toEqual([]);
+    press("Play ayah 1, on repeat");
+    await waitFor(() => expect(sounds).toHaveLength(1));
+  });
+
+  it("tries again after the recording could not be had, and stops when the recitation starts", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(loadAyahSound).mockRejectedValueOnce(new Error("offline"));
+    const app = await open();
+    fireEvent.click(number(2));
+    press(chooseWords);
+    await screen.findByText(/^Could not load the audio/);
+    press("Play ayah 2, on repeat");
+    await waitFor(() => expect(sounds).toHaveLength(1));
+    audio.isPlaying = true;
+    app.rerender(<QuranApp />);
+    await waitFor(() => expect(audioBorrower()).toBeNull());
+    expect(document.querySelector("[data-word]")).toBeNull();
   });
 });

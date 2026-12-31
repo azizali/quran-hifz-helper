@@ -28,6 +28,7 @@ export const looksSame = (page: MushafPage, a: PageView, b: PageView) => {
   if (openA !== openB && (isOn(openA) || isOn(openB))) return false;
   const [focusA, focusB] = [a.memorize?.focus, b.memorize?.focus];
   if (focusA !== focusB && (isOn(focusA) || isOn(focusB))) return false;
+  if (a.choice !== b.choice && (isOn(a.choice) || isOn(b.choice))) return false;
   return ayat.every(
     ([surah, ayah]) =>
       a.stateOf(surah, ayah) === b.stateOf(surah, ayah) &&

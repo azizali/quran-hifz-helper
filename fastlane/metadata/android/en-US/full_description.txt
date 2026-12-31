@@ -2,7 +2,7 @@ Hifz Helper is a Quran player built for memorization. Pick a surah or a range of
 
 REPEAT UNTIL IT STICKS
 • Loop a single ayah, a range, a whole surah or a playlist for as long as you like, until you stop it
-• Loop just a few words of an ayah: tap the first word and the last
+• Loop just a few words of an ayah: tap it, then Words, then the first word and the last
 • Or set exact counts: each ayah up to 20 times in a row, and the whole passage up to 20 times
 • Play any ayah range within a surah, or tap an ayah to start from it
 • Always know where you are: "Ayah 5 · play 2 of 3 · pass 4 of 10"

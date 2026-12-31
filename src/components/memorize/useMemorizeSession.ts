@@ -74,7 +74,7 @@ export const useMemorizeSession = ({ active, surah, ayatRange, passages, listKey
     const marked = mistakesOf(tapped, ayah)?.[word.index];
     if (hold) {
       if (!marked) marks.setMistake(tapped, ayah, word.index, "word");
-      return setMarking({ surah: tapped, ayah, word: word.index, text: word.text });
+      return setMarking({ ...place, word: word.index, text: word.text });
     }
     marks.setMistake(tapped, ayah, word.index, marked ? null : "word");
     setMarking(null);
@@ -129,6 +129,10 @@ export const useMemorizeSession = ({ active, surah, ayatRange, passages, listKey
     hideHere: () => here && setShown([here], false),
     markAndAdvance,
     lookAt,
+    /** The mark bar speaks for this ayah next. */
+    focusOn: setFocus,
+    /** Asks the surah pages to bring an ayah into sight. */
+    look: (surahNumber: number, ayah: number) => setLookAt({ surah: surahNumber, ayah }),
     pageMarks,
     /** The counts above the list and its Show all or Hide all; none while reading. */
     summary: active

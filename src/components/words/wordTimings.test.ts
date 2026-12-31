@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spanOfPhrase, tapWord } from "./wordTimings";
+import { spanOfPhrase } from "./wordTimings";
 
 describe("spanOfPhrase", () => {
   // Words start at 0.1, 0.5, 0.5 (not timed on its own) and 2 seconds.
@@ -22,19 +22,5 @@ describe("spanOfPhrase", () => {
     expect(spanOfPhrase(null, 4, { from: 0, to: 1 })).toBeNull();
     expect(spanOfPhrase(undefined, 4, { from: 0, to: 1 })).toBeNull();
     expect(spanOfPhrase(stored, 5, { from: 0, to: 1 })).toBeNull();
-  });
-});
-
-describe("tapWord", () => {
-  it("chooses the first word, then the last, either way round", () => {
-    const first = tapWord(null, 4);
-    expect(first).toEqual({ from: 4, to: 4 });
-    expect(tapWord(first, 7)).toEqual({ from: 4, to: 7 });
-    expect(tapWord(first, 2)).toEqual({ from: 2, to: 4 });
-  });
-
-  it("starts again after a whole phrase, and keeps one word tapped twice", () => {
-    expect(tapWord({ from: 2, to: 4 }, 6)).toEqual({ from: 6, to: 6 });
-    expect(tapWord({ from: 2, to: 2 }, 2)).toEqual({ from: 2, to: 2 });
   });
 });

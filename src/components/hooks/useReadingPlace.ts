@@ -112,6 +112,8 @@ export const useReadingPlace = ({ player, playlist, view, mode }: Params) => {
       selection.clear();
       letGo();
     },
+    /** The one ayah selected, as a start or as the whole range. */
+    oneAyah: selection.oneAyah,
     marked: selection.selected,
     markedAyah: selection.selectedAyah,
     markedTrackUrl: selection.markedTrackUrl,

@@ -7,6 +7,7 @@ import type { AyahPlace } from "../memorize/shownAyat";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
 import AyahRow, { type AyahMarkState } from "./AyahRow";
 import { describeAyahTap } from "../hooks/useAyahSelection";
+import { isChoosingIn, type ChoosingWords } from "../words/wordChoice";
 import type { PlayerMode } from "./RangeBar";
 
 interface AyatListProps {
@@ -31,6 +32,8 @@ interface AyatListProps {
   /** The word open in the mistake panel. */
   marking: MarkedPlace | null;
   onMemorizeTap: (tap: MemorizeTap) => void;
+  /** Set while words are being chosen: a tap on another ayah moves that there. */
+  choosing?: ChoosingWords;
   script: QuranScript;
   textVariant: TextVariant;
   /** Translation shown under each ayah, or null for Arabic only. */
@@ -61,6 +64,7 @@ export const AyatList: React.FC<AyatListProps> = ({
   memorization,
   marking,
   onMemorizeTap,
+  choosing,
   script,
   textVariant,
   translation,
@@ -92,6 +96,7 @@ export const AyatList: React.FC<AyatListProps> = ({
     <ol
       ref={listRef}
       data-ayat-list
+      data-choosing-words={choosing ? "" : undefined}
       className="player-list min-h-0 flex-1 overflow-y-auto"
       style={{ "--ayah-scale": textScale } as React.CSSProperties}
       aria-label="Ayat"
@@ -101,7 +106,8 @@ export const AyatList: React.FC<AyatListProps> = ({
         const place = { surah: surahNumber, ayah: n };
         const selected = n >= start && n <= end;
         const track = selected ? tracksToPlay[n - start] : undefined;
-        const isSelected = selectedAyah === n;
+        const isChoosing = isChoosingIn(choosing?.choice, place);
+        const isSelected = selectedAyah === n || isChoosing;
         // The playing ayah stays marked beside a start tapped while listening.
         const isActive = isSelected || Boolean(track && track.trackUrl === activeTrackUrl);
         const isEdge = selected && start !== end && (n === start || n === end);
@@ -126,14 +132,15 @@ export const AyatList: React.FC<AyatListProps> = ({
             rangeEdge={[isFrom && "from", isTo && "to"].filter(Boolean).join(" ")}
             edgeLabel={isEdge ? (isFrom ? "From" : "To") : undefined}
             onPlay={() => onTapAyah(n)}
-            playLabel={describeAyahTap(n, selectedAyah, isPlaying && Boolean(track))}
+            playLabel={choosing ? `Choose words of ayah ${n}` : describeAyahTap(n, selectedAyah, isPlaying && Boolean(track))}
             memorizing={memorizing}
             hidden={hidden}
             status={memorization.statusOf(surahNumber, n)}
             mistakes={memorization.mistakesOf(surahNumber, n)}
             openWord={marking?.ayah === n ? marking.word : undefined}
+            choosing={isChoosing ? choosing : undefined}
             onTapWord={
-              memorizing
+              memorizing && !choosing
                 ? (word, hold) => onMemorizeTap({ ...place, word, hold })
                 : undefined
             }

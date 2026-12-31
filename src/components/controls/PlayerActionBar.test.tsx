@@ -39,8 +39,8 @@ describe("PlayerActionBar selection", () => {
   });
 
   it("keeps the chip line for a marked start, which says what to tap next", () => {
-    renderBar({ label: "From 3", next: "Tap where the range ends", clearLabel: "Clear the start at ayah 3", onClear: vi.fn() });
+    renderBar({ label: "From 3", next: "Tap the last ayah", clearLabel: "Clear the start at ayah 3", onClear: vi.fn() });
     expect(screen.getByText("From 3")).toBeTruthy();
-    expect(screen.getByText("Tap where the range ends")).toBeTruthy();
+    expect(screen.getByText("Tap the last ayah")).toBeTruthy();
   });
 });

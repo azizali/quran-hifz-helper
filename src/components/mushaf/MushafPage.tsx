@@ -7,6 +7,7 @@ import MarkedWord from "../memorize/MarkedWord";
 import { describeMemorizeAyah, type MarkedPlace } from "../memorize/memorizeTaps";
 import type { AyahPlace } from "../memorize/shownAyat";
 import { countMistakes, type AyahMistakes } from "../memorize/mistakes";
+import { choosingStep, chosenAs, isChoosingIn, type WordChoice } from "../words/wordChoice";
 import type { QuranScript } from "../quranText";
 import { looksSame } from "./looksSame";
 import type { MushafGroup, MushafLine, MushafPage as MushafPageData } from "./mushafLayouts";
@@ -45,6 +46,8 @@ export type PageView = {
     /** The ayah the mark bar is for. */
     focus: AyahPlace | null;
   };
+  /** The ayah whose words are being chosen to repeat, and those chosen. */
+  choice?: WordChoice;
   /** Which mushaf the page comes from: it sets the digits of the page number. */
   script: QuranScript;
 };
@@ -67,11 +70,13 @@ type PageProps = {
   active: string;
 };
 
-const Group = ({ group, state, ranged, memorize, trackUrl, passage, markLabel, isLast }: {
+const Group = ({ group, state, ranged, memorize, choice, trackUrl, passage, markLabel, isLast }: {
   group: MushafGroup;
   state: AyahState;
   ranged: boolean;
   memorize?: PageView["memorize"];
+  /** Set on the ayah whose words are being chosen. */
+  choice?: WordChoice;
   trackUrl?: string;
   passage?: number;
   markLabel?: string;
@@ -83,10 +88,10 @@ const Group = ({ group, state, ranged, memorize, trackUrl, passage, markLabel, i
   const status = marks?.statusOf(surah, ayah);
   const mistakes = marks?.mistakesOf(surah, ayah);
   const hidden = state === "concealed";
-  // A shown ayah's words are each a button, to mark one wrong.
-  const marking = Boolean(marks) && !hidden;
+  // A shown ayah's words are each a button, to mark one wrong or to choose it.
+  const wordsTakeTaps = Boolean(choice ?? marks) && !hidden;
   const focused = marks?.focus?.surah === surah && marks.focus.ayah === ayah;
-  const label = marks ? describeMemorizeAyah(ayah, hidden, status, countMistakes(mistakes)) : `Ayah ${ayah}`;
+  const label = choice ? `Ayah ${ayah}. Left and right arrows move between its words.` : marks ? describeMemorizeAyah(ayah, hidden, status, countMistakes(mistakes)) : `Ayah ${ayah}`;
   return (
     <span
       className="mushaf-ayah"
@@ -96,14 +101,16 @@ const Group = ({ group, state, ranged, memorize, trackUrl, passage, markLabel, i
       data-status={status}
       data-focused={focused || undefined}
       data-ranged={ranged || undefined}
+      data-choosing={choice && choosingStep(choice)}
     >
       {group.words.map((word, i) => {
         const startsAyah = mine && i === 0 && group.startsAyah;
         const closesLine = isLast && i === group.words.length - 1;
         const isMark = mine && word.isEnd && markLabel !== undefined;
-        const place = marks && !word.isEnd && firstWord !== null ? firstWord + i : undefined;
+        const place = (marks || choice) && !word.isEnd && firstWord !== null ? firstWord + i : undefined;
         const mistake = place === undefined ? undefined : mistakes?.[place];
         const open = marks?.marking;
+        const chosen = choice && place !== undefined ? chosenAs(choice, place) : undefined;
         const isOpen = open?.surah === surah && open.ayah === ayah && open.word === place;
         return (
           <span key={i} className="contents">
@@ -111,6 +118,8 @@ const Group = ({ group, state, ranged, memorize, trackUrl, passage, markLabel, i
               className={word.isEnd ? "w e" : "w"}
               data-last={closesLine || undefined}
               data-word={place}
+              data-chosen={chosen}
+              aria-pressed={choice && place !== undefined ? Boolean(chosen) : undefined}
               // The first word of an ayah stands for it: playback scrolls to it, the keyboard stops on it.
               {...(startsAyah
                 ? {
@@ -123,7 +132,7 @@ const Group = ({ group, state, ranged, memorize, trackUrl, passage, markLabel, i
                   }
                 : isMark
                   ? { "data-mark": true, role: "button", tabIndex: 0, "aria-label": markLabel }
-                  : marking && place !== undefined
+                  : wordsTakeTaps && place !== undefined
                     ? { role: "button", tabIndex: -1 }
                     : null)}
             >
@@ -177,6 +186,7 @@ const Line = ({ line, view, active }: { line: MushafLine; view: PageView; active
             state={state}
             ranged={playable && Boolean(view.inRange?.(line.surah, group.ayah))}
             memorize={playable ? view.memorize : undefined}
+            choice={playable && isChoosingIn(view.choice, { surah: line.surah, ayah: group.ayah }) ? view.choice : undefined}
             trackUrl={playable ? view.trackUrlOf(line.surah, group.ayah) : undefined}
             passage={playable && group.startsAyah ? view.passageStartAt?.(line.surah, group.ayah) : undefined}
             markLabel={playable ? view.markLabel?.(group.ayah, line.surah) : undefined}

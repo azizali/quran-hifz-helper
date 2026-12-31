@@ -10,6 +10,7 @@ import { PlayIcon } from "../icons/ControlIcons";
 import type { MarkedPlace, MemorizeTap } from "../memorize/memorizeTaps";
 import type { AyahPlace } from "../memorize/shownAyat";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
+import { isChoosingIn, type ChoosingWords } from "../words/wordChoice";
 import { isWholeSurah, itemAyahCount, type PlaylistItem } from "./playlists";
 import type { PlaylistQueue } from "./playlistQueue";
 
@@ -33,6 +34,8 @@ type PlaylistAyatListProps = {
   /** The word open in the mistake panel. */
   marking: MarkedPlace | null;
   onMemorizeTap: (tap: MemorizeTap) => void;
+  /** Set while words are being chosen: a tap on another ayah moves that there. */
+  choosing?: ChoosingWords;
   script: QuranScript;
   textVariant: TextVariant;
   translation: Translation | null;
@@ -60,6 +63,7 @@ const PassageSection = ({
   memorization,
   marking,
   onMemorizeTap,
+  choosing,
   script,
   textVariant,
   translation,
@@ -106,8 +110,9 @@ const PassageSection = ({
         {Array.from({ length: count }, (_, offset) => {
           const n = from + offset;
           const index = n - 1;
-          const isActive = active?.passage === itemIndex && active.offset === offset;
           const place = { surah: surah.number, ayah: n, passage: itemIndex };
+          const isChoosing = isChoosingIn(choosing?.choice, place);
+          const isActive = isChoosing || (active?.passage === itemIndex && active.offset === offset);
           const hidden = memorizing && !isShown(place);
           return (
             <AyahRow
@@ -123,14 +128,15 @@ const PassageSection = ({
               inRange
               rangeEdge={[n === from && "from", n === to && "to"].filter(Boolean).join(" ")}
               onPlay={() => onTapAyah(itemIndex, offset)}
-              playLabel={`${isPlaying ? "Play" : "Start from"} ${surah.name} ayah ${n}`}
+              playLabel={`${choosing ? "Choose words of" : isPlaying ? "Play" : "Start from"} ${surah.name} ayah ${n}`}
               memorizing={memorizing}
               hidden={hidden}
               status={memorization.statusOf(surah.number, n)}
               mistakes={memorization.mistakesOf(surah.number, n)}
               openWord={marking?.surah === surah.number && marking.ayah === n ? marking.word : undefined}
+              choosing={isChoosing ? choosing : undefined}
               onTapWord={
-                memorizing
+                memorizing && !choosing
                   ? (word, hold) => onMemorizeTap({ ...place, word, hold })
                   : undefined
               }
@@ -166,6 +172,7 @@ export const PlaylistAyatList = ({
   return (
     <ol
       data-ayat-list
+      data-choosing-words={rest.choosing ? "" : undefined}
       className="player-list min-h-0 flex-1 overflow-y-auto"
       style={{ "--ayah-scale": textScale } as React.CSSProperties}
       aria-label="Ayat of the playlist"

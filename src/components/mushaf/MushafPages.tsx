@@ -8,6 +8,7 @@ import type { AyahPlace } from "../memorize/shownAyat";
 import { getActiveAyatNumber, getTrackSurahNumber } from "../utils";
 import BackToAyah from "./BackToAyah";
 import { MushafPage, type PageView } from "./MushafPage";
+import { CHOOSE_TIP, type ChoosingWords } from "../words/wordChoice";
 import { ayahKey, pageHasAyah } from "./mushafView";
 import type { AyahRef } from "./mushafFlow";
 import { findMushafLayout, type MushafLayout } from "./mushafLayouts";
@@ -45,6 +46,8 @@ type MushafPagesProps = {
   memorize: PageView["memorize"];
   /** A tap on an ayah's words in Memorize mode. */
   onMemorizeTap: (tap: MemorizeTap) => void;
+  /** Set while words are being chosen: a tap on another ayah moves that there. */
+  choosing?: ChoosingWords;
   /** Page zoom, 1 = the page fits the screen. Pinching the pages changes it. */
   zoom: number;
   onZoomChange: (zoom: number) => void;
@@ -85,6 +88,7 @@ export const MushafPages = ({
   isShown,
   memorize,
   onMemorizeTap,
+  choosing,
   zoom,
   onZoomChange,
 }: MushafPagesProps) => {
@@ -134,6 +138,8 @@ export const MushafPages = ({
   );
   const loadedPages = useMemo(() => flow.pages.flatMap((p) => (p.data ? [p.data] : [])), [flow.pages]);
 
+  // The choice alone, which stays the same object until a tap changes it.
+  const choice = choosing?.choice;
   const view = useMemo<PageView>(
     () => ({
       stateOf: (surah, ayah) => {
@@ -149,10 +155,12 @@ export const MushafPages = ({
       },
       inRange: range ? (surah, ayah) => surah === range.surah && ayah >= range.start && ayah <= range.end : undefined,
       script,
-      markLabel: (ayah, surah) => describeAyahTap(ayah, surah === selected?.surah ? selected.ayah : null, false),
+      choice,
+      markLabel: (ayah, surah) =>
+        choice ? `Choose words of ayah ${ayah}` : describeAyahTap(ayah, surah === selected?.surah ? selected.ayah : null, false),
       memorize,
     }),
-    [range, memorizing, isShown, trackOf, selected, script, memorize]
+    [range, memorizing, isShown, trackOf, selected, script, memorize, choice]
   );
 
   const taps = useMushafTaps({
@@ -165,12 +173,14 @@ export const MushafPages = ({
       },
     }),
     onMemorizeTap,
+    choosing,
   });
 
   return (
     <div
       ref={rootRef}
       data-ayat-list
+      data-choosing-words={choosing ? "" : undefined}
       data-script={script}
       data-layout={layout}
       data-memorizing={memorizing || undefined}
@@ -182,7 +192,7 @@ export const MushafPages = ({
     >
       {memorizing && memorize && flow.ready && (
         <div className="mushaf-float" data-at="top">
-          <p className="mushaf-tip">{MEMORIZE_TIP}</p>
+          <p className="mushaf-tip">{choosing ? CHOOSE_TIP : MEMORIZE_TIP}</p>
         </div>
       )}
       {flow.ready ? (

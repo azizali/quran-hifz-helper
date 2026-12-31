@@ -4,6 +4,7 @@ import type { QuranScript } from "../quranText";
 import { useDialog } from "../ui/useDialog";
 import { useSheetDrag } from "../ui/useSheetDrag";
 import { splitWord } from "./letters";
+import { LoopIcon } from "../icons/ControlIcons";
 import MarkedWord from "./MarkedWord";
 import type { MarkedPlace } from "./memorizeTaps";
 import { mistakeIn, toggleLetter, type Mistake } from "./mistakes";
@@ -66,6 +67,8 @@ type MistakePanelProps = {
   script: QuranScript;
   onChange: (mistake: Mistake | null) => void;
   onClose: () => void;
+  /** Goes on to choose words to repeat, from this one. */
+  onRepeat: () => void;
 };
 
 /**
@@ -73,7 +76,7 @@ type MistakePanelProps = {
  * haraka. It covers the playback controls and leaves the page in reach, so the
  * next word can be tapped with the panel still open.
  */
-export const MistakePanel = ({ place, mistake, script, onChange, onClose }: MistakePanelProps) => {
+export const MistakePanel = ({ place, mistake, script, onChange, onClose, onRepeat }: MistakePanelProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const handleDrag = useSheetDrag(panelRef, onClose);
   useWordAbovePanel(panelRef, `${place.surah}:${place.ayah}:${place.word}`);
@@ -152,6 +155,14 @@ export const MistakePanel = ({ place, mistake, script, onChange, onClose }: Mist
             </span>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={onRepeat}
+          className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 text-sm font-semibold text-primary hover:border-primary hover:bg-indigo-50"
+        >
+          <LoopIcon width={16} height={16} />
+          Repeat from here
+        </button>
       </div>
     </div>
   );

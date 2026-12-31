@@ -6,7 +6,8 @@ import { createPhrasePlayer, type PhrasePlayer } from "./phrasePlayer";
 import type { Span } from "./wordTimings";
 
 type Params = {
-  trackUrl: TrackUrl;
+  /** The ayah's recording; null while no words are being chosen. */
+  trackUrl: TrackUrl | null;
   rate: number;
   /** Quiets the recitation before the words play. */
   onTakeSound: () => void;
@@ -28,6 +29,7 @@ export const usePhrasePlayer = ({ trackUrl, rate, onTakeSound }: Params) => {
   const key = `${trackUrl}#${attempt}`;
 
   useEffect(() => {
+    if (!trackUrl) return;
     const controller = new AbortController();
     loadAyahSound(trackUrl, controller.signal).then(
       (sound) => !controller.signal.aborted && setLoaded({ key, sound }),
@@ -40,13 +42,17 @@ export const usePhrasePlayer = ({ trackUrl, rate, onTakeSound }: Params) => {
     return () => controller.abort();
   }, [trackUrl, key]);
 
-  useEffect(
-    () => () => {
-      playerRef.current?.release();
-      playerRef.current = null;
-    },
-    []
-  );
+  /** Stops, and gives the sound back to the recitation. */
+  const release = () => {
+    const player = playerRef.current;
+    playerRef.current = null;
+    heldRef.current = "";
+    player?.release();
+    setIsPlaying(false);
+    setPlayFailed(false);
+  };
+  // Another ayah or reciter, or no more words to choose.
+  useEffect(() => () => release(), [trackUrl]);
 
   const sound = loaded?.key === key ? loaded.sound : undefined;
   const pause = () => playerRef.current?.pause();
@@ -65,8 +71,11 @@ export const usePhrasePlayer = ({ trackUrl, rate, onTakeSound }: Params) => {
       started = player.start({ wav, title, album, rate });
     }
     started.catch((error) => {
+      if (playerRef.current !== player) return; // let go of meanwhile
       if (heldRef.current === wanted) heldRef.current = "";
-      if ((error as Error)?.name === "AbortError") return; // paused, or another phrase, before it began
+      const { name } = error as Error;
+      // Paused, or another phrase, before it began; or too long after the tap, and the next tap will do.
+      if (name === "AbortError" || name === "NotAllowedError") return;
       console.error("Could not play the words:", error);
       setPlayFailed(true);
     });
@@ -78,6 +87,7 @@ export const usePhrasePlayer = ({ trackUrl, rate, onTakeSound }: Params) => {
     isPlaying,
     play,
     pause,
+    release,
     retry: () => {
       setPlayFailed(false);
       setAttempt((n) => n + 1);

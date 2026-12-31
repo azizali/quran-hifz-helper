@@ -196,17 +196,39 @@ body,
   }
 }
 
-/* Words to choose from, in Repeat words. */
-.repeat-words {
+/*
+ * Words being chosen to repeat (words/wordChoice.ts), in the list and on the
+ * mushaf pages: the other ayat fade, the ayah's words are underlined until one
+ * is tapped, the first stands solid until the last is known, and what will
+ * play is tinted.
+ */
+[data-choosing-words] .ayah-row:not([data-choosing]) > *,
+[data-choosing-words] .mushaf-ayah:not([data-choosing]) .w {
+  opacity: 0.4;
+}
+[data-choosing] {
+  -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
-.repeat-words [data-word] {
-  cursor: pointer;
+[data-choosing="none"] [data-word] {
+  text-decoration: underline dotted color-mix(in srgb, var(--color-indigo-500) 70%, transparent) 2px;
+  text-underline-offset: 0.45em;
 }
-.repeat-words [data-chosen] {
+[data-choosing] [data-chosen="rest"] {
   background: var(--color-indigo-100);
-  color: var(--color-indigo-900);
+}
+[data-choosing] [data-chosen="in"] {
+  background: var(--color-indigo-200);
+}
+[data-choosing] [data-chosen="start"] {
+  border-radius: 0.25rem;
+  background: var(--color-primary);
+}
+[data-choosing] [data-chosen="start"],
+/* Tajweed colours and the red of a mistake can't be read on it. */
+[data-choosing] [data-chosen="start"] *:not(i, .marked-word-ink) {
+  color: var(--color-on-primary) !important;
 }
 
 /* A script's name beside its look, in the Text and appearance sheet. Always this size: the text size setting is for the ayat. */
@@ -1488,6 +1510,34 @@ body,
 .mushaf-ayah[data-state="pending"] .w[data-mark] {
   background: var(--color-indigo-200);
   color: var(--color-primary);
+}
+
+/* The ayah whose words are being chosen: only what is chosen has a fill, whatever its state. */
+.mushaf-ayah[data-state][data-choosing] .w {
+  background: none;
+  box-shadow: none;
+  color: var(--color-slate-900);
+}
+
+.mushaf-ayah[data-state][data-choosing] .w[data-mark] {
+  color: var(--color-primary);
+}
+
+.mushaf-ayah[data-state][data-choosing="some"] .w {
+  text-decoration: none;
+}
+
+.mushaf-ayah[data-state][data-choosing] .w[data-chosen="rest"] {
+  background: var(--color-indigo-100);
+}
+
+.mushaf-ayah[data-state][data-choosing] .w[data-chosen="in"] {
+  background: var(--color-indigo-200);
+}
+
+.mushaf-ayah[data-state][data-choosing] .w[data-chosen="start"] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 /*

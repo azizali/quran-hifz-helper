@@ -2,6 +2,7 @@ import { useState } from "react";
 import { surahs } from "../../_main/config";
 import type { SURAH, TrackObject, TrackUrl } from "../../_main/types";
 import type { PlaylistQueue } from "../playlists/playlistQueue";
+import type { AyahPlace } from "../memorize/shownAyat";
 import { flagSchema } from "../savedData";
 import { useStoredValue } from "./useStoredValue";
 
@@ -15,6 +16,8 @@ export type SelectionChip = {
   next?: string;
   clearLabel: string;
   onClear: () => void;
+  /** Goes on to choose words of the ayah selected. */
+  onWords?: () => void;
 };
 
 /** What Play will play: shown on the button ("Play 9–30") and spoken by screen readers. */
@@ -191,7 +194,7 @@ export const useAyahSelection = ({
     chip = {
       // The surah fields still name another surah, so the chip names this one.
       label: isElsewhere ? `From ${startSurah.name} ${ayah}` : `From ${ayah}`,
-      next: "Tap where the range ends",
+      next: "Tap the last ayah",
       clearLabel: `Clear the start at ayah ${ayah}`,
       onClear: clear,
     };
@@ -210,7 +213,14 @@ export const useAyahSelection = ({
     playTarget = span;
   }
 
+  // The one ayah selected, wherever it is: its words can be chosen next.
+  const oneAyah: AyahPlace | null = playlist
+    ? playlistStart && { surah: playlistStart.surahNumber, ayah: playlistStart.ayah, passage: playlistStart.itemIndex }
+    : (pendingStart ?? (ayatRange[0] === ayatRange[1] ? { surah: surah.number, ayah: ayatRange[0] } : null));
+
   return {
+    /** The one ayah selected, as a start or as the whole range. */
+    oneAyah,
     /** An ayah is marked, waiting for the range's end or for Play. */
     hasSelection: pendingStart !== null || playlistStart !== null,
     /** The ayah marked as the start of a selection, in whichever surah it is. */

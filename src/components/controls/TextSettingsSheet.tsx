@@ -416,6 +416,17 @@ export const TextSettingsSheet = ({ open, onOpenChange, reading, look, onTakeTou
         </div>
 
         <p className="mt-3 text-center text-xs text-slate-500">Hifz Helper{version && ` · ${version}`}</p>
+        <p className="mt-1 text-center text-[11px] text-slate-500">
+          Word timings:{" "}
+          <a className="underline" href="https://huggingface.co/datasets/quranlab/quran-audio" target="_blank" rel="noopener noreferrer">
+            QuranLab
+          </a>{" "}
+          and{" "}
+          <a className="underline" href="https://github.com/cpfair/quran-align" target="_blank" rel="noopener noreferrer">
+            quran-align
+          </a>
+          , CC BY 4.0, adapted
+        </p>
       </SheetBody>
     </Sheet>
   );

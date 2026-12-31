@@ -59,6 +59,13 @@ export const RestartIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Words of a line, some of them chosen. */
+export const WordsIcon = (props: IconProps) => (
+  <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden="true" {...stroke} {...props}>
+    <path d="M4 5h16M4 12h3M17 12h3M4 19h16M10 9h4v6h-4z" />
+  </svg>
+);
+
 export const LoopIcon = (props: IconProps) => (
   <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden="true" {...stroke} strokeWidth={2} {...props}>
     <path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3" />

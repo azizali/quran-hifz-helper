@@ -10,6 +10,7 @@ import type { PlaylistQueue, QueuePlace } from "../playlists/playlistQueue";
 import { MEMORIZE_TIP, type MemorizeTap } from "../memorize/memorizeTaps";
 import type { AyahPlace } from "../memorize/shownAyat";
 import { MushafPage, type PageView } from "./MushafPage";
+import { CHOOSE_TIP, type ChoosingWords } from "../words/wordChoice";
 import { ayahKey, pageHasAyah } from "./mushafView";
 import { findMushafLayout, type MushafLayout, type MushafPage as MushafPageData } from "./mushafLayouts";
 import LoadingPages from "./LoadingPages";
@@ -36,6 +37,8 @@ type PlaylistMushafPagesProps = {
   memorize: PageView["memorize"];
   /** A tap on an ayah's words in Memorize mode. */
   onMemorizeTap: (tap: MemorizeTap) => void;
+  /** Set while words are being chosen: a tap on another ayah moves that there. */
+  choosing?: ChoosingWords;
   /** Page zoom, 1 = the page fits the screen. Pinching the pages changes it. */
   zoom: number;
   onZoomChange: (zoom: number) => void;
@@ -109,6 +112,7 @@ export const PlaylistMushafPages = ({
   isShown,
   memorize,
   onMemorizeTap,
+  choosing,
   zoom,
   onZoomChange,
 }: PlaylistMushafPagesProps) => {
@@ -128,6 +132,8 @@ export const PlaylistMushafPages = ({
   const activeItem = active && items[active.passage];
   const activeAyah = activeItem && active ? activeItem.ayatRange[0] + active.offset : 0;
 
+  // The choice alone, which stays the same object until a tap changes it.
+  const choice = choosing?.choice;
   const views = useMemo(
     () =>
       (blocks ?? []).map((block): PageView => {
@@ -141,6 +147,9 @@ export const PlaylistMushafPages = ({
           },
           script,
           memorize,
+          // Only in the passage it was opened in.
+          choice:
+            choice && block.slots.get(ayahKey(choice.surah, choice.ayah))?.passage === choice.passage ? choice : undefined,
           trackUrlOf: (surah, ayah) => {
             const slot = block.slots.get(ayahKey(surah, ayah));
             return slot && queue.ownTrackUrlAt(slot, currentItem);
@@ -151,7 +160,7 @@ export const PlaylistMushafPages = ({
           },
         };
       }),
-    [blocks, memorizing, memorize, isShown, queue, currentItem, script]
+    [blocks, memorizing, memorize, choice, isShown, queue, currentItem, script]
   );
 
   const fits = useMushafFit(rootRef, blocks);
@@ -173,12 +182,14 @@ export const PlaylistMushafPages = ({
       return { pages: block.pages, passage: slot.passage, select: () => onTapAyah(slot.passage, slot.offset) };
     },
     onMemorizeTap,
+    choosing,
   });
 
   return (
     <div
       ref={rootRef}
       data-ayat-list
+      data-choosing-words={choosing ? "" : undefined}
       data-script={script}
       data-layout={layout}
       data-memorizing={memorizing || undefined}
@@ -189,7 +200,7 @@ export const PlaylistMushafPages = ({
       onWheel={() => (touchedRef.current = true)}
       {...taps}
     >
-      {memorizing && blocks && <p className="mushaf-tip">{MEMORIZE_TIP}</p>}
+      {memorizing && blocks && <p className="mushaf-tip">{choosing ? CHOOSE_TIP : MEMORIZE_TIP}</p>}
       {blocks ? (
         <div ref={sheetRef} className="mushaf-sheet">
         {blocks.map((block, b) => {

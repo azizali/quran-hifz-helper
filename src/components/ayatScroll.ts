@@ -57,13 +57,17 @@ export const scrollPassageIntoView = (itemIndex: number, smooth = true) => {
   list.scrollTo({ top: Math.max(0, top), behavior: smooth ? scrollBehavior() : "auto" });
 };
 
-/** On mushaf pages, centres an ayah that is near or past the edge of the screen. */
-export const scrollAyahIntoView = (surah: number, ayah: number) => {
+/** Centres an ayah that is near or past the edge of the screen: on mushaf pages, or in a list (by its passage, in a playlist). */
+export const scrollAyahIntoView = (surah: number, ayah: number, passage?: number) => {
   const list = ayatList();
   // An ayah has no box of its own (its parts are laid out in the lines), so its first word is the target.
-  const word = list?.querySelector<HTMLElement>(`.mushaf-ayah[data-surah="${surah}"][data-ayah="${ayah}"] .w`);
+  const inPassage = passage === undefined ? "" : `[data-passage="${passage}"] `;
+  const word =
+    list?.querySelector<HTMLElement>(`.mushaf-ayah[data-surah="${surah}"][data-ayah="${ayah}"] .w`) ??
+    list?.querySelector<HTMLElement>(`${inPassage}[data-ayat="${ayah}"]`);
   if (!list || !word) return;
   const [box, at] = [list.getBoundingClientRect(), word.getBoundingClientRect()];
   if (at.top > box.top + 48 && at.bottom < box.bottom - 48) return;
-  word.scrollIntoView({ block: "center", behavior: scrollBehavior() });
+  // The start of an ayah too long to centre.
+  word.scrollIntoView({ block: at.height > box.height * 0.6 ? "start" : "center", behavior: scrollBehavior() });
 };

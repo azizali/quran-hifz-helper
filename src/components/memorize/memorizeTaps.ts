@@ -12,7 +12,7 @@ export type MemorizeTap = AyahPlace & {
 };
 
 /** The word open in the mistake panel. */
-export type MarkedPlace = { surah: number; ayah: number; word: number; text: string };
+export type MarkedPlace = AyahPlace & { word: number; text: string };
 
 /** Above the mushaf pages in Memorize mode. */
 export const MEMORIZE_TIP = "Tap an ayah to show it. Tap a wrong word to mark it; hold to pick a letter.";

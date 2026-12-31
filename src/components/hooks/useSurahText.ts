@@ -83,17 +83,17 @@ function useSurahFile<T>(path: string | null): T[] | null {
   return path ? ((cache.get(path) as T[] | undefined) ?? null) : null;
 }
 
-/** Returns the ayat text of a surah (index 0 = ayat 1), or null while loading. */
-export const useSurahText = (surahNumber: number, variant: TextVariant = "naskh") =>
-  useSurahFile<AyahText>(textPath(variant, surahNumber));
+/** Returns the ayat text of a surah (index 0 = ayat 1), or null while loading or for no surah. */
+export const useSurahText = (surahNumber: number | null, variant: TextVariant = "naskh") =>
+  useSurahFile<AyahText>(surahNumber === null ? null : textPath(variant, surahNumber));
 
 /** Returns one translation of a surah, or null while loading or when translations are off. */
 export const useSurahTranslation = (surahNumber: number, translationId: number | null) =>
   useSurahFile<string>(translationId === null ? null : translationPath(translationId, surahNumber));
 
-/** When each word starts in a reciter's recordings of a surah (index 0 = ayah 1), or null while loading. */
-export const useWordTimings = (surahNumber: number, qariKey: QariKey) =>
-  useSurahFile<StoredTimings>(timingsPath(qariKey, surahNumber));
+/** When each word starts in a reciter's recordings of a surah (index 0 = ayah 1), or null while loading or for no surah. */
+export const useWordTimings = (surahNumber: number | null, qariKey: QariKey) =>
+  useSurahFile<StoredTimings>(surahNumber === null ? null : timingsPath(qariKey, surahNumber));
 
 const AYAH_COUNTS = surahs.map((s) => s.numberOfAyats);
 

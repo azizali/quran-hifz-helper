@@ -49,18 +49,30 @@ const DismissButton = ({ label, onClick, className }: { label: string; onClick: 
 );
 
 /** What is selected, and Clear in a word: a reader who selected by accident looks for a way back. */
-const Chip = ({ label, next, clearLabel, onClear }: SelectionChip) => (
+const Chip = ({ label, next, clearLabel, onClear, onWords }: SelectionChip) => (
   <>
-    <span className="inline-flex h-8 min-w-0 shrink-0 items-center rounded-full bg-indigo-50 px-3 font-semibold text-indigo-900">
+    <span className="inline-flex h-8 max-w-[60%] shrink-0 items-center rounded-full bg-indigo-50 px-3 font-semibold text-indigo-900">
       <span className="truncate tabular-nums">{label}</span>
     </span>
-    {next && <span className="min-w-0 truncate">{next}</span>}
+    {next && <span className="line-clamp-2 min-w-0 leading-4">{next}</span>}
+    {onWords && (
+      <button
+        type="button"
+        onClick={onWords}
+        aria-label="Choose words of this ayah to repeat"
+        className="group -my-1.5 ml-auto inline-flex min-h-11 shrink-0 items-center"
+      >
+        <span className="inline-flex h-8 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 group-hover:border-primary group-hover:text-primary">
+          Words
+        </span>
+      </button>
+    )}
     <button
       type="button"
       onClick={onClear}
       aria-label={clearLabel}
       title={clearLabel}
-      className="-my-1.5 ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-primary hover:bg-indigo-50"
+      className={`-my-1.5 ${onWords ? "" : "ml-auto"} inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-primary hover:bg-indigo-50`}
     >
       <CloseIcon width={14} height={14} />
       Clear

@@ -6,6 +6,7 @@ import { wordsOfAyah } from "../memorize/letters";
 import MarkedWord from "../memorize/MarkedWord";
 import { useHold } from "../memorize/useHold";
 import { countMistakes, mistakesLabel, type AyahMistakes } from "../memorize/mistakes";
+import { chosenAs, choosingStep, type ChoosingWords } from "../words/wordChoice";
 import type { AyahText, QuranScript, TajweedSegment, Translation } from "../quranText";
 
 const Runs = ({ runs }: { runs: TajweedSegment[] }) =>
@@ -22,20 +23,27 @@ const Runs = ({ runs }: { runs: TajweedSegment[] }) =>
 /** Plain text, or tajweed runs with each rule's letters coloured. */
 const AyahWords = ({ text }: { text: AyahText }) => (typeof text === "string" ? text : <Runs runs={text} />);
 
-/** The ayah word by word, with its mistakes in red. A marked word gives up its tajweed colours for the red. */
-const MarkableWords = ({ text, mistakes, openWord, canMark }: {
+/** The ayah word by word, with its mistakes in red and the words chosen to repeat coloured. A marked word gives up its tajweed colours for the red. */
+const MarkableWords = ({ text, mistakes, openWord, canTap, choosing }: {
   text: AyahText;
   mistakes: AyahMistakes | undefined;
   openWord: number | undefined;
-  canMark: boolean;
+  canTap: boolean;
+  choosing?: ChoosingWords;
 }) =>
   wordsOfAyah(text).map((word, i) => {
     const mistake = mistakes?.[i];
     const isOpen = openWord === i;
+    const chosen = choosing && chosenAs(choosing.choice, i);
     return (
       <Fragment key={i}>
-        {i > 0 && " "}
-        <span data-word={i} {...(canMark ? { role: "button", tabIndex: -1 } : null)}>
+        {/* The space between two chosen words is coloured with them. */}
+        {i > 0 && (chosen && chosenAs(choosing.choice, i - 1) ? <span data-chosen={chosen}> </span> : " ")}
+        <span
+          data-word={i}
+          data-chosen={chosen}
+          {...(canTap ? { role: "button", tabIndex: -1, "aria-pressed": choosing && Boolean(chosen) } : null)}
+        >
           {mistake || isOpen ? <MarkedWord text={word.text} mistake={mistake} selected={isOpen} /> : <Runs runs={word.runs} />}
         </span>
       </Fragment>
@@ -89,6 +97,8 @@ export type AyahRowProps = {
   openWord?: number;
   /** In Memorize mode: a tap on a word marks it wrong, a hold opens it; a tap on a hidden ayah shows it. */
   onTapWord?: (word: { index: number; text: string }, hold?: boolean) => void;
+  /** Set on the ayah whose words are being chosen: its words take the taps, and mark no mistake. */
+  choosing?: ChoosingWords;
   /** Sets the ayah's status, or back to new when it has it already. */
   onMark: (status: MemorizationStatus) => void;
   onToggleReveal: () => void;
@@ -120,17 +130,24 @@ export const AyahRow = ({
   mistakes,
   openWord,
   onTapWord,
+  choosing,
   onMark,
   onToggleReveal,
 }: AyahRowProps) => {
   const statusKey = status ?? "new";
   const mistakeCount = memorizing ? countMistakes(mistakes) : 0;
   // Split into words only where a word can be marked or is.
-  const showsWords = memorizing && (mistakeCount > 0 || Boolean(onTapWord));
+  const showsWords = Boolean(choosing) || (memorizing && (mistakeCount > 0 || Boolean(onTapWord)));
+  const wordsTakeTaps = Boolean(choosing ?? onTapWord);
 
   /** In Memorize mode, a tap on the words is for them; anywhere else on the row it plays or selects. */
   const actOn = (target: EventTarget, hold = false) => {
     const element = target as HTMLElement;
+    if (choosing) {
+      const index = wordAt(target);
+      if (index !== undefined) choosing.onTapWord(index);
+      return;
+    }
     if (onTapWord && arabic && element.closest(".ayat-arabic")) {
       if (hidden) return hold ? undefined : onToggleReveal();
       const index = wordAt(target);
@@ -150,7 +167,7 @@ export const AyahRow = ({
       {arabic ? (
         <p className={`ayat-arabic ${textClass}`} data-script={script} lang="ar">
           {showsWords ? (
-            <MarkableWords text={arabic} mistakes={mistakes} openWord={openWord} canMark={Boolean(onTapWord) && !hidden} />
+            <MarkableWords text={arabic} mistakes={memorizing ? mistakes : undefined} openWord={openWord} canTap={wordsTakeTaps && !hidden} choosing={choosing} />
           ) : (
             <AyahWords text={arabic} />
           )}
@@ -204,10 +221,11 @@ export const AyahRow = ({
       data-in-range={inRange || undefined}
       data-range-edge={rangeEdge || undefined}
       data-active={isActive || undefined}
+      data-choosing={choosing && choosingStep(choosing.choice)}
       // Memorize mode tints the row by status, a shade apart on alternate rows.
       data-status={memorizing ? statusKey : undefined}
       data-alt={memorizing && index % 2 === 1 ? "" : undefined}
-      {...(onTapWord ? holding : null)}
+      {...(onTapWord && !choosing ? holding : null)}
       className={`ayah-row flex cursor-pointer border-b border-slate-200 last:border-b-0 ${rowClass}`}
     >
       <div className="ayat-gutter flex w-14 shrink-0 flex-col items-center pt-1.5">
@@ -220,16 +238,16 @@ export const AyahRow = ({
       <div className="min-w-0 flex-1 py-1.5 pr-3">
         {/* Keyboard target for the row; mouse and touch taps reach the row's onClick. */}
         <div
-          // In Memorize mode each word is a button of its own.
-          role={onTapWord ? "group" : "button"}
+          // While words are chosen, and in Memorize mode, each word is a button of its own.
+          role={wordsTakeTaps ? "group" : "button"}
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               actOn(e.target);
-            } else if (onTapWord) moveBetweenWords(e);
+            } else if (wordsTakeTaps) moveBetweenWords(e);
           }}
-          aria-label={onTapWord ? `Ayah ${n}. Left and right arrows move between its words.` : playLabel}
+          aria-label={wordsTakeTaps ? `Ayah ${n}. Left and right arrows move between its words.` : playLabel}
           aria-current={isActive ? "true" : undefined}
           className="rounded"
         >

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { PlayTarget, SelectionChip } from "../hooks/useAyahSelection";
-import { CloseIcon, LoopIcon, PanelOpenIcon, PauseIcon, PlayIcon, RestartIcon, SpinnerIcon } from "../icons/ControlIcons";
+import { CloseIcon, WordsIcon, LoopIcon, PanelOpenIcon, PauseIcon, PlayIcon, RestartIcon, SpinnerIcon } from "../icons/ControlIcons";
 
 type ControlsRailProps = {
   isPlaying: boolean;
@@ -14,7 +14,8 @@ type ControlsRailProps = {
   /** What is selected, to clear it from here too. */
   selection?: SelectionChip;
   onPause: () => void;
-  onRestart: () => void;
+  /** None while words repeat: the recitation is not what plays. */
+  onRestart?: () => void;
   onOpenRepeat: () => void;
   onShowControls: () => void;
   startingAyatNumber: number;
@@ -103,7 +104,18 @@ export const ControlsRail = ({
           <CloseIcon />
         </button>
       )}
-      <button
+      {selection?.onWords && (
+        <button
+          type="button"
+          onClick={selection.onWords}
+          data-label="Repeat words of this ayah"
+          aria-label="Choose words of this ayah to repeat"
+          className={`${button} text-slate-700 hover:bg-indigo-50 hover:text-primary`}
+        >
+          <WordsIcon />
+        </button>
+      )}
+      {onRestart && <button
         type="button"
         onClick={onRestart}
         data-label={`Restart from ${startingAyatNumber}`}
@@ -111,7 +123,7 @@ export const ControlsRail = ({
         className={`${button} text-slate-700 hover:bg-indigo-50 hover:text-primary`}
       >
         <RestartIcon />
-      </button>
+      </button>}
       <button
         type="button"
         onClick={onOpenRepeat}

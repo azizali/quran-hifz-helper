@@ -87,7 +87,7 @@ describe("useAyahSelection in a surah", () => {
 
     expect(result.current.selectedAyah).toBe(9);
     expect(result.current.hasSelection).toBe(true);
-    expect(result.current.chip).toMatchObject({ label: "From 9", next: "Tap where the range ends" });
+    expect(result.current.chip).toMatchObject({ label: "From 9", next: "Tap the last ayah" });
     expect(result.current.playTarget).toMatchObject({ text: "9–30", spoken: "ayahs 9 to 30" });
   });
 
