@@ -87,6 +87,21 @@ const measureShift = (ctx: CanvasRenderingContext2D, family: string, parts: Word
 };
 
 /**
+ * The width of the word on the page without its colours. Not taken from the
+ * canvas, which spaces some words differently: in the IndoPak font it leaves
+ * the space before a stop sign (ؕ ۚ ۖ) that the page closes up.
+ */
+const plainWidthOf = (element: HTMLElement, word: string) => {
+  const plain = element.cloneNode(false) as HTMLElement;
+  plain.textContent = word;
+  plain.style.cssText = "position: absolute; visibility: hidden; white-space: nowrap";
+  element.after(plain);
+  const width = parseFloat(getComputedStyle(plain).width);
+  plain.remove();
+  return width;
+};
+
+/**
  * Measures a drawn word. `harakat` are the parts (places in `parts`) whose
  * haraka alone is marked, and `element` is the word with its colours on.
  */
@@ -97,8 +112,7 @@ export const measureHarakaFit = (element: HTMLElement, parts: WordPart[], haraka
 
   const { fontFamily, fontSize, width } = getComputedStyle(element);
   const word = parts.map((p) => p.text).join("");
-  prepare(ctx, fontFamily);
-  const change = parseFloat(width) / parseFloat(fontSize) - ctx.measureText(word).width / SIZE;
+  const change = (parseFloat(width) - plainWidthOf(element, word)) / parseFloat(fontSize);
   if (Math.abs(change) > MAX_WIDTH_CHANGE) return { ...none, whole: true };
 
   return {
