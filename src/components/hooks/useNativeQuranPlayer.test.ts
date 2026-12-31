@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SetQueueOptions } from "../../native-audio";
 import { getActiveAyatNumber } from "../utils";
+import { borrowAudio } from "./audioBorrower";
 import useNativeQuranPlayer from "./useNativeQuranPlayer";
 
 /** Stands in for the Swift and Kotlin plugin: it keeps the queue and reports what they report. */
@@ -192,5 +193,25 @@ describe("the native player", () => {
     expect(player.current.hasStarted).toBe(false);
     await pressPlay(player);
     expect(state.ids).toHaveLength(4);
+  });
+
+  it("gives the sound up to repeated words, then goes on from its ayah with its own queue", async () => {
+    const player = open();
+    await pressPlay(player);
+    const queues = plugin.setQueue.mock.calls.length;
+    const at = ayah(player);
+    let giveBack = () => {};
+    act(() => void (giveBack = borrowAudio({ play: () => {}, pause: () => {} })));
+    expect(player.current.isPlaying).toBe(false);
+    act(() => {
+      device.emit("trackChanged", { index: 0, trackId: "words:a.wav" });
+      device.emit("playbackState", { isPlaying: true });
+    });
+    expect(player.current.isPlaying).toBe(false);
+    expect(ayah(player)).toBe(at);
+    act(() => giveBack());
+    await pressPlay(player);
+    expect(plugin.setQueue.mock.calls.length).toBe(queues + 1);
+    expect(ayah(player)).toBe(at);
   });
 });

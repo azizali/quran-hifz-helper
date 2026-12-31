@@ -6,6 +6,7 @@ import { NativeQuranAudio, type QueueTrack } from "../../native-audio";
 import type { SelectionRange } from "../controls/libraryTypes";
 import { samePlayback, type Playlist } from "../playlists/playlists";
 import { scrollTrackIntoView } from "../utils";
+import { audioBorrower, subscribeToBorrowing } from "./audioBorrower";
 import { baseTrackUrl, expandForQueue, REPEAT_FOREVER, useRepeatSettings } from "./quranPlayer/repeatSettings";
 import { queueToTrack, trackToQueue, type SeekTo, type SubscribeToPosition } from "./quranPlayer/position";
 import { freshRepeatCounters, type RepeatCounters } from "./quranPlayer/useAudioElementEvents";
@@ -224,6 +225,7 @@ const useNativeQuranPlayer = () => {
   useEffect(() => {
     const handles = [
       NativeQuranAudio.addListener("trackChanged", ({ trackId }) => {
+        if (audioBorrower()) return;
         const trackUrl = baseTrackUrl(trackId) as TrackUrl;
         activeTrackUrlRef.current = trackUrl;
         setActiveTrackUrl(trackUrl);
@@ -231,6 +233,7 @@ const useNativeQuranPlayer = () => {
         scrollTrackIntoView(trackUrl);
       }),
       NativeQuranAudio.addListener("playbackState", ({ isPlaying: playing }) => {
+        if (audioBorrower()) return;
         isPlayingRef.current = playing;
         setIsPlaying(playing);
         if (playing) {
@@ -239,12 +242,14 @@ const useNativeQuranPlayer = () => {
         }
       }),
       NativeQuranAudio.addListener("queueEnded", () => {
+        if (audioBorrower()) return;
         isPlayingRef.current = false;
         endedRef.current = true;
         setIsPlaying(false);
       }),
       NativeQuranAudio.addListener("playbackError", ({ message }) => {
         console.error("Native playback error:", message);
+        if (audioBorrower()) return;
         setBuildError(QUEUE_ERROR_MESSAGE);
       }),
     ];
@@ -253,6 +258,32 @@ const useNativeQuranPlayer = () => {
       handles.forEach((handle) => handle.then((h) => h.remove()));
     };
   }, [publishQueueIndex]);
+
+  // Repeated words use the same player, which holds one queue: this one is gone
+  // from then on, and the next play sets it again, from the ayah it had reached.
+  const wholeRef = useRef(repeat.whole);
+  useEffect(() => {
+    wholeRef.current = repeat.whole;
+  }, [repeat.whole]);
+  useEffect(
+    () =>
+      subscribeToBorrowing((borrowed) => {
+        if (!borrowed) {
+          NativeQuranAudio.setRepeat({ enabled: wholeRef.current === REPEAT_FOREVER }).catch(console.error);
+          return;
+        }
+        buildIdRef.current++; // a queue being set is now stale
+        buildingRef.current = false;
+        autoPlayRef.current = false;
+        isReadyRef.current = false;
+        endedRef.current = false;
+        isPlayingRef.current = false;
+        setIsPlaying(false);
+        setIsLoading(false);
+        setHasStarted(false);
+      }),
+    []
+  );
 
   useEffect(() => {
     NativeQuranAudio.setRepeat({ enabled: repeat.whole === REPEAT_FOREVER }).catch(console.error);

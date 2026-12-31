@@ -46,6 +46,8 @@ import TourCard from "./tour/TourCard";
 import { useTour } from "./tour/useTour";
 import { closeTopSheet } from "./ui/openSheets";
 import { scrollTrackIntoView } from "./ayatScroll";
+import { getActiveAyatNumber, getTrackSurahNumber } from "./utils";
+import WordRepeatSheet, { type WordRepeatPlace } from "./words/WordRepeatSheet";
 
 // Read was called Listen before; anything but Memorize is Read.
 const modeSchema = oneOf<PlayerMode[]>(["read", "memorize"]);
@@ -118,6 +120,8 @@ const QuranApp = () => {
   const [showTextSettings, setShowTextSettings] = useState(false);
   const [showBookmarks, setShowBookmarks] = useState(false);
   const [showRepeat, setShowRepeat] = useState(false);
+  // The ayah whose words are being repeated, while that sheet is open.
+  const [wordsOf, setWordsOf] = useState<WordRepeatPlace | null>(null);
   const [showSpeed, setShowSpeed] = useState(false);
   const [showReciter, setShowReciter] = useState(false);
   const [showDownloads, setShowDownloads] = useState(false);
@@ -513,7 +517,26 @@ const QuranApp = () => {
         open={showRepeat}
         onOpenChange={setShowRepeat}
         wholeLabel={playlist ? "Whole playlist" : undefined}
+        onOpenWords={() => {
+          setShowRepeat(false);
+          setWordsOf(
+            place.marked ??
+              (shownTrackUrl
+                ? { surah: getTrackSurahNumber(shownTrackUrl), ayah: getActiveAyatNumber(shownTrackUrl) }
+                : { surah: viewSurahNumber, ayah: viewRange[0] })
+          );
+        }}
       />
+      {wordsOf && (
+        <WordRepeatSheet
+          start={wordsOf}
+          onClose={() => setWordsOf(null)}
+          qariKey={qariKey}
+          script={reading.shownScript}
+          playbackRate={playbackRate}
+          onTakeSound={handlePause}
+        />
+      )}
       {tour.step && <TourCard step={tour.step} onNext={tour.next} onBack={tour.back} onSkip={tour.skip} />}
     </div>
   );

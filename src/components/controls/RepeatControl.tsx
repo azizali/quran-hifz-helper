@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ChevronDownIcon from "../icons/ChevronDownIcon";
 import CornerBadge from "../ui/CornerBadge";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 import {
@@ -18,6 +19,8 @@ type RepeatControlProps = {
   onOpenChange: (open: boolean) => void;
   /** What "whole" repeats: the range, or a playlist. */
   wholeLabel?: string;
+  /** Opens the sheet that repeats part of an ayah. */
+  onOpenWords: () => void;
 };
 
 const LoopIcon = () => (
@@ -100,6 +103,7 @@ export const RepeatSheet = ({
   open,
   onOpenChange,
   wholeLabel = "Whole range",
+  onOpenWords,
 }: RepeatControlProps) => {
   const wholeNoun = wholeLabel.replace(/^Whole /, "");
   const loop = repeat.whole === REPEAT_FOREVER;
@@ -166,6 +170,18 @@ export const RepeatSheet = ({
             </div>
           )}
         </fieldset>
+
+        <button
+          type="button"
+          onClick={onOpenWords}
+          className="mt-5 flex min-h-14 w-full items-center justify-between gap-3 border-t border-slate-200 pt-3 text-left hover:text-primary"
+        >
+          <span>
+            <span className="block font-semibold">Repeat words</span>
+            <span className="block text-xs text-slate-500">Choose part of an ayah to loop</span>
+          </span>
+          <ChevronDownIcon className="shrink-0 -rotate-90 text-slate-400" />
+        </button>
       </SheetBody>
     </Sheet>
   );

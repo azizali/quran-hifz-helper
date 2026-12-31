@@ -196,6 +196,19 @@ body,
   }
 }
 
+/* Words to choose from, in Repeat words. */
+.repeat-words {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.repeat-words [data-word] {
+  cursor: pointer;
+}
+.repeat-words [data-chosen] {
+  background: var(--color-indigo-100);
+  color: var(--color-indigo-900);
+}
+
 /* A script's name beside its look, in the Text and appearance sheet. Always this size: the text size setting is for the ayat. */
 .script-sample {
   font-family: "Amiri", "Geeza Pro", serif;

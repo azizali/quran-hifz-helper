@@ -10,6 +10,7 @@ A Quran memorization practice player built with React, Vite, TypeScript and Tail
 
 - Audio playback of Quranic verses with multiple Qaris
 - Repeat, playback speed, bookmarks, playlists, per-ayat selection
+- Repeat words: loop part of an ayah (in the Repeat sheet). Word timings adapted from [QuranLab](https://huggingface.co/datasets/quranlab/quran-audio) and [quran-align](https://github.com/cpfair/quran-align), CC BY 4.0; rebuild them with `scripts/build-word-timings.py`
 - Reading as a list with translation, or as printed mushaf pages
 - Memorize mode: hide ayat, mark them memorized or to revise, and mark wrong words, letters and harakat
 - To revise: one list of everything marked to revise and every mistake

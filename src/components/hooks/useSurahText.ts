@@ -7,6 +7,8 @@ import {
   type MushafPage,
   type StoredPage,
 } from "../mushaf/mushafLayouts";
+import type { QariKey } from "../controls/qari";
+import { timingsPath, type StoredTimings } from "../words/wordTimings";
 import { textPath, translationPath, type AyahText, type TextVariant } from "../quranText";
 
 // Arabic text and translations ship with the app (public/quran-text), so they
@@ -88,6 +90,10 @@ export const useSurahText = (surahNumber: number, variant: TextVariant = "naskh"
 /** Returns one translation of a surah, or null while loading or when translations are off. */
 export const useSurahTranslation = (surahNumber: number, translationId: number | null) =>
   useSurahFile<string>(translationId === null ? null : translationPath(translationId, surahNumber));
+
+/** When each word starts in a reciter's recordings of a surah (index 0 = ayah 1), or null while loading. */
+export const useWordTimings = (surahNumber: number, qariKey: QariKey) =>
+  useSurahFile<StoredTimings>(timingsPath(qariKey, surahNumber));
 
 const AYAH_COUNTS = surahs.map((s) => s.numberOfAyats);
 

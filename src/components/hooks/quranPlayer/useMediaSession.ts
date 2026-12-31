@@ -1,6 +1,7 @@
 import { useCallback, useEffect, type MutableRefObject, type RefObject } from "react";
 import type { TrackObject, TrackUrl } from "../../../_main/types";
 import { surahs } from "../../../_main/config";
+import { audioBorrower } from "../audioBorrower";
 import { getActiveAyatNumber, getTrackSurahNumber } from "../../utils";
 
 type UseMediaSessionParams = {
@@ -58,10 +59,14 @@ export function useMediaSession({
     if (!("mediaSession" in navigator)) return;
 
     navigator.mediaSession.setActionHandler("play", () => {
+      const borrower = audioBorrower();
+      if (borrower) return borrower.play();
       startPlaybackRef.current();
     });
 
     navigator.mediaSession.setActionHandler("pause", () => {
+      const borrower = audioBorrower();
+      if (borrower) return borrower.pause();
       intentToPlayRef.current = false;
       keepAliveRef.current?.pause();
       audioPlayerRef.current?.pause();
@@ -71,6 +76,7 @@ export function useMediaSession({
 
     // One ayah forward or back from the one playing, within the range.
     const step = (by: number) => {
+      if (audioBorrower()) return;
       const tracks = tracksRef.current;
       const index = tracks.findIndex((track) => track.trackUrl === activeTrackUrlRef.current);
       const target = index >= 0 ? tracks[index + by] : undefined;
