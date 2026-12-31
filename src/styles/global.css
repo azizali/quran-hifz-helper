@@ -236,28 +236,28 @@ body,
 }
 
 /*
- * The range is bracketed by two gold rules across the list: one above its From
+ * The range is bracketed by two indigo rules across the list: one above its From
  * ayah, one below its To ayah. Nothing in the gutter, so nothing sticks out.
  */
 [data-range-edge~="from"] {
-  box-shadow: inset 0 2px 0 var(--color-gold-500);
+  box-shadow: inset 0 2px 0 var(--color-primary);
 }
 
 [data-range-edge~="to"] {
-  box-shadow: inset 0 -2px 0 var(--color-gold-500);
+  box-shadow: inset 0 -2px 0 var(--color-primary);
 }
 
 [data-range-edge~="from"][data-range-edge~="to"] {
-  box-shadow: inset 0 2px 0 var(--color-gold-500), inset 0 -2px 0 var(--color-gold-500);
+  box-shadow: inset 0 2px 0 var(--color-primary), inset 0 -2px 0 var(--color-primary);
 }
 
-/* "From" and "To" under the edge markers, as small gold tags. */
+/* "From" and "To" under the edge markers, as small indigo tags. */
 .range-tag {
   margin-top: 0.125rem;
   padding: 0.0625rem 0.375rem;
   border-radius: 0.25rem;
-  background: var(--color-gold-50);
-  color: var(--color-gold-700);
+  background: var(--color-indigo-100);
+  color: var(--color-indigo-800);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1rem;
@@ -318,10 +318,12 @@ body,
   color: var(--color-slate-400);
 }
 
-/* From and To: the gold line starts and ends here, so the mark takes the gold. */
+/* From and To: the range starts and ends here, so the mark takes its colour. */
 .ayah-mark[data-mark="edge"] {
-  --mark-fill: var(--color-gold-50);
-  color: var(--color-gold-700);
+  --mark-ring: var(--color-primary);
+  --mark-fill: var(--color-indigo-100);
+  --mark-inner: var(--color-indigo-300);
+  color: var(--color-indigo-800);
 }
 
 .ayah-mark[data-mark="active"],
@@ -1242,12 +1244,17 @@ body,
 }
 
 /*
- * A chosen range: its ayat carry a gold tint and rule, the rest of the surah is
- * grey. Under the status band and the playing ayah, which keep their own colours.
+ * A chosen range: its ayat carry an indigo tint and rule, the rest of the surah
+ * is grey. An ayah with a status has the rule alone, so its band keeps its own
+ * green or orange.
  */
 .mushaf-ayah[data-ranged] .w {
-  background-color: color-mix(in srgb, var(--color-gold-500) 16%, transparent);
-  box-shadow: inset 0 -0.12em 0 color-mix(in srgb, var(--color-gold-500) 70%, transparent);
+  box-shadow: inset 0 -0.12em 0 color-mix(in srgb, var(--color-indigo-500) 60%, transparent);
+}
+
+/* :where, so the ayah playing or tapped keeps its own fill. */
+.mushaf-ayah[data-ranged]:where(:not([data-status])) .w {
+  background-color: color-mix(in srgb, var(--color-indigo-500) 10%, transparent);
 }
 
 /* The ayah the mark bar speaks for: underlined, so a status pressed there has an ayah to land on. */
@@ -1266,7 +1273,7 @@ body,
 }
 
 .mushaf-ayah[data-state="active"] .w {
-  background: var(--color-indigo-100);
+  background: var(--color-indigo-200);
   color: var(--color-indigo-950);
 }
 
@@ -1305,12 +1312,12 @@ body,
 }
 
 .mushaf-ayah[data-state="pending"] .w {
-  background: var(--color-indigo-50);
+  background: var(--color-indigo-100);
   color: var(--color-indigo-950);
 }
 
 .mushaf-ayah[data-state="pending"] .w[data-mark] {
-  background: var(--color-indigo-100);
+  background: var(--color-indigo-200);
   color: var(--color-primary);
 }
 

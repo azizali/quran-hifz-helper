@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { PlayTarget } from "../hooks/useAyahSelection";
+import type { PlayTarget, SelectionChip } from "../hooks/useAyahSelection";
 import { CloseIcon, LoopIcon, PanelOpenIcon, PauseIcon, PlayIcon, RestartIcon, SpinnerIcon } from "../icons/ControlIcons";
 
 type ControlsRailProps = {
@@ -11,6 +11,8 @@ type ControlsRailProps = {
   onCancelLoading: () => void;
   /** What Play will play, as the Play bar names it. */
   playTarget?: PlayTarget;
+  /** What is selected, to clear it from here too. */
+  selection?: SelectionChip;
   onPause: () => void;
   onRestart: () => void;
   onOpenRepeat: () => void;
@@ -36,6 +38,7 @@ export const ControlsRail = ({
   onPlay,
   onCancelLoading,
   playTarget,
+  selection,
   onPause,
   onRestart,
   onOpenRepeat,
@@ -89,6 +92,17 @@ export const ControlsRail = ({
           </>
         ) : isPlaying ? <PauseIcon /> : <PlayIcon />}
       </button>
+      {selection && ((!isPlaying && !isLoading) || (isPlaying && selection.whilePlaying)) && (
+        <button
+          type="button"
+          onClick={selection.onClear}
+          data-label={`Clear: ${selection.label}`}
+          aria-label={selection.clearLabel}
+          className={`${button} text-slate-700 hover:bg-indigo-50 hover:text-primary`}
+        >
+          <CloseIcon />
+        </button>
+      )}
       <button
         type="button"
         onClick={onRestart}

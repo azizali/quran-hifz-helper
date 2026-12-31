@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { Memorization } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
@@ -71,14 +71,20 @@ export const AyatList: React.FC<AyatListProps> = ({
   const [start, end] = ayatRange;
   const memorizing = mode === "memorize";
 
-  // Bring the start of the range into view when it changes, is opened again or the text arrives.
-  useEffect(() => {
+  const showStart = useEffectEvent(() => {
     const list = listRef.current;
     const row = list?.querySelector<HTMLElement>(`[data-ayat="${start}"]`);
     if (!list || !row) return;
     const offset = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
     list.scrollTop += offset - 8;
-  }, [start, surahNumber, surahText, destination]);
+  });
+  const showNewStart = useEffectEvent(() => {
+    // Clearing a range leaves the reader where they are, not at the top of the surah.
+    if (start !== 1 || end !== numberOfAyats) showStart();
+  });
+  // Bring the start of the range into view when a place is opened, the text arrives or a range is chosen.
+  useEffect(() => showStart(), [surahNumber, surahText, destination]);
+  useEffect(() => showNewStart(), [start]);
 
   return (
     <ol

@@ -74,7 +74,7 @@ export type AyahRowProps = {
   dim?: boolean;
   /** How the ayah marker is drawn. Defaults from isActive and dim. */
   mark?: AyahMarkState;
-  /** "from", "to" or "from to": the range's gold rules go above From and below To. */
+  /** "from", "to" or "from to": the range's rules go above From and below To. */
   rangeEdge?: string;
   /** "From" or "To" under the numeral. */
   edgeLabel?: string;

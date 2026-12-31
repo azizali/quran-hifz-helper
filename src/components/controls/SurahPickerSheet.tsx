@@ -1,8 +1,8 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { arabicName, searchSurahs } from "../../_main/surahSearch";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { arabicName, searchSurahs, type SurahMatch } from "../../_main/surahSearch";
 import { CloseIcon, SearchIcon } from "../icons/ControlIcons";
 import PinButton from "../ui/PinButton";
-import { pinnedFirst, pinnedRowBorder, pinnedRowTint, usePins } from "../ui/pins";
+import { pinnedRowBorder, pinnedRowTint, usePins } from "../ui/pins";
 import { RowArabic, RowLead, RowText } from "../ui/RowList";
 import { Sheet, SheetBody, SheetHeader } from "../ui/Sheet";
 
@@ -19,22 +19,74 @@ const typesFirst = () => typeof window !== "undefined" && window.matchMedia?.("(
 /**
  * All 114 surahs with a search box on top. Typing narrows the list by number,
  * name in any common spelling, other names (Lahab, Dahr, Tabarak), the Arabic
- * name or the English meaning. See _main/surahSearch.ts. Pinned surahs stay on
- * top, in surah order; a search lists its best match first, pinned or not.
+ * name or the English meaning. See _main/surahSearch.ts. It opens at the surah in
+ * use, with its neighbours around it. Pinned surahs are on top as shortcuts and
+ * keep their place in the list too; a search lists its best match first.
  */
 export const SurahPickerSheet = ({ open, onClose, surahNumber, onPick }: SurahPickerSheetProps) => (
   <Sheet open={open} onClose={onClose} size="tall">
-    {/* Remounts on each open: an empty search, scrolled to the pins or the surah in use. */}
+    {/* Remounts on each open: an empty search, scrolled to the surah in use. */}
     {open && <SurahPicker surahNumber={surahNumber} onPick={onPick} />}
   </Sheet>
 );
+
+type SurahRowProps = {
+  match: SurahMatch;
+  current: boolean;
+  pinned: boolean;
+  /** The row Enter picks. */
+  atCursor?: boolean;
+  /** Set for a pinned surah's row on top, tinted to set it apart from the list below. */
+  shortcut?: { isLast: boolean };
+  onPick: () => void;
+  onTogglePin: () => void;
+};
+
+const SurahRow = ({ match, current, pinned, atCursor, shortcut, onPick, onTogglePin }: SurahRowProps) => {
+  const { surah, matchedName } = match;
+  return (
+    <li
+      role="presentation"
+      data-current={current || undefined}
+      className={`group/row flex items-center border-b pr-1 ${
+        atCursor && !current ? "bg-slate-100" : pinnedRowTint({ selected: current, pinned: Boolean(shortcut) })
+      } ${shortcut ? pinnedRowBorder({ pinned: true, nextPinned: !shortcut.isLast }) : "border-slate-100 last:border-b-0"}`}
+    >
+      <button
+        type="button"
+        role="option"
+        aria-selected={current}
+        aria-current={current ? "true" : undefined}
+        data-cursor={atCursor || undefined}
+        onClick={onPick}
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-1 text-left"
+      >
+        <RowLead>{surah.number}</RowLead>
+        <RowText
+          title={surah.name}
+          detail={
+            matchedName ? (
+              <>
+                Also called <b className="font-semibold text-slate-700">{matchedName}</b>
+              </>
+            ) : (
+              `${surah.nameEnglish} · ${surah.numberOfAyats} ayahs`
+            )
+          }
+        />
+        <RowArabic>{arabicName(surah.number)}</RowArabic>
+      </button>
+      <PinButton name={surah.name} pinned={pinned} onToggle={onTogglePin} />
+    </li>
+  );
+};
 
 const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surahNumber" | "onPick">) => {
   const [query, setQuery] = useState("");
   const searching = query.trim() !== "";
   const { pinned, togglePin } = usePins<number>("pinnedSurahs");
-  const found = useMemo(() => searchSurahs(query), [query]);
-  const matches = searching ? found : pinnedFirst(found, ({ surah }) => pinned.includes(surah.number));
+  const matches = useMemo(() => searchSurahs(query), [query]);
+  const shortcuts = searching ? [] : matches.filter(({ surah }) => pinned.includes(surah.number));
   // The row Enter picks: the first match while typing, moved with the arrow keys.
   const [cursor, setCursor] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
@@ -46,10 +98,8 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
     setCursor(0);
   };
 
-  // Opens on the pinned surahs, or with none on the surah in use rather than Al-Fatihah.
-  const hasPins = useEffectEvent(() => pinned.length > 0);
+  // The surah in use in its own place, not its shortcut: the next one to open is often beside it.
   useEffect(() => {
-    if (hasPins()) return;
     listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
   }, []);
 
@@ -68,6 +118,14 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
       onPick(matches[cursor].surah.number);
     }
   };
+
+  const rowOf = (match: SurahMatch) => ({
+    match,
+    current: match.surah.number === surahNumber,
+    pinned: pinned.includes(match.surah.number),
+    onPick: () => onPick(match.surah.number),
+    onTogglePin: () => togglePin(match.surah.number),
+  });
 
   return (
     <>
@@ -121,50 +179,20 @@ const SurahPicker = ({ surahNumber, onPick }: Pick<SurahPickerSheetProps, "surah
             114).
           </p>
         ) : (
-          <ul ref={listRef} id="surah-results" role="listbox" aria-label="Surahs">
-            {matches.map(({ surah, matchedName }, index) => {
-              const current = surah.number === surahNumber;
-              const atCursor = searching && index === cursor;
-              const isPinned = pinned.includes(surah.number);
-              const nextPinned = pinned.includes(matches[index + 1]?.surah.number);
-              return (
-                <li
-                  key={surah.number}
-                  role="presentation"
-                  data-current={current || undefined}
-                  className={`group/row flex items-center border-b pr-1 last:border-b-0 ${
-                    atCursor && !current ? "bg-slate-100" : pinnedRowTint({ selected: current, pinned: isPinned })
-                  } ${pinnedRowBorder({ pinned: isPinned, nextPinned })}`}
-                >
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={current}
-                    aria-current={current ? "true" : undefined}
-                    data-cursor={atCursor || undefined}
-                    onClick={() => onPick(surah.number)}
-                    className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-1 text-left"
-                  >
-                    <RowLead>{surah.number}</RowLead>
-                    <RowText
-                      title={surah.name}
-                      detail={
-                        matchedName ? (
-                          <>
-                            Also called <b className="font-semibold text-slate-700">{matchedName}</b>
-                          </>
-                        ) : (
-                          `${surah.nameEnglish} · ${surah.numberOfAyats} ayahs`
-                        )
-                      }
-                    />
-                    <RowArabic>{arabicName(surah.number)}</RowArabic>
-                  </button>
-                  <PinButton name={surah.name} pinned={isPinned} onToggle={() => togglePin(surah.number)} />
-                </li>
-              );
-            })}
-          </ul>
+          <div id="surah-results" role="listbox" aria-label="Surahs">
+            {shortcuts.length > 0 && (
+              <ul role="group" aria-label="Pinned">
+                {shortcuts.map((match, index) => (
+                  <SurahRow key={match.surah.number} {...rowOf(match)} shortcut={{ isLast: index === shortcuts.length - 1 }} />
+                ))}
+              </ul>
+            )}
+            <ul ref={listRef} role="group" aria-label={searching ? "Matches" : "All surahs"}>
+              {matches.map((match, index) => (
+                <SurahRow key={match.surah.number} {...rowOf(match)} atCursor={searching && index === cursor} />
+              ))}
+            </ul>
+          </div>
         )}
       </SheetBody>
     </>

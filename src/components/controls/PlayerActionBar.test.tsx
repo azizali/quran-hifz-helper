@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { TrackUrl } from "../../_main/types";
 import type { SelectionChip } from "../hooks/useAyahSelection";
@@ -28,11 +28,14 @@ const renderBar = (selection: SelectionChip) =>
   );
 
 describe("PlayerActionBar selection", () => {
-  it("shows no chip for a range, since Play already names it", () => {
-    renderBar({ label: "Ayahs 3–5", clearLabel: "Clear the range: the whole surah", onClear: vi.fn(), sameAsPlay: true });
-    expect(screen.queryByText("Ayahs 3–5")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Clear the range: the whole surah" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Play ayahs 3 to 5" })).toBeTruthy();
+  it("names a chosen range and offers to clear it", () => {
+    const onClear = vi.fn();
+    renderBar({ label: "Ayahs 3–5", clearLabel: "Clear the range: the whole surah", onClear });
+    expect(screen.getByText("Ayahs 3–5")).toBeTruthy();
+    const clear = screen.getByRole("button", { name: "Clear the range: the whole surah" });
+    expect(clear.textContent).toBe("Clear"); // a word to read, not only an ×
+    fireEvent.click(clear);
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the chip line for a marked start, which says what to tap next", () => {

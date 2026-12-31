@@ -62,8 +62,8 @@ const modeSchema = oneOf<PlayerMode[]>(["read", "memorize"]);
  * Reading and listening: nothing about audio happens until Play. A tap on an
  * ayah (its words or its number, the same) changes the audio only while it
  * plays. Otherwise it selects: the first tap marks where Play starts, a second
- * makes a range, a tap on the marked ayah clears it. A chip above Play says
- * what is selected, and its × undoes it.
+ * makes a range (the same ayah again: that ayah alone). A chip above Play says
+ * what is selected, and Clear beside it undoes it.
  */
 const QuranApp = () => {
   const {
@@ -238,7 +238,7 @@ const QuranApp = () => {
   // the app so a relaunch doesn't restart the JS layer and stop playback.
   const onBack = useEffectEvent(() => {
     if (closeTopSheet()) return;
-    // As the chip's ×, so the surah is let go the same way.
+    // As the chip's Clear, so the surah is let go the same way.
     if (selection.hasSelection) (chip?.onClear ?? selection.clear)();
     else App.minimizeApp();
   });
@@ -435,6 +435,7 @@ const QuranApp = () => {
           onPlay={selection.playTarget?.play ?? (() => handlePlay({ activeTrackUrl }))}
           onCancelLoading={cancelLoading}
           playTarget={selection.playTarget}
+          selection={chip}
           onPause={handlePause}
           onRestart={handleReset}
           onOpenRepeat={() => setShowRepeat(true)}

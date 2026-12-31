@@ -129,11 +129,9 @@ describe("useAyahSelection in a surah", () => {
     expect(spies.setAyatRange).toHaveBeenCalledWith([7, 7]);
   });
 
-  it("names a range on the chip and on Play, and its × restores the whole surah", () => {
+  it("names a range on the chip and on Play, and clearing it restores the whole surah", () => {
     const { result, spies } = setup({ ayatRange: [3, 5] });
     expect(result.current.chip?.label).toBe("Ayahs 3–5");
-    // It says only what Play says, so the bar puts its × beside Play rather than on a line above.
-    expect(result.current.chip?.sameAsPlay).toBe(true);
     expect(result.current.playTarget).toEqual({ text: "3–5", spoken: "ayahs 3 to 5" });
     // No play action: Play plays the range as it stands.
     expect(result.current.playTarget?.play).toBeUndefined();
@@ -147,7 +145,7 @@ describe("useAyahSelection in a surah", () => {
     expect(result.current.chip?.label).toBe("Ayah 4");
   });
 
-  it("clears a start with the chip's ×", () => {
+  it("clears a start from the chip", () => {
     const { result } = setup();
     act(() => result.current.tapAyah(9));
     act(() => result.current.chip?.onClear());

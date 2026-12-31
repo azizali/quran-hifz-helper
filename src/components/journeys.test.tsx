@@ -77,6 +77,42 @@ describe("the reader", () => {
   });
 });
 
+describe("the reader who taps an ayah by accident", () => {
+  const range = () => ["from", "to"].map((end) => document.querySelector<HTMLSelectElement>(`#range-${end}`)!.value);
+
+  it("clears a tapped ayah", async () => {
+    await open();
+    fireEvent.click(row(3));
+    expect(row(3).dataset.active).toBe("true");
+    press("Clear the start at ayah 3");
+    expect(row(3).dataset.active).toBeUndefined();
+    expect(screen.queryByRole("button", { name: /^Clear/ })).toBeNull();
+  });
+
+  it("clears an ayah tapped twice, and stays at the same place in the surah", async () => {
+    await open();
+    fireEvent.click(row(3));
+    fireEvent.click(row(3));
+    expect(range()).toEqual(["3", "3"]);
+    const list = document.querySelector<HTMLElement>("[data-ayat-list]")!;
+    const scrolled = vi.spyOn(list, "scrollTop", "set").mockClear(); // stubPhoneLayout may have it already
+    press("Clear the range: the whole surah");
+    expect(range()).toEqual(["1", "7"]);
+    expect(scrolled).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /^Clear/ })).toBeNull();
+  });
+
+  it("clears it with the controls hidden too", async () => {
+    localStorage.setItem("controlsHidden", "true");
+    await open();
+    fireEvent.click(row(3));
+    const rail = within(screen.getByRole("navigation", { name: "Playback" }));
+    fireEvent.click(rail.getByRole("button", { name: "Clear the start at ayah 3" }));
+    expect(row(3).dataset.active).toBeUndefined();
+    expect(rail.queryByRole("button", { name: /^Clear/ })).toBeNull();
+  });
+});
+
 describe("the listener", () => {
   it("taps two ayat for a range, and keeps it as a bookmark", async () => {
     const app = await open();

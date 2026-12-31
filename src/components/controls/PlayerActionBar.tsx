@@ -27,7 +27,7 @@ type PlayerActionBarProps = {
   onOpenRepeat: () => void;
   /** What Play will play, named on the button; none for the whole surah. */
   playTarget?: PlayTarget;
-  /** What a tap has selected, as a chip above Play whose × undoes it. */
+  /** What a tap has selected, as a chip above Play with a Clear button. */
   selection?: SelectionChip;
   /** A hint in the chip's place, until the reader has tapped an ayah once. */
   hint?: { text: string; onDismiss: () => void };
@@ -35,7 +35,7 @@ type PlayerActionBarProps = {
   reciter?: ReactNode;
 };
 
-/** A small × with a 44px target, for the chip and the hint. */
+/** A small × with a 44px target, for the hint. */
 const DismissButton = ({ label, onClick, className }: { label: string; onClick: () => void; className: string }) => (
   <button
     type="button"
@@ -48,19 +48,29 @@ const DismissButton = ({ label, onClick, className }: { label: string; onClick: 
   </button>
 );
 
+/** What is selected, and Clear in a word: a reader who selected by accident looks for a way back. */
 const Chip = ({ label, next, clearLabel, onClear }: SelectionChip) => (
   <>
-    <span className="inline-flex h-8 min-w-0 shrink-0 items-center rounded-full bg-indigo-50 pl-3 font-semibold text-indigo-900">
+    <span className="inline-flex h-8 min-w-0 shrink-0 items-center rounded-full bg-indigo-50 px-3 font-semibold text-indigo-900">
       <span className="truncate tabular-nums">{label}</span>
-      <DismissButton label={clearLabel} onClick={onClear} className="rounded-full text-indigo-700 hover:text-primary" />
     </span>
     {next && <span className="min-w-0 truncate">{next}</span>}
+    <button
+      type="button"
+      onClick={onClear}
+      aria-label={clearLabel}
+      title={clearLabel}
+      className="-my-1.5 ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-primary hover:bg-indigo-50"
+    >
+      <CloseIcon width={14} height={14} />
+      Clear
+    </button>
   </>
 );
 
 /**
- * One row: speed, Play, reciter, repeat, the three beside Play as icons. Above it, one line at most: a marked range start
- * waiting for its end, the repeat count while repeats are counting, or a first-use hint.
+ * One row: speed, Play, reciter, repeat, the three beside Play as icons. Above it, one line at most: what is selected
+ * and Clear, the repeat count while repeats are counting, or a first-use hint.
  */
 const PlayerActionBar = ({
   isPlaying,
@@ -86,12 +96,9 @@ const PlayerActionBar = ({
   const barShown = hasStarted || isPlaying || isLoading;
   const idle = !isPlaying && !isLoading;
   // The line above Play: a selection outranks the repeat count, which outranks the hint.
-  const shownChip = selection && (idle || (isPlaying && selection.whilePlaying)) ? selection : undefined;
-  // A range chip only repeats what Play says ("Play 3–5"), so it isn't shown: the From and
-  // To fields change the range. A marked start keeps its line, which says what to tap next.
-  const chip = shownChip?.sameAsPlay ? undefined : shownChip;
-  const counting = !shownChip && hasStarted && !isPlayOnce(repeat) && activeAyatNumber > 0;
-  const tip = !shownChip && !counting && idle ? hint : undefined;
+  const chip = selection && (idle || (isPlaying && selection.whilePlaying)) ? selection : undefined;
+  const counting = !chip && hasStarted && !isPlayOnce(repeat) && activeAyatNumber > 0;
+  const tip = !chip && !counting && idle ? hint : undefined;
 
   const count = loadProgress && loadProgress.total > 1 ? `${loadProgress.loaded} of ${loadProgress.total}` : "";
   // How far the download has got, shown as the button filling up.

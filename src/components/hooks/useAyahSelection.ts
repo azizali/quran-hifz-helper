@@ -7,7 +7,7 @@ import { useStoredValue } from "./useStoredValue";
 
 type Range = [number, number];
 
-/** What a tap has selected, shown above Play as a chip whose × undoes it. */
+/** What is selected, shown above Play as a chip with a Clear button that undoes it. */
 export type SelectionChip = {
   /** e.g. "From 12" or "Ayahs 5–12". */
   label: string;
@@ -17,8 +17,6 @@ export type SelectionChip = {
   onClear: () => void;
   /** Shown during playback too: a start tapped while listening, waiting for its end. */
   whilePlaying?: boolean;
-  /** Says only what Play already says ("Ayahs 3–5" beside "Play 3–5"), so its × can sit beside Play. */
-  sameAsPlay?: boolean;
 };
 
 /** What Play will play: shown on the button ("Play 9–30") and spoken by screen readers. */
@@ -80,7 +78,7 @@ type Params = {
  * Choosing what Play plays by tapping ayat, one rule for an ayah's words and
  * its number. While audio plays, a tap inside the range moves playback there.
  * Any other tap selects: the first marks where Play starts, the next (the same
- * ayah included) sets the range. Only the chip's × clears a selection.
+ * ayah included) sets the range. Only Clear, on the chip above Play, undoes a selection.
  *
  * On mushaf pages the ayah may be in another surah than the one that plays. It
  * is marked all the same, and nothing changes for what plays until Play or the
@@ -209,7 +207,6 @@ export const useAyahSelection = ({
       label: ayatRange[0] === ayatRange[1] ? `Ayah ${span.text}` : `Ayahs ${span.text}`,
       clearLabel: "Clear the range: the whole surah",
       onClear: () => changeRange([1, surah.numberOfAyats]),
-      sameAsPlay: true,
     };
     playTarget = span;
   }
