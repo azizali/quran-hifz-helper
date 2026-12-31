@@ -37,6 +37,41 @@ const TEXT_SCALES = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.4];
 const nearestScaleIndex = (scale: number) =>
   TEXT_SCALES.reduce((best, s, i) => (Math.abs(s - scale) < Math.abs(TEXT_SCALES[best] - scale) ? i : best), 1);
 
+/** Tajweed colours, kept with the one script that has them. Turning them on chooses that script. */
+const TajweedSwitch = ({ on, scriptChosen, onChange }: { on: boolean; scriptChosen: boolean; onChange: (on: boolean) => void }) => (
+  <div className="mx-3 border-t border-slate-200 py-2">
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+      <span>
+        <span className="block text-sm font-semibold text-slate-900">Tajweed colours</span>
+        <span className="block text-xs text-slate-500">
+          {scriptChosen ? "Colours letters by their tajweed rule" : "Only in Uthmani; turning them on switches to it"}
+        </span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={on}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-5 w-5 shrink-0 accent-primary"
+      />
+    </label>
+    {on && (
+      <ul className="mb-1 mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-700">
+        {TAJWEED_LEGEND.map(({ label, rules }) => (
+          <li key={label} className="flex items-center gap-2">
+            <span className="flex shrink-0 gap-0.5" aria-hidden="true">
+              {rules.map((rule) => (
+                <span key={rule} className={`tj-${rule} block h-3 w-3 rounded-sm bg-current`} />
+              ))}
+            </span>
+            {label}
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+);
+
 /** Bottom sheet for how the Quran text looks: size, script, tajweed colours and translation. */
 export const TextSettingsSheet = ({
   open,
@@ -49,7 +84,6 @@ export const TextSettingsSheet = ({
   const { pageLayout, script, tajweed, textScale, pageZoom, translation: chosenTranslation } = reading;
   const { appearance, mushafPalette } = look;
   const version = useAppVersion();
-  const tajweedAvailable = script === "uthmani";
   const asPages = pageLayout !== "list";
   const layoutOptions: { id: PageLayout; label: string; hint: string }[] = [
     { id: "list", label: "Ayah by ayah", hint: "One ayah per row, with translation" },
@@ -258,12 +292,11 @@ export const TextSettingsSheet = ({
               {QURAN_SCRIPTS.map((option) => {
                 const selected = option.id === script;
                 return (
-                  <label
+                  <div
                     key={option.id}
-                    className={`flex cursor-pointer flex-col gap-1 border-b border-slate-100 px-3 py-2 last:border-b-0 ${
-                      selected ? "bg-indigo-50" : "hover:bg-slate-50"
-                    }`}
+                    className={`border-b border-slate-100 last:border-b-0 ${selected ? "bg-indigo-50" : "hover:bg-slate-50"}`}
                   >
+                  <label className="flex cursor-pointer flex-col gap-1 px-3 py-2">
                     <span className="flex items-center gap-3">
                       <input
                         type="radio"
@@ -280,46 +313,21 @@ export const TextSettingsSheet = ({
                       {option.sample}
                     </span>
                   </label>
+                  {option.id === "uthmani" && (
+                    <TajweedSwitch
+                      on={selected && tajweed}
+                      scriptChosen={selected}
+                      onChange={(on) => {
+                        if (on) reading.setScript("uthmani");
+                        reading.setTajweed(on);
+                      }}
+                    />
+                  )}
+                  </div>
                 );
               })}
             </div>
           </fieldset>
-
-          <div className="mt-5 border-t border-slate-200 pt-4">
-            <label className={`flex items-center justify-between gap-3 ${tajweedAvailable ? "cursor-pointer" : ""}`}>
-              <span>
-                <span className="block text-sm font-semibold text-slate-900">Tajweed colours</span>
-                <span className="block text-xs text-slate-500">
-                  {tajweedAvailable
-                    ? "Colours letters by their tajweed rule"
-                    : "Available with the Uthmani script"}
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={tajweedAvailable && tajweed}
-                disabled={!tajweedAvailable}
-                onChange={(e) => reading.setTajweed(e.target.checked)}
-                className="h-5 w-5 shrink-0 accent-primary"
-              />
-            </label>
-
-            {tajweedAvailable && tajweed && (
-              <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-700">
-                {TAJWEED_LEGEND.map(({ label, rules }) => (
-                  <li key={label} className="flex items-center gap-2">
-                    <span className="flex shrink-0 gap-0.5" aria-hidden="true">
-                      {rules.map((rule) => (
-                        <span key={rule} className={`tj-${rule} block h-3 w-3 rounded-sm bg-current`} />
-                      ))}
-                    </span>
-                    {label}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
 
           <div className="mt-5 border-t border-slate-200 pt-4">
             <label htmlFor="translation" className="flex flex-col gap-2">

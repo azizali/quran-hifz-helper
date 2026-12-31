@@ -59,6 +59,19 @@ describe("the reader", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
+  it("turns on tajweed colours beside Uthmani, the script that has them", async () => {
+    localStorage.setItem("quranScript", '"naskh"');
+    await open();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Text and appearance/ })[0]);
+    const tajweed = () => sheet().getByRole<HTMLInputElement>("switch", { name: /^Tajweed colours/ });
+    expect(tajweed().checked).toBe(false);
+    fireEvent.click(tajweed());
+    expect(tajweed().checked).toBe(true);
+    expect(sheet().getByRole<HTMLInputElement>("radio", { name: /^Uthmani/ }).checked).toBe(true);
+    fireEvent.click(sheet().getByRole("radio", { name: /^IndoPak\s*South/ }));
+    expect(tajweed().checked).toBe(false);
+  });
+
   it("hides the controls for more room, and brings them back", async () => {
     await open();
     press("Focus: hide the controls");
