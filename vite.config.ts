@@ -1,7 +1,16 @@
+import { execSync } from 'node:child_process'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// Shown in the web app's About section: the day and id of the commit it was built from.
+try {
+  process.env.VITE_WEB_VERSION = execSync('git log -1 --format="%cs (%h)"', { encoding: 'utf8' }).trim()
+} catch {
+  // Built without git: the day it was built.
+  process.env.VITE_WEB_VERSION = new Date().toISOString().slice(0, 10)
+}
 
 // https://vitejs.dev/config/
 export default defineConfig({

@@ -1,3 +1,4 @@
+import { useAppVersion } from "../../_main/appVersion";
 import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { Sheet, SheetBody, SheetHeader, SheetSectionLabel, sheetSecondaryButton } from "../ui/Sheet";
 import { QURAN_SCRIPTS, TAJWEED_LEGEND, TRANSLATIONS, type Translation } from "../quranText";
@@ -6,6 +7,8 @@ import { selectFieldChevronClass, selectFieldClass } from "./selectStyles";
 import type { ReadingSettings } from "../hooks/useReadingSettings";
 import { MUSHAF_PALETTES, type Appearance, type Look } from "../hooks/useAppearance";
 import { PAGE_ZOOM_STEPS } from "../mushaf/useMushafZoom";
+
+const CONTACT_URL = "https://azizali.com/contact";
 
 type TextSettingsSheetProps = {
   open: boolean;
@@ -45,6 +48,7 @@ export const TextSettingsSheet = ({
 }: TextSettingsSheetProps) => {
   const { pageLayout, script, tajweed, textScale, pageZoom, translation: chosenTranslation } = reading;
   const { appearance, mushafPalette } = look;
+  const version = useAppVersion();
   const tajweedAvailable = script === "uthmani";
   const asPages = pageLayout !== "list";
   const layoutOptions: { id: PageLayout; label: string; hint: string }[] = [
@@ -367,6 +371,24 @@ export const TextSettingsSheet = ({
               Take the tour
             </button>
           </div>
+
+          <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+            <span>
+              <span className="block text-sm font-semibold text-slate-900">Questions or ideas?</span>
+              <span className="block text-xs text-slate-500">Write to Aziz Ali, who makes this app</span>
+            </span>
+            {/* Opens in the browser, also from the phone app. */}
+            <a
+              href={CONTACT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${sheetSecondaryButton} shrink-0 text-sm`}
+            >
+              Contact
+            </a>
+          </div>
+
+          <p className="mt-5 text-center text-xs text-slate-500">Hifz Helper{version && ` · ${version}`}</p>
       </SheetBody>
     </Sheet>
   );

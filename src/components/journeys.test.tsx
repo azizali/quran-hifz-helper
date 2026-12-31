@@ -77,6 +77,15 @@ describe("the reader", () => {
   });
 });
 
+describe("the reader with a question", () => {
+  it("finds the version and how to reach the creator in the text sheet", async () => {
+    await open();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Text and appearance/ })[0]);
+    expect(sheet().getByRole("link", { name: "Contact" }).getAttribute("href")).toBe("https://azizali.com/contact");
+    expect(sheet().getByText(/^Hifz Helper · Web version /)).toBeTruthy();
+  });
+});
+
 describe("the reader who taps an ayah by accident", () => {
   const range = () => ["from", "to"].map((end) => document.querySelector<HTMLSelectElement>(`#range-${end}`)!.value);
 

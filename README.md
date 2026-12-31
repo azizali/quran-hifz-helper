@@ -15,6 +15,7 @@ A Quran memorization practice player built with React, Vite, TypeScript and Tail
 - To revise: one list of everything marked to revise and every mistake
 - Backup: marks, bookmarks and playlists saved to a file, and restored on any device, with no account
 - A tour for new users, which can be taken again from Text and appearance
+- The app version and a contact link, at the end of Text and appearance
 - Web: installable PWA with cached audio for offline use
 - iOS/Android: native queue player that keeps playing with the screen off, lock-screen and notification controls, and a "Download for offline" button per surah
 
