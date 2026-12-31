@@ -98,6 +98,5 @@ export const playbackKey = (playlist: Playlist | null) => (playlist ? JSON.strin
 export const samePlayback = (a: Playlist | null, b: Playlist | null) =>
   a !== null && b !== null && playbackKey(a) === playbackKey(b);
 
-/** Playlists planned for today's day of the week. */
-export const playlistsForToday = (playlists: Playlist[], now = new Date()) =>
-  playlists.filter((p) => p.days.includes(now.getDay()));
+/** Playlists planned for a day of the week, 0 = Sunday (see useToday). */
+export const playlistsForDay = (playlists: Playlist[], day: number) => playlists.filter((p) => p.days.includes(day));

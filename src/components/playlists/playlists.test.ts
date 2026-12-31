@@ -4,7 +4,7 @@ import {
   describePlaylist,
   itemLabel,
   itemStartIndexes,
-  playlistsForToday,
+  playlistsForDay,
   samePlayback,
   validItems,
   wholeSurah,
@@ -55,10 +55,9 @@ describe("playlist plans", () => {
     expect(describeDays([0, 1, 2, 3, 4, 5, 6])).toBe("Every day");
   });
 
-  it("picks the playlists planned for today", () => {
-    const monday = new Date(2026, 11, 14);
+  it("picks the playlists planned for a day", () => {
     const lists = [playlist([], { id: "a", days: [1] }), playlist([], { id: "b", days: [2] })];
-    expect(playlistsForToday(lists, monday).map((p) => p.id)).toEqual(["a"]);
+    expect(playlistsForDay(lists, 1).map((p) => p.id)).toEqual(["a"]);
   });
 
   it("reuses loaded audio when only the name or days change", () => {

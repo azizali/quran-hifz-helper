@@ -35,7 +35,8 @@ import MushafPages from "./mushaf/MushafPages";
 import PlaylistMushafPages from "./mushaf/PlaylistMushafPages";
 import PlaylistAyatList from "./playlists/PlaylistAyatList";
 import PlaylistBar from "./playlists/PlaylistBar";
-import { playlistsForToday, type Playlist } from "./playlists/playlists";
+import { playlistsForDay, type Playlist } from "./playlists/playlists";
+import { useToday } from "./playlists/useToday";
 import PlaylistsSheet from "./playlists/PlaylistsSheet";
 import { RECOMMENDED_PLAYLISTS } from "./playlists/recommendedPlaylists";
 import { usePlaylists } from "./playlists/usePlaylists";
@@ -141,7 +142,7 @@ const QuranApp = () => {
   const view = usePlaylistView({ playlist, tracksToPlay, activeTrackUrl, playPlaylist });
   const viewSurahNumber = view.item?.surahNumber ?? surahNumber;
   const viewRange: [number, number] = view.item?.ayatRange ?? ayatRange;
-  const todayCount = playlistsForToday([...playlists, ...RECOMMENDED_PLAYLISTS]).length;
+  const todayCount = playlistsForDay([...playlists, ...RECOMMENDED_PLAYLISTS], useToday()).length;
 
   const startPlaylist = (next: Playlist, startIndex: number) => {
     view.start(next, startIndex);

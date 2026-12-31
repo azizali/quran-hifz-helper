@@ -194,6 +194,42 @@ describe("the listener", () => {
   });
 });
 
+describe("a playlist planned for a day", () => {
+  const thursday = new Date(2026, 0, 1, 12);
+  const plan = (days: number[]) =>
+    localStorage.setItem(
+      "playlists",
+      JSON.stringify([{ id: "p", name: "Thursday revision", items: [{ surahNumber: 112, ayatRange: [1, 4] }], days, createdAt: 1 }])
+    );
+  const flagged = () => screen.queryByRole("tab", { name: /^Playlist.*1 planned for today/ });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(thursday);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("is flagged on its day, also while a playlist plays", async () => {
+    plan([4]);
+    await open();
+    expect(flagged()).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /^Playlist/ }));
+    press(/^Juz 30,/);
+    fireEvent.click(sheet().getByRole("button", { name: "Play" }));
+    expect(flagged()).toBeTruthy();
+    expect(flagged()!.textContent).toContain("1");
+  });
+
+  it("is flagged when its day comes with the app left open", async () => {
+    vi.setSystemTime(new Date(2025, 11, 31, 23, 50));
+    plan([4]);
+    await open();
+    expect(flagged()).toBeNull();
+    vi.setSystemTime(thursday);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(flagged()).toBeTruthy();
+  });
+});
+
 describe("on printed mushaf pages", () => {
   beforeEach(() => localStorage.setItem("pageLayout", '"madani15"'));
 

@@ -40,9 +40,8 @@ export const SourceSwitch = ({ source, onSurah, onPlaylist, todayCount }: Source
         aria-selected={source === "playlist"}
         onClick={onPlaylist}
         aria-label={
-          source === "playlist"
-            ? "Playlist: see its passages or choose another"
-            : `Playlist: choose one to play${todayCount ? `. ${todayCount} planned for today` : ""}`
+          `Playlist: ${source === "playlist" ? "see its passages or choose another" : "choose one to play"}` +
+          (todayCount ? `. ${todayCount} planned for today` : "")
         }
         className={tab(source === "playlist")}
       >
@@ -50,7 +49,7 @@ export const SourceSwitch = ({ source, onSurah, onPlaylist, todayCount }: Source
             the narrowest phone; "planned for today" is in the label. */}
         <span className="relative shrink-0">
           <PlaylistIcon width={18} height={18} aria-hidden="true" />
-          {source === "surah" && todayCount > 0 && (
+          {todayCount > 0 && (
             <span
               className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none tabular-nums text-on-primary ring-2 ring-slate-100"
               aria-hidden="true"

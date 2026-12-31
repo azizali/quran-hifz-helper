@@ -21,10 +21,11 @@ import {
   itemAyahCount,
   itemLabel,
   itemStartIndexes,
-  playlistsForToday,
+  playlistsForDay,
   type Playlist,
   type PlaylistItem,
 } from "./playlists";
+import { useToday } from "./useToday";
 import type { JuzTradition } from "../../_main/juz";
 import { juzPlaylists, RECOMMENDED_PLAYLISTS } from "./recommendedPlaylists";
 
@@ -84,8 +85,8 @@ const PlaylistsViews = ({
   const all = [...playlists, ...RECOMMENDED_PLAYLISTS, ...juzList];
   const find = (id: string) =>
     all.find((p) => p.id === id) ?? (activePlaylist?.id === id ? activePlaylist : undefined);
-  const today = new Date().getDay();
-  const forToday = playlistsForToday(all);
+  const today = useToday();
+  const forToday = playlistsForDay(all, today);
   const isActive = (p: Playlist) => activePlaylist?.id === p.id;
 
   const openDetail = (id: string) => {
