@@ -1,4 +1,4 @@
-import { findMushafLayout, MUSHAF_LAYOUTS, type PageLayout } from "../mushaf/mushafLayouts";
+import { findMushafLayout, MUSHAF_LAYOUTS, type MushafLayout, type PageLayout } from "../mushaf/mushafLayouts";
 import { MAX_PAGE_ZOOM, MIN_PAGE_ZOOM } from "../mushaf/useMushafZoom";
 import { defaultTranslationId, findTranslation, QURAN_SCRIPTS, textVariantFor, type QuranScript } from "../quranText";
 import { between, flagSchema, oneOf, translationIdSchema } from "../savedData";
@@ -6,6 +6,7 @@ import { useStoredValue } from "./useStoredValue";
 
 const scriptSchema = oneOf(QURAN_SCRIPTS.map(({ id }) => id));
 const layoutSchema = oneOf<PageLayout[]>(["list", ...MUSHAF_LAYOUTS.map(({ id }) => id)]);
+const mushafSchema = oneOf<MushafLayout[]>(MUSHAF_LAYOUTS.map(({ id }) => id));
 const textScaleSchema = between(0.5, 4);
 const pageZoomSchema = between(MIN_PAGE_ZOOM, MAX_PAGE_ZOOM);
 
@@ -14,8 +15,15 @@ export const useReadingSettings = () => {
   const [script, setScript] = useStoredValue<QuranScript>("quranScript", scriptSchema, "naskh");
   const [tajweed, setTajweed] = useStoredValue("tajweedColours", flagSchema, false);
   // "list" is one ayah per row; the others print the surah as that mushaf's pages.
-  const [pageLayout, setPageLayout] = useStoredValue<PageLayout>("pageLayout", layoutSchema, "list");
+  const [pageLayout, storePageLayout] = useStoredValue<PageLayout>("pageLayout", layoutSchema, "list");
   const mushafLayout = findMushafLayout(pageLayout);
+  // Which mushaf to open when going back to pages from the list.
+  const [lastMushaf, setLastMushaf] = useStoredValue<MushafLayout>("lastMushaf", mushafSchema, MUSHAF_LAYOUTS[0].id);
+  const setPageLayout = (layout: PageLayout) => {
+    const mushaf = findMushafLayout(layout) ?? mushafLayout;
+    if (mushaf) setLastMushaf(mushaf.id);
+    storePageLayout(layout);
+  };
   const [textScale, setTextScale] = useStoredValue("ayahTextScale", textScaleSchema, 1);
   // Mushaf pages keep their printed lines, so they zoom instead (pinch, or Page size in the Text sheet).
   const [pageZoom, setPageZoom] = useStoredValue("mushafZoom", pageZoomSchema, 1);
@@ -31,6 +39,7 @@ export const useReadingSettings = () => {
     textVariant: textVariantFor(script, tajweed),
     pageLayout,
     setPageLayout,
+    lastMushaf,
     /** The mushaf whose pages are shown, or null for ayah by ayah. */
     mushafLayout,
     /** The script on screen: pages have their own. */

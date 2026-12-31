@@ -72,6 +72,21 @@ describe("the reader", () => {
     expect(tajweed().checked).toBe(false);
   });
 
+  it("shows only the chosen layout's settings, and comes back to the same mushaf", async () => {
+    await open();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Text and appearance/ })[0]);
+    const pick = (name: RegExp) => fireEvent.click(sheet().getByRole("radio", { name }));
+    expect(sheet().queryByRole("group", { name: "Page colour" })).toBeNull();
+    pick(/^Mushaf pages/);
+    expect(sheet().queryByRole("group", { name: "Script" })).toBeNull();
+    expect(sheet().queryByRole("combobox", { name: "Translation" })).toBeNull();
+    pick(/^IndoPak mushaf, 16/);
+    pick(/^Ayah by ayah/);
+    expect(sheet().getByRole("group", { name: "Script" })).toBeTruthy();
+    pick(/^Mushaf pages/);
+    expect(sheet().getByRole<HTMLInputElement>("radio", { name: /^IndoPak mushaf, 16/ }).checked).toBe(true);
+  });
+
   it("hides the controls for more room, and brings them back", async () => {
     await open();
     press("Focus: hide the controls");
@@ -320,7 +335,7 @@ describe("the reviser", () => {
   });
 
   it.each([
-    ["the list to the pages", "list", /Madinah mushaf, 15/, ".mushaf-ayah[data-surah='1']"],
+    ["the list to the pages", "list", /^Mushaf pages/, ".mushaf-ayah[data-surah='1']"],
     ["the pages to the list", "madani15", /Ayah by ayah/, "[data-ayat='1']"],
   ])("keeps what is shown, and says so, going from %s", async (_, from, to, there) => {
     localStorage.setItem("pageLayout", JSON.stringify(from));

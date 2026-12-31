@@ -17,19 +17,19 @@ export const QURAN_SCRIPTS: { id: QuranScript; label: string; hint: string; samp
   {
     id: "uthmani",
     label: "Uthmani",
-    hint: "Madani mushaf, King Fahd Complex font",
+    hint: "Madinah mushaf",
     sample: "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
   },
   {
     id: "indopak",
     label: "IndoPak",
-    hint: "South Asian mushaf, Nastaleeq font",
+    hint: "South Asian",
     sample: "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ",
   },
   {
     id: "naskh",
     label: "Naskh",
-    hint: "Plain Naskh, Amiri font",
+    hint: "Plain, Amiri font",
     sample: "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
   },
 ];
