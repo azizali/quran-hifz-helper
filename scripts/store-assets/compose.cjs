@@ -150,6 +150,9 @@ const SLIDES = [
     callout: { crop: { x: 0, y: 488, w: 440, h: 86 }, side: 'right' } },
   { id: '07-uthmani-indopak-naskh', shot: 'text',
     h: 'Uthmani, IndoPak', em: 'or Naskh', p: 'Pick your script, text size and translation' },
+  { id: '08-repeat-just-a-few-words', shot: 'words',
+    h: 'Repeat just', em: 'a few words', p: 'Tap the first word and the last, and hear them until they stick',
+    callout: { crop: { x: 0, y: 804, w: 440, h: 98 }, side: 'bottom' } },
 ];
 
 /** Portrait store screenshot. kind: iphone | android | ipad | atablet */

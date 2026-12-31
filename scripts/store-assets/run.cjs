@@ -18,7 +18,7 @@ const filter = process.argv[2];
 
 // Screens each slide uses (see SLIDES in compose.cjs). Phone is 440x902 @3,
 // tablet is the 11" iPad layout at 834x1092 @2.
-const SCENES = 'listen,repeat,memorize,mushaf,indopak,playlists,focusplay,text';
+const SCENES = 'listen,repeat,memorize,mushaf,indopak,playlists,focusplay,text,words';
 const DEVICES = [
   { dir: 'phone', args: ['440', '902', '3'] },
   { dir: 'tablet', args: ['834', '1092', '2'] },

@@ -18,6 +18,7 @@ const scenes={
  reciter:{act:async p=>{await p.getByText('Mishary Alafasy').first().click();await p.waitForTimeout(1200);}},
  text:{st:{quranScript:'uthmani',tajweedColours:true},act:async p=>{await p.getByRole('button',{name:/Text/}).first().click();await p.waitForTimeout(1200);}},
  repeat:{st:{surahNumber:36,ayatRange:[1,7],repeatEach:5,repeatWhole:3},act:async p=>{await p.getByRole('button',{name:/^Repeat settings/}).click();await p.waitForTimeout(1200);}},
+ words:{st:{ayatRange:[1,30],repeatEach:1,repeatWhole:1},act:async p=>{await p.locator('[data-ayat="2"] .ayah-mark').click();await p.getByRole('button',{name:'Choose words of this ayah to repeat'}).click();for(const w of [3,6])await p.locator(`[data-ayat="2"] [data-word="${w}"]`).click();await p.waitForTimeout(500);}},
  offline:{act:async p=>{await p.getByRole('button',{name:/^Offline:/}).click();await p.waitForTimeout(1500);}},
  focusplay:{st:{controlsHidden:true,tajweedColours:true,quranScript:'uthmani',surahNumber:55,ayatRange:[1,13],repeatEach:5,repeatWhole:3},play:true},
  indopak:{st:{pageLayout:'indopak15',surahNumber:112,ayatRange:[1,4]}},
