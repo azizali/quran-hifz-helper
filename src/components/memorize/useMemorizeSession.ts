@@ -1,13 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SURAH } from "../../_main/types";
 import type { SelectionRange } from "../controls/libraryTypes";
 import { useMemorization, type MemorizationStatus } from "../hooks/useMemorization";
-import { ayahKey } from "../mushaf/mushafView";
 import type { AyahRef } from "../mushaf/mushafFlow";
-import { hasRevealed, withSurahRevealed } from "../mushaf/revealedAyahs";
-import { revealKey, type PlaylistItem } from "../playlists/playlists";
-import type { FocusedAyah, MarkedPlace, MemorizeTap } from "./memorizeTaps";
+import type { PlaylistItem } from "../playlists/playlists";
+import type { MarkedPlace, MemorizeTap } from "./memorizeTaps";
 import { nextInMushaf, nextInPlaylist } from "./nextAyah";
+import {
+  isShownIn,
+  NONE_SHOWN,
+  placesInPassages,
+  placesInSurah,
+  withShown,
+  type AyahPlace,
+  type ShownAyat,
+} from "./shownAyat";
 
 type Params = {
   active: boolean;
@@ -15,8 +22,6 @@ type Params = {
   ayatRange: SelectionRange;
   /** The passages of the playing playlist, or null while a surah is chosen. */
   passages: PlaylistItem[] | null;
-  /** Mushaf pages are shown, which run on through several surahs. */
-  onPages: boolean;
   /** Changes with the surah opened, the playlist or the mode: everything is hidden again. */
   listKey: string;
   /** Changes with the layout or script: the word open in the mistake panel is let go. */
@@ -40,15 +45,15 @@ const bringIntoView = ({ surah, ayah }: AyahRef) => {
  * open in the mistake panel, and what a tap on the words does. The marks
  * themselves are kept by useMemorization.
  */
-export const useMemorizeSession = ({ active, surah, ayatRange, passages, onPages, listKey, textKey }: Params) => {
+export const useMemorizeSession = ({ active, surah, ayatRange, passages, listKey, textKey }: Params) => {
   const marks = useMemorization();
   const { statusOf, mistakesOf } = marks;
 
-  // Shown ayahs: keyed by ayah number in the list, surah:ayah on pages, or passage:ayah in a playlist.
-  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const [shown, setShownAyat] = useState<ShownAyat>(NONE_SHOWN);
+  const isShown = useCallback((place: AyahPlace) => isShownIn(shown, place), [shown]);
   const [marking, setMarking] = useState<MarkedPlace | null>(null);
   // The ayah last tapped, which the mark bar speaks for.
-  const [focus, setFocus] = useState<FocusedAyah | null>(null);
+  const [focus, setFocus] = useState<AyahPlace | null>(null);
   // Asks the surah pages to keep the ayah marking has moved on to in sight.
   const [lookAt, setLookAt] = useState<AyahRef | null>(null);
 
@@ -56,7 +61,7 @@ export const useMemorizeSession = ({ active, surah, ayatRange, passages, onPages
   const [revealedFor, setRevealedFor] = useState(listKey);
   if (revealedFor !== listKey) {
     setRevealedFor(listKey);
-    setRevealed({});
+    setShownAyat(NONE_SHOWN);
   }
   const markingKey = `${listKey}:${textKey}`;
   const [markingFor, setMarkingFor] = useState(markingKey);
@@ -66,16 +71,16 @@ export const useMemorizeSession = ({ active, surah, ayatRange, passages, onPages
     setFocus(null);
   }
 
-  const setShown = (key: string | number, shown: boolean) => setRevealed((current) => ({ ...current, [key]: shown }));
-  const toggleReveal = (key: string | number) => setRevealed((current) => ({ ...current, [key]: !current[key] }));
+  const setShown = (places: AyahPlace[], show: boolean) => setShownAyat((current) => withShown(current, places, show));
 
   /**
    * A tap on an ayah's words: a hidden ayah is shown; on a shown one, a word is
    * marked wrong, or put right when it was marked. A hold opens the word to narrow to a letter or haraka.
    */
-  const onTap = ({ surah: tapped, ayah, revealKey: key, word, hold }: MemorizeTap) => {
-    setFocus({ surah: tapped, ayah, revealKey: key });
-    if (!revealed[key]) return setShown(key, true);
+  const onTap = ({ surah: tapped, ayah, passage, word, hold }: MemorizeTap) => {
+    const place = { surah: tapped, ayah, passage };
+    setFocus(place);
+    if (!isShown(place)) return setShown([place], true);
     if (!word) return;
     const marked = mistakesOf(tapped, ayah)?.[word.index];
     if (hold) {
@@ -87,11 +92,11 @@ export const useMemorizeSession = ({ active, surah, ayatRange, passages, onPages
   };
 
   // The ayah last tapped, else the first one being read.
-  const here = useMemo<FocusedAyah | null>(() => {
+  const here = useMemo<AyahPlace | null>(() => {
     if (focus) return focus;
-    if (!passages) return { surah: surah.number, ayah: ayatRange[0], revealKey: ayahKey(surah.number, ayatRange[0]) };
+    if (!passages) return { surah: surah.number, ayah: ayatRange[0] };
     const first = passages[0];
-    return first ? { surah: first.surahNumber, ayah: first.ayatRange[0], revealKey: revealKey(0, first.ayatRange[0]) } : null;
+    return first ? { surah: first.surahNumber, ayah: first.ayatRange[0], passage: 0 } : null;
   }, [focus, passages, surah, ayatRange]);
 
   const pageMarks = useMemo(
@@ -116,34 +121,23 @@ export const useMemorizeSession = ({ active, surah, ayatRange, passages, onPages
     bringIntoView(focus);
   }, [focus]);
 
-  // Mushaf pages show several surahs, so there Show all and Hide all are about the one being read.
-  const onSurahPages = onPages && !passages;
-  const anyRevealed = onSurahPages ? hasRevealed(revealed, surah.number) : Object.values(revealed).some(Boolean);
-  const toggleRevealAll = () => {
-    if (onSurahPages) return setRevealed(withSurahRevealed(revealed, surah, !anyRevealed));
-    if (anyRevealed) return setRevealed({});
-    const all: Record<string, boolean> = {};
-    if (passages) {
-      passages.forEach(({ ayatRange: [from, to] }, i) => {
-        for (let n = from; n <= to; n++) all[revealKey(i, n)] = true;
-      });
-    } else {
-      for (let n = 1; n <= surah.numberOfAyats; n++) all[n] = true;
-    }
-    setRevealed(all);
-  };
+  // What Show all and Hide all are about: the playlist, or the surah being read.
+  // Mushaf pages show its neighbours too, and those stay as they are.
+  const all = useMemo(() => (passages ? placesInPassages(passages) : placesInSurah(surah)), [passages, surah]);
+  const anyShown = active && all.some(isShown);
 
   return {
     marks,
-    revealed,
-    toggleReveal,
+    /** Whether an ayah is shown; the others are hidden. */
+    isShown,
+    toggleShown: (place: AyahPlace) => setShown([place], !isShown(place)),
     marking,
     closeMarking: () => setMarking(null),
     onTap,
     here,
-    isHereShown: Boolean(here && revealed[here.revealKey]),
-    showHere: () => here && setShown(here.revealKey, true),
-    hideHere: () => here && setShown(here.revealKey, false),
+    isHereShown: Boolean(here && isShown(here)),
+    showHere: () => here && setShown([here], true),
+    hideHere: () => here && setShown([here], false),
     markAndAdvance,
     lookAt,
     pageMarks,
@@ -151,8 +145,8 @@ export const useMemorizeSession = ({ active, surah, ayatRange, passages, onPages
     summary: active
       ? {
           counts: marks.countsOf(passages ?? [{ surahNumber: surah.number, ayatRange: [1, surah.numberOfAyats] }]),
-          anyRevealed,
-          onToggleRevealAll: toggleRevealAll,
+          anyRevealed: anyShown,
+          onToggleRevealAll: () => setShown(all, !anyShown),
         }
       : undefined,
   };

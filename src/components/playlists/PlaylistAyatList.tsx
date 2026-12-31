@@ -1,21 +1,20 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { surahs } from "../../_main/config";
-import type { TrackObject, TrackUrl } from "../../_main/types";
+import type { TrackUrl } from "../../_main/types";
 import AyahRow from "../controls/AyahRow";
 import type { PlayerMode } from "../controls/RangeBar";
 import type { Memorization } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
 import { PlayIcon } from "../icons/ControlIcons";
 import type { MarkedPlace, MemorizeTap } from "../memorize/memorizeTaps";
+import type { AyahPlace } from "../memorize/shownAyat";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
-import { isWholeSurah, itemAyahCount, revealKey, scrollPassageIntoView, type PlaylistItem } from "./playlists";
+import { isWholeSurah, itemAyahCount, scrollPassageIntoView, type PlaylistItem } from "./playlists";
+import type { PlaylistQueue } from "./playlistQueue";
 
 type PlaylistAyatListProps = {
-  items: PlaylistItem[];
-  /** The playlist's whole queue, in order. */
-  tracks: TrackObject[];
-  /** Index in `tracks` where each passage starts. */
-  itemStarts: number[];
+  /** The passages, and the tracks they play. */
+  queue: PlaylistQueue;
   /** The passage playing (or last played). */
   currentItem: number;
   activeTrackUrl: TrackUrl;
@@ -24,9 +23,9 @@ type PlaylistAyatListProps = {
   /** A tap on an ayah: plays it while audio plays, otherwise marks where Play starts. */
   onTapAyah: (itemIndex: number, offset: number) => void;
   mode: PlayerMode;
-  /** Shown ayahs in Memorize mode, keyed "passage:ayah". */
-  revealed: Record<string, boolean>;
-  onToggleReveal: (key: string) => void;
+  /** Whether an ayah is shown in Memorize mode. */
+  isShown: (place: AyahPlace) => boolean;
+  onToggleShown: (place: AyahPlace) => void;
   memorization: Memorization;
   /** The word open in the mistake panel. */
   marking: MarkedPlace | null;
@@ -37,30 +36,23 @@ type PlaylistAyatListProps = {
   textScale: number;
 };
 
-type SectionProps = Omit<PlaylistAyatListProps, "items" | "tracks" | "itemStarts" | "currentItem" | "textScale"> & {
+type SectionProps = Omit<PlaylistAyatListProps, "textScale"> & {
   item: PlaylistItem;
   itemIndex: number;
-  itemCount: number;
-  tracks: TrackObject[];
-  isCurrent: boolean;
-  /** Whether this passage's row carries the track's URL, for scrolling to it. */
-  ownsTrack: (trackUrl: TrackUrl) => boolean;
 };
 
 /** One passage: a heading that stays in view while its ayahs scroll, then the ayahs. */
 const PassageSection = ({
   item,
   itemIndex,
-  itemCount,
-  tracks,
-  isCurrent,
-  ownsTrack,
+  queue,
+  currentItem,
   activeTrackUrl,
   onPlay,
   onTapAyah,
   mode,
-  revealed,
-  onToggleReveal,
+  isShown,
+  onToggleShown,
   memorization,
   marking,
   onMemorizeTap,
@@ -73,6 +65,8 @@ const PassageSection = ({
   const surahTranslation = useSurahTranslation(item.surahNumber, translation?.id ?? null);
   const [from, to] = item.ayatRange;
   const count = itemAyahCount(item);
+  const isCurrent = itemIndex === currentItem;
+  const active = activeTrackUrl ? queue.placeOf(activeTrackUrl, currentItem) : undefined;
   const memorizing = mode === "memorize";
   const ayahs = isWholeSurah(item) ? `${count} ayahs` : from === to ? `Ayah ${from}` : `Ayahs ${from}–${to}`;
 
@@ -99,7 +93,7 @@ const PassageSection = ({
             {surah.number}. {surah.name}
           </span>
           <span className="block truncate text-xs text-slate-500">
-            {ayahs} · {surah.nameEnglish} · {itemIndex + 1} of {itemCount}
+            {ayahs} · {surah.nameEnglish} · {itemIndex + 1} of {queue.items.length}
           </span>
         </span>
         <PlayIcon width={16} height={16} className={`shrink-0 ${isCurrent ? "text-primary" : "text-slate-400"}`} />
@@ -108,10 +102,9 @@ const PassageSection = ({
         {Array.from({ length: count }, (_, offset) => {
           const n = from + offset;
           const index = n - 1;
-          const track = tracks[offset];
-          const isActive = isCurrent && Boolean(track && track.trackUrl === activeTrackUrl);
-          const key = revealKey(itemIndex, n);
-          const hidden = memorizing && !revealed[key];
+          const isActive = active?.passage === itemIndex && active.offset === offset;
+          const place = { surah: surah.number, ayah: n, passage: itemIndex };
+          const hidden = memorizing && !isShown(place);
           return (
             <AyahRow
               key={n}
@@ -121,7 +114,7 @@ const PassageSection = ({
               meaning={translation ? surahTranslation?.[index] : undefined}
               translation={translation}
               script={script}
-              trackUrl={track && ownsTrack(track.trackUrl) ? track.trackUrl : undefined}
+              trackUrl={queue.ownTrackUrlAt({ passage: itemIndex, offset }, currentItem)}
               isActive={isActive}
               inRange
               rangeEdge={[n === from && "from", n === to && "to"].filter(Boolean).join(" ")}
@@ -134,11 +127,11 @@ const PassageSection = ({
               openWord={marking?.surah === surah.number && marking.ayah === n ? marking.word : undefined}
               onTapWord={
                 memorizing
-                  ? (word, hold) => onMemorizeTap({ surah: surah.number, ayah: n, revealKey: key, word, hold })
+                  ? (word, hold) => onMemorizeTap({ ...place, word, hold })
                   : undefined
               }
               onMark={(status) => memorization.mark(surah.number, n, status)}
-              onToggleReveal={() => onToggleReveal(key)}
+              onToggleReveal={() => onToggleShown(place)}
             />
           );
         })}
@@ -153,31 +146,11 @@ const PassageSection = ({
  * the reader's script, tajweed, translation and size, like the surah list.
  */
 export const PlaylistAyatList = ({
-  items,
-  tracks,
-  itemStarts,
-  currentItem,
   textScale,
   ...rest
 }: PlaylistAyatListProps) => {
-  // An ayah can be in two passages. Its URL marks one row only, so playback
-  // scrolls to the copy in the passage playing (or else the first).
-  const owners = useMemo(() => {
-    const map = new Map<TrackUrl, number>();
-    items.forEach((item, i) => {
-      for (const t of tracks.slice(itemStarts[i], itemStarts[i] + itemAyahCount(item))) {
-        if (!map.has(t.trackUrl)) map.set(t.trackUrl, i);
-      }
-    });
-    const current = items[currentItem];
-    if (current) {
-      for (const t of tracks.slice(itemStarts[currentItem], itemStarts[currentItem] + itemAyahCount(current))) {
-        map.set(t.trackUrl, currentItem);
-      }
-    }
-    return map;
-  }, [items, tracks, itemStarts, currentItem]);
-
+  const { queue, currentItem } = rest;
+  const { items } = queue;
   // Open on the passage playing.
   const scrolledRef = useRef(false);
   useEffect(() => {
@@ -199,10 +172,6 @@ export const PlaylistAyatList = ({
           {...rest}
           item={item}
           itemIndex={i}
-          itemCount={items.length}
-          tracks={tracks.slice(itemStarts[i], itemStarts[i] + itemAyahCount(item))}
-          isCurrent={i === currentItem}
-          ownsTrack={(url) => owners.get(url) === i}
         />
       ))}
     </ol>

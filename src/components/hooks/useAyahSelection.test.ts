@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { surahs } from "../../_main/config";
 import { defaultQariKey } from "../controls/qari";
 import type { PlaylistItem } from "../playlists/playlists";
+import { createPlaylistQueue } from "../playlists/playlistQueue";
 import { getTracksToPlay } from "../utils";
 import { describeAyahTap, describeSpan, useAyahSelection } from "./useAyahSelection";
 
@@ -30,10 +31,6 @@ const setup = (initial: Options = {}) => {
     const tracks = playlist
       ? items.flatMap((item) => getTracksToPlay(item.ayatRange, item.surahNumber, defaultQariKey))
       : getTracksToPlay(ayatRange, AL_MULK.number, defaultQariKey);
-    // Where each passage starts in the queue: after all the ayat before it.
-    const starts = items.map((_, i) =>
-      items.slice(0, i).reduce((sum, item) => sum + item.ayatRange[1] - item.ayatRange[0] + 1, 0)
-    );
     return useAyahSelection({
       isPlaying,
       surah: AL_MULK,
@@ -43,7 +40,7 @@ const setup = (initial: Options = {}) => {
       loadSelection: spies.loadSelection,
       handleAyatClick: spies.handleAyatClick,
       onEnterSurah: spies.enterSurah,
-      playlist: playlist ? { items, itemStarts: starts, playItem: spies.playItem, showItem: spies.showItem } : null,
+      playlist: playlist ? { queue: createPlaylistQueue(items, tracks), playItem: spies.playItem, showItem: spies.showItem } : null,
       resetKey,
     });
   };

@@ -39,7 +39,7 @@ describe("MushafPage in Memorize mode", () => {
   });
 
   it("points out the focused ayah on each of its lines", () => {
-    const focused = view({ ...memorize, focus: { surah: 2, ayah: 9, revealKey: "2:9" } });
+    const focused = view({ ...memorize, focus: { surah: 2, ayah: 9 } });
     const { container } = render(<MushafPage page={page} view={focused} active="" />);
     const focusedAyat = [...container.querySelectorAll('[data-focused="true"]')].map((el) => el.getAttribute("data-ayah"));
     expect(focusedAyat).toEqual(["9", "9"]);

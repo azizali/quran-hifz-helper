@@ -1,13 +1,10 @@
 import type { KeyboardEvent } from "react";
 import { statusLabel, type MemorizationStatus } from "../hooks/useMemorization";
 import { mistakesLabel } from "./mistakes";
+import type { AyahPlace } from "./shownAyat";
 
 /** A tap on an ayah's words: where it landed, for Memorize mode to act on. */
-export type MemorizeTap = {
-  surah: number;
-  ayah: number;
-  /** The ayah's key among the shown ones: its number, or "passage:ayah" in a playlist. */
-  revealKey: string;
+export type MemorizeTap = AyahPlace & {
   /** The word under the finger, when its place in the ayah is known. */
   word?: { index: number; text: string };
   /** A long press: the word is opened for narrowing to a letter or a haraka, not just marked. */
@@ -16,9 +13,6 @@ export type MemorizeTap = {
 
 /** The word open in the mistake panel. */
 export type MarkedPlace = { surah: number; ayah: number; word: number; text: string };
-
-/** The ayah the mark bar speaks for: the last one the reader tapped. */
-export type FocusedAyah = { surah: number; ayah: number; revealKey: string };
 
 /** Above the mushaf pages in Memorize mode. */
 export const MEMORIZE_TIP = "Tap an ayah to show it. Tap a wrong word to mark it; hold to pick a letter.";

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import MarkBar from "./MarkBar";
 
 afterEach(cleanup);
-const focus = { surah: 112, ayah: 2, revealKey: "112:2" };
+const focus = { surah: 112, ayah: 2 };
 const setup = (props: Partial<Parameters<typeof MarkBar>[0]> = {}) => {
   const spies = { onShow: vi.fn(), onHide: vi.fn(), onMark: vi.fn() };
   render(<MarkBar focus={focus} shown={false} status={undefined} {...spies} {...props} />);

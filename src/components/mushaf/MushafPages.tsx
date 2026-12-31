@@ -4,6 +4,7 @@ import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
 import { describeAyahTap } from "../hooks/useAyahSelection";
 import { MEMORIZE_TIP, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
+import type { AyahPlace } from "../memorize/shownAyat";
 import { useHold } from "../memorize/useHold";
 import { getActiveAyatNumber, getTrackSurahNumber } from "../utils";
 import BackToAyah from "./BackToAyah";
@@ -38,8 +39,8 @@ type MushafPagesProps = {
   /** A tap on an ayah of any surah, its words or its end mark alike. */
   onTapAyah: (ayatNumber: number, surahNumber: number) => void;
   mode: PlayerMode;
-  /** Shown ayahs in Memorize mode, keyed by ayahKey(). */
-  revealed: Record<string, boolean>;
+  /** Whether an ayah is shown in Memorize mode. */
+  isShown: (place: AyahPlace) => boolean;
   /** Set in Memorize mode: the marks shown on the pages. */
   memorize: PageView["memorize"];
   /** A tap on an ayah's words in Memorize mode. */
@@ -81,7 +82,7 @@ export const MushafPages = ({
   selected,
   onTapAyah,
   mode,
-  revealed,
+  isShown,
   memorize,
   onMemorizeTap,
   zoom,
@@ -138,7 +139,7 @@ export const MushafPages = ({
       stateOf: (surah, ayah) => {
         if (ayah === 0) return "in";
         // A hidden ayah stays hidden when selected; the chip above Play shows the selection.
-        if (memorizing && !revealed[ayahKey(surah, ayah)]) return "concealed";
+        if (memorizing && !isShown({ surah, ayah })) return "concealed";
         if (surah === selected?.surah && ayah === selected.ayah) return "pending";
         return range?.surah === surah && (ayah < range.start || ayah > range.end) ? "out" : "in";
       },
@@ -151,7 +152,7 @@ export const MushafPages = ({
       markLabel: (ayah, surah) => describeAyahTap(ayah, surah === selected?.surah ? selected.ayah : null, false),
       memorize,
     }),
-    [range, memorizing, revealed, trackOf, selected, script, memorize]
+    [range, memorizing, isShown, trackOf, selected, script, memorize]
   );
 
   const act = (target: EventTarget, hold = false) => {
@@ -166,7 +167,6 @@ export const MushafPages = ({
       onMemorizeTap({
         surah,
         ayah,
-        revealKey: ayahKey(surah, ayah),
         word: index !== undefined && text ? { index, text } : undefined,
         hold,
       });

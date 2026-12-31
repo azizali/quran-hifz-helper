@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { surahs } from "../../_main/config";
 import type { SURAH, TrackObject, TrackUrl } from "../../_main/types";
-import type { PlaylistItem } from "../playlists/playlists";
+import type { PlaylistQueue } from "../playlists/playlistQueue";
 import { flagSchema } from "../savedData";
 import { useStoredValue } from "./useStoredValue";
 
@@ -65,8 +65,7 @@ type Params = {
   onEnterSurah?: (surahNumber: number) => void;
   /** Set while a playlist plays in place of the surah. */
   playlist: {
-    items: PlaylistItem[];
-    itemStarts: number[];
+    queue: PlaylistQueue;
     playItem: (itemIndex: number, offset: number) => void;
     showItem: (itemIndex: number) => void;
   } | null;
@@ -142,7 +141,7 @@ export const useAyahSelection = ({
   };
 
   const tapPlaylistAyah = (itemIndex: number, offset: number) => {
-    const item = playlist?.items[itemIndex];
+    const item = playlist?.queue.items[itemIndex];
     if (!playlist || !item) return;
     if (isPlaying) {
       playlist.playItem(itemIndex, offset);
@@ -155,7 +154,7 @@ export const useAyahSelection = ({
       offset,
       ayah: item.ayatRange[0] + offset,
       surahNumber: item.surahNumber,
-      trackUrl: tracksToPlay[playlist.itemStarts[itemIndex] + offset]?.trackUrl,
+      trackUrl: playlist.queue.trackUrlAt({ passage: itemIndex, offset }),
     });
   };
 

@@ -259,6 +259,26 @@ describe("the reviser", () => {
     expect(saved("memorizationMistakes")).toEqual({ 1: { 2: { 1: "word" } } });
   });
 
+  it.each([
+    ["the list to the pages", "list", /Madinah mushaf, 15/, ".mushaf-ayah[data-surah='1']"],
+    ["the pages to the list", "madani15", /Ayah by ayah/, "[data-ayat='1']"],
+  ])("keeps what is shown, and says so, going from %s", async (_, from, to, there) => {
+    localStorage.setItem("pageLayout", JSON.stringify(from));
+    render(<QuranApp />);
+    press("Memorize");
+    await waitFor(() => expect(document.querySelector("[data-ayat-list] .ayat-arabic, .mushaf-ayah")).toBeTruthy());
+    press("Show all");
+    fireEvent.click(screen.getAllByRole("button", { name: /^Text and appearance/ })[0]);
+    fireEvent.click(sheet().getByRole("radio", { name: to }));
+    press("Done");
+    await waitFor(() => expect(document.querySelector(there)).toBeTruthy());
+    const concealed = () => document.querySelectorAll(".ayat-concealed, .mushaf-ayah[data-surah='1'][data-state='concealed']").length;
+    expect(concealed()).toBe(0);
+    press("Hide all");
+    expect(concealed()).toBeGreaterThan(0);
+    expect(button("Show all")).toBeTruthy();
+  });
+
   it("reaches each word with the arrow keys, right to left", async () => {
     await open();
     press("Memorize");

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef } from "react";
 import { surahs } from "../../_main/config";
-import type { TrackObject, TrackUrl } from "../../_main/types";
+import type { TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
 import { useMushafPagesOf } from "../hooks/useSurahText";
 import { PlayIcon } from "../icons/ControlIcons";
-import { itemAyahCount, itemLabel, revealKey, scrollPassageIntoView, type PlaylistItem } from "../playlists/playlists";
+import { itemAyahCount, itemLabel, scrollPassageIntoView, type PlaylistItem } from "../playlists/playlists";
+import type { PlaylistQueue, QueuePlace } from "../playlists/playlistQueue";
 import { MEMORIZE_TIP, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
+import type { AyahPlace } from "../memorize/shownAyat";
 import { useHold } from "../memorize/useHold";
 import { MushafPage, type PageView } from "./MushafPage";
 import { ayahAt, ayahKey, findWord, pageHasAyah, useMushafFit } from "./mushafView";
@@ -16,11 +18,8 @@ import ZoomBadge from "./ZoomBadge";
 
 type PlaylistMushafPagesProps = {
   layout: MushafLayout;
-  items: PlaylistItem[];
-  /** The playlist's whole queue, in order. */
-  tracks: TrackObject[];
-  /** Index in `tracks` where each passage starts. */
-  itemStarts: number[];
+  /** The passages, and the tracks they play. */
+  queue: PlaylistQueue;
   /** The passage playing (or last played). */
   currentItem: number;
   activeTrackUrl: TrackUrl;
@@ -29,8 +28,8 @@ type PlaylistMushafPagesProps = {
   /** A tap on an ayah: plays it while audio plays, otherwise marks where Play starts. */
   onTapAyah: (itemIndex: number, offset: number) => void;
   mode: PlayerMode;
-  /** Shown ayahs in Memorize mode, keyed "passage:ayah". */
-  revealed: Record<string, boolean>;
+  /** Whether an ayah is shown in Memorize mode. */
+  isShown: (place: AyahPlace) => boolean;
   /** Set in Memorize mode: the marks shown on the pages. */
   memorize: PageView["memorize"];
   /** A tap on an ayah's words in Memorize mode. */
@@ -39,9 +38,6 @@ type PlaylistMushafPagesProps = {
   zoom: number;
   onZoomChange: (zoom: number) => void;
 };
-
-/** An ayah of the playlist printed in a block: which passage it belongs to, and where in it. */
-type Slot = { item: number; offset: number };
 
 /**
  * A run of consecutive printed pages. Passages whose pages follow on, such as
@@ -52,7 +48,8 @@ type Block = {
   /** First and last passage in the block. */
   first: number;
   last: number;
-  slots: Map<string, Slot>;
+  /** The ayat of the playlist printed in the block, by ayahKey(). */
+  slots: Map<string, QueuePlace>;
 };
 
 /** Whether a line of the page belongs to the passage: one of its ayat, or its surah's banner when it starts at ayah 1. */
@@ -80,7 +77,7 @@ const buildBlocks = (items: PlaylistItem[], pagesBySurah: Map<number, MushafPage
     block.last = i;
     for (const page of pages) if (page.page > (block.pages[block.pages.length - 1]?.page ?? 0)) block.pages.push(page);
     for (let offset = 0; offset < itemAyahCount(item); offset++) {
-      block.slots.set(ayahKey(item.surahNumber, item.ayatRange[0] + offset), { item: i, offset });
+      block.slots.set(ayahKey(item.surahNumber, item.ayatRange[0] + offset), { passage: i, offset });
     }
   });
   return blocks;
@@ -93,28 +90,6 @@ const blockLabel = (block: Block, items: PlaylistItem[]) =>
     : `${block.first + 1}–${block.last + 1} · ${itemLabel(items[block.first])} to ${itemLabel(items[block.last])}`;
 
 /**
- * The ayah playing, looked for in the passage playing first: the same ayah can
- * be in two passages, and the one shown is the one meant.
- */
-const findActiveAyah = (
-  items: PlaylistItem[],
-  tracks: TrackObject[],
-  itemStarts: number[],
-  currentItem: number,
-  activeTrackUrl: TrackUrl
-) => {
-  if (!activeTrackUrl || !items[currentItem]) return null;
-  const order = [currentItem, ...items.map((_, i) => i).filter((i) => i !== currentItem)];
-  for (const i of order) {
-    const offset = tracks
-      .slice(itemStarts[i], itemStarts[i] + itemAyahCount(items[i]))
-      .findIndex((t) => t.trackUrl === activeTrackUrl);
-    if (offset >= 0) return { item: i, surah: items[i].surahNumber, ayah: items[i].ayatRange[0] + offset };
-  }
-  return null;
-};
-
-/**
  * A playlist as the pages of a mushaf, as it reads in print. The pages of each
  * passage follow in playlist order; passages that run on from one another (the
  * surahs of a juz) read as one run of pages, and each run opens with a heading
@@ -123,20 +98,19 @@ const findActiveAyah = (
  */
 export const PlaylistMushafPages = ({
   layout,
-  items,
-  tracks,
-  itemStarts,
+  queue,
   currentItem,
   activeTrackUrl,
   onPlay,
   onTapAyah,
   mode,
-  revealed,
+  isShown,
   memorize,
   onMemorizeTap,
   zoom,
   onZoomChange,
 }: PlaylistMushafPagesProps) => {
+  const { items } = queue;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const { badge } = useMushafZoom(rootRef, sheetRef, zoom, onZoomChange);
@@ -148,18 +122,9 @@ export const PlaylistMushafPages = ({
   );
   const blocks = useMemo(() => (pagesBySurah ? buildBlocks(items, pagesBySurah) : null), [items, pagesBySurah]);
 
-  const active = useMemo(
-    () => findActiveAyah(items, tracks, itemStarts, currentItem, activeTrackUrl),
-    [items, tracks, itemStarts, currentItem, activeTrackUrl]
-  );
-
-  // Tracks of the passage playing. Playback scrolls to one copy of a repeated
-  // ayah, so the other copies leave their URL off.
-  const currentUrls = useMemo(() => {
-    const item = items[currentItem];
-    if (!item) return new Set<string>();
-    return new Set(tracks.slice(itemStarts[currentItem], itemStarts[currentItem] + itemAyahCount(item)).map((t) => t.trackUrl));
-  }, [items, tracks, itemStarts, currentItem]);
+  const active = activeTrackUrl ? queue.placeOf(activeTrackUrl, currentItem) : undefined;
+  const activeItem = active && items[active.passage];
+  const activeAyah = activeItem && active ? activeItem.ayatRange[0] + active.offset : 0;
 
   const views = useMemo(
     () =>
@@ -170,23 +135,21 @@ export const PlaylistMushafPages = ({
             const slot = block.slots.get(ayahKey(surah, Math.max(ayah, 1)));
             if (ayah === 0) return slot ? "in" : "foreign";
             if (!slot) return shownSurahs.has(surah) ? "out" : "foreign";
-            return memorizing && !revealed[revealKey(slot.item, ayah)] ? "concealed" : "in";
+            return memorizing && !isShown({ surah, ayah, passage: slot.passage }) ? "concealed" : "in";
           },
           script,
           memorize,
           trackUrlOf: (surah, ayah) => {
             const slot = block.slots.get(ayahKey(surah, ayah));
-            if (!slot) return undefined;
-            const url = tracks[itemStarts[slot.item] + slot.offset]?.trackUrl;
-            return url && (slot.item === currentItem || !currentUrls.has(url)) ? url : undefined;
+            return slot && queue.ownTrackUrlAt(slot, currentItem);
           },
           passageStartAt: (surah, ayah) => {
             const slot = block.slots.get(ayahKey(surah, ayah));
-            return slot && slot.offset === 0 && slot.item !== block.first ? slot.item : undefined;
+            return slot && slot.offset === 0 && slot.passage !== block.first ? slot.passage : undefined;
           },
         };
       }),
-    [blocks, memorizing, memorize, revealed, tracks, itemStarts, currentItem, currentUrls, script]
+    [blocks, memorizing, memorize, isShown, queue, currentItem, script]
   );
 
   const fits = useMushafFit(rootRef, blocks);
@@ -215,11 +178,11 @@ export const PlaylistMushafPages = ({
       onMemorizeTap({
         surah,
         ayah,
-        revealKey: revealKey(slot.item, ayah),
+        passage: slot.passage,
         word: index !== undefined && text ? { index, text } : undefined,
         hold,
       });
-    } else if (!hold) onTapAyah(slot.item, slot.offset);
+    } else if (!hold) onTapAyah(slot.passage, slot.offset);
     return true;
   };
   // Holding a word in Memorize mode opens it, to narrow its mark to a letter or a haraka.
@@ -275,8 +238,12 @@ export const PlaylistMushafPages = ({
                   page={page}
                   view={views[b]}
                   active={
-                    active && active.item >= block.first && active.item <= block.last && pageHasAyah(page, active.surah, active.ayah)
-                      ? ayahKey(active.surah, active.ayah)
+                    active &&
+                    activeItem &&
+                    active.passage >= block.first &&
+                    active.passage <= block.last &&
+                    pageHasAyah(page, activeItem.surahNumber, activeAyah)
+                      ? ayahKey(activeItem.surahNumber, activeAyah)
                       : ""
                   }
                 />

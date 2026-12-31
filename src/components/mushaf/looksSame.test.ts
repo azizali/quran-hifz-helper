@@ -28,7 +28,7 @@ describe("looksSame", () => {
       view({ statusOf: (_, n) => (n === 2 ? "revise" : undefined) }),
       view({ mistakesOf: (_, n) => (n === 2 ? mistakes : undefined) }),
       view({ marking: at(2) }),
-      view({ focus: { surah: 2, ayah: 2, revealKey: "2:2" } }),
+      view({ focus: { surah: 2, ayah: 2 } }),
       view({}, [2]),
     ]) {
       expect(looksSame(page, view(), changed)).toBe(false);

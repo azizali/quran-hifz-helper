@@ -166,7 +166,6 @@ const QuranApp = () => {
     surah,
     ayatRange,
     passages: playlist && view.items,
-    onPages: mushafLayout !== null,
     listKey,
     textKey: `${reading.pageLayout}:${reading.script}`,
   });
@@ -207,7 +206,7 @@ const QuranApp = () => {
     handleAyatClick,
     onEnterSurah: enterSurah,
     playlist: playlist
-      ? { items: view.items, itemStarts: view.itemStarts, playItem: view.playItem, showItem: view.showItem }
+      ? { queue: view.queue, playItem: view.playItem, showItem: view.showItem }
       : null,
     resetKey: listKey,
   });
@@ -335,15 +334,13 @@ const QuranApp = () => {
         <PlaylistMushafPages
           key={`${playlist.id}-${mushafLayout.id}`}
           layout={mushafLayout.id}
-          items={view.items}
-          tracks={tracksToPlay}
-          itemStarts={view.itemStarts}
+          queue={view.queue}
           currentItem={view.itemIndex}
           activeTrackUrl={shownTrackUrl}
           onPlay={view.playItem}
           onTapAyah={selection.tapPlaylistAyah}
           mode={mode}
-          revealed={memorize.revealed}
+          isShown={memorize.isShown}
           memorize={memorize.pageMarks}
           onMemorizeTap={memorize.onTap}
           zoom={reading.pageZoom}
@@ -352,16 +349,14 @@ const QuranApp = () => {
       ) : playlist ? (
         <PlaylistAyatList
           key={playlist.id}
-          items={view.items}
-          tracks={tracksToPlay}
-          itemStarts={view.itemStarts}
+          queue={view.queue}
           currentItem={view.itemIndex}
           activeTrackUrl={shownTrackUrl}
           onPlay={view.playItem}
           onTapAyah={selection.tapPlaylistAyah}
           mode={mode}
-          revealed={memorize.revealed}
-          onToggleReveal={memorize.toggleReveal}
+          isShown={memorize.isShown}
+          onToggleShown={memorize.toggleShown}
           memorization={marks}
           marking={marking}
           onMemorizeTap={memorize.onTap}
@@ -386,7 +381,7 @@ const QuranApp = () => {
           selected={selection.selected}
           onTapAyah={selection.tapAyah}
           mode={mode}
-          revealed={memorize.revealed}
+          isShown={memorize.isShown}
           memorize={memorize.pageMarks}
           onMemorizeTap={memorize.onTap}
           zoom={reading.pageZoom}
@@ -404,8 +399,8 @@ const QuranApp = () => {
           isPlaying={isPlaying}
           onTapAyah={selection.tapAyah}
           mode={mode}
-          revealed={memorize.revealed}
-          onToggleReveal={memorize.toggleReveal}
+          isShown={memorize.isShown}
+          onToggleShown={memorize.toggleShown}
           memorization={marks}
           marking={marking}
           onMemorizeTap={memorize.onTap}

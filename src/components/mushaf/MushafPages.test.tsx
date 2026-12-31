@@ -41,7 +41,7 @@ const setup = (props: Props = {}) => {
       activeTrackUrl: "" as TrackUrl,
       selected: null,
       mode: "read",
-      revealed: {},
+      isShown: () => false,
       memorize: undefined,
       zoom: 1,
       onZoomChange: vi.fn(),
@@ -87,12 +87,12 @@ describe("MushafPages, reading on past the surah", () => {
   });
 
   it("in Memorize mode, reports a tap on the words of the surah before with its surah and key, and selects nothing", async () => {
-    const view = setup({ mode: "memorize", revealed: { "76:31": true }, memorize: { statusOf: () => undefined, mistakesOf: () => undefined, marking: null, focus: null } });
+    const view = setup({ mode: "memorize", isShown: ({ surah, ayah }) => surah === 76 && ayah === 31, memorize: { statusOf: () => undefined, mistakesOf: () => undefined, marking: null, focus: null } });
     await opened();
     const ayah = view.container.querySelector<HTMLElement>('.mushaf-ayah[data-surah="76"][data-ayah="31"]')!;
     fireEvent.click(ayah.querySelector(".w")!);
     expect(view.spies.onMemorizeTap).toHaveBeenCalledWith(
-      expect.objectContaining({ surah: 76, ayah: 31, revealKey: "76:31" })
+      expect.objectContaining({ surah: 76, ayah: 31 })
     );
     expect(view.spies.onTapAyah).not.toHaveBeenCalled();
   });
@@ -100,7 +100,7 @@ describe("MushafPages, reading on past the surah", () => {
   it("in Memorize mode, a hold on a word is told as a hold, and does not also tap", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      const view = setup({ mode: "memorize", revealed: { "76:31": true }, memorize: { statusOf: () => undefined, mistakesOf: () => undefined, marking: null, focus: null } });
+      const view = setup({ mode: "memorize", isShown: ({ surah, ayah }) => surah === 76 && ayah === 31, memorize: { statusOf: () => undefined, mistakesOf: () => undefined, marking: null, focus: null } });
       await vi.waitFor(() => expect(view.container.querySelector(".mushaf-ayah")).not.toBeNull());
       const word = view.container.querySelector<HTMLElement>('.mushaf-ayah[data-surah="76"][data-ayah="31"] .w[data-word]')!;
       fireEvent.pointerDown(word);

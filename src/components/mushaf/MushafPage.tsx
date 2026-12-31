@@ -4,7 +4,8 @@ import { surahs } from "../../_main/config";
 import { arabicName } from "../../_main/surahSearch";
 import type { MemorizationStatus } from "../hooks/useMemorization";
 import MarkedWord from "../memorize/MarkedWord";
-import { describeMemorizeAyah, type FocusedAyah, type MarkedPlace } from "../memorize/memorizeTaps";
+import { describeMemorizeAyah, type MarkedPlace } from "../memorize/memorizeTaps";
+import type { AyahPlace } from "../memorize/shownAyat";
 import { countMistakes, type AyahMistakes } from "../memorize/mistakes";
 import type { QuranScript } from "../quranText";
 import { looksSame } from "./looksSame";
@@ -42,7 +43,7 @@ export type PageView = {
     /** The word open in the mistake panel. */
     marking: MarkedPlace | null;
     /** The ayah the mark bar is for. */
-    focus: FocusedAyah | null;
+    focus: AyahPlace | null;
   };
   /** Which mushaf the page comes from: it sets the digits of the page number. */
   script: QuranScript;

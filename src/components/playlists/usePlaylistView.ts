@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { TrackObject, TrackUrl } from "../../_main/types";
-import { itemStartIndexes, passageHolding, scrollPassageIntoView, validItems, type Playlist, type PlaylistItem } from "./playlists";
+import { createPlaylistQueue } from "./playlistQueue";
+import { itemStartIndexes, scrollPassageIntoView, validItems, type Playlist, type PlaylistItem } from "./playlists";
 
 type Params = {
   /** The playlist playing, or null while a surah is chosen. */
@@ -13,7 +14,7 @@ type Params = {
 /** Which passage of the playing playlist is shown. It follows the queue from one passage to the next. */
 export const usePlaylistView = ({ playlist, tracksToPlay, activeTrackUrl, playPlaylist }: Params) => {
   const items = useMemo(() => (playlist ? validItems(playlist.items) : []), [playlist]);
-  const itemStarts = useMemo(() => (playlist ? itemStartIndexes(playlist) : []), [playlist]);
+  const queue = useMemo(() => createPlaylistQueue(items, playlist ? tracksToPlay : []), [items, playlist, tracksToPlay]);
   const [itemIndex, showItem] = useState(0);
 
   // To the passage that holds the ayah playing, checked during render whenever
@@ -22,7 +23,8 @@ export const usePlaylistView = ({ playlist, tracksToPlay, activeTrackUrl, playPl
   if (followed.activeTrackUrl !== activeTrackUrl || followed.tracksToPlay !== tracksToPlay) {
     setFollowed({ activeTrackUrl, tracksToPlay });
     if (playlist && activeTrackUrl) {
-      showItem((shown) => passageHolding(shown, items, itemStarts, tracksToPlay, activeTrackUrl));
+      // When none holds it, stays on a passage that still exists.
+      showItem((shown) => queue.placeOf(activeTrackUrl, shown)?.passage ?? Math.min(shown, Math.max(items.length - 1, 0)));
     }
   }
 
@@ -30,12 +32,12 @@ export const usePlaylistView = ({ playlist, tracksToPlay, activeTrackUrl, playPl
   const playItem = (index: number, ayatOffset = 0) => {
     if (!playlist || index < 0 || index >= items.length) return;
     showItem(index);
-    playPlaylist(playlist, itemStarts[index] + ayatOffset);
+    playPlaylist(playlist, queue.indexOf({ passage: index, offset: ayatOffset }));
   };
 
   return {
     items,
-    itemStarts,
+    queue,
     itemIndex,
     item: (playlist ? items[itemIndex] : undefined) as PlaylistItem | undefined,
     showItem,

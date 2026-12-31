@@ -81,7 +81,7 @@ export const getPlaylistTracks = (playlist: Playlist, qariKey: QariKey): TrackOb
   validItems(playlist.items).flatMap((item) => getTracksToPlay(item.ayatRange, item.surahNumber, qariKey));
 
 /** Index in the queue where each passage starts. */
-export const itemStartIndexes = (playlist: Playlist): number[] => {
+export const itemStartIndexes = (playlist: Pick<Playlist, "items">): number[] => {
   const starts: number[] = [];
   let index = 0;
   for (const item of validItems(playlist.items)) {
@@ -89,29 +89,6 @@ export const itemStartIndexes = (playlist: Playlist): number[] => {
     index += itemAyahCount(item);
   }
   return starts;
-};
-
-/**
- * The passage that holds the ayah playing. The same ayah can be in two
- * passages, so the one shown is kept if it holds it, then the ones after it,
- * then the ones before.
- */
-export const passageHolding = (
-  shown: number,
-  items: PlaylistItem[],
-  itemStarts: number[],
-  tracks: TrackObject[],
-  trackUrl: string
-): number => {
-  const holds = (i: number) =>
-    tracks.slice(itemStarts[i], itemStarts[i] + itemAyahCount(items[i])).some((t) => t.trackUrl === trackUrl);
-  const indexes = items.map((_, i) => i);
-  const order = [
-    ...indexes.filter((i) => i === shown),
-    ...indexes.filter((i) => i > shown),
-    ...indexes.filter((i) => i < shown),
-  ];
-  return order.find(holds) ?? Math.min(shown, Math.max(items.length - 1, 0));
 };
 
 /** A key that changes only when what plays changes (not the name or days). */
@@ -124,9 +101,6 @@ export const samePlayback = (a: Playlist | null, b: Playlist | null) =>
 /** Playlists planned for today's day of the week. */
 export const playlistsForToday = (playlists: Playlist[], now = new Date()) =>
   playlists.filter((p) => p.days.includes(now.getDay()));
-
-/** Key of a shown ayah in Memorize mode while a playlist plays. */
-export const revealKey = (itemIndex: number, ayatNumber: number) => `${itemIndex}:${ayatNumber}`;
 
 /** Scrolls the list so a passage's heading is at the top. */
 export const scrollPassageIntoView = (itemIndex: number, smooth = true) => {

@@ -1,9 +1,9 @@
 import { statusLabel, type MemorizationStatus } from "../hooks/useMemorization";
 import { EyeOffIcon } from "../icons/ControlIcons";
-import type { FocusedAyah } from "./memorizeTaps";
+import type { AyahPlace } from "./shownAyat";
 
 type MarkBarProps = {
-  focus: FocusedAyah;
+  focus: AyahPlace;
   /** Whether the ayah's words are shown. */
   shown: boolean;
   status: MemorizationStatus | undefined;

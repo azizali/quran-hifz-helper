@@ -3,6 +3,7 @@ import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { Memorization } from "../hooks/useMemorization";
 import { useSurahText, useSurahTranslation } from "../hooks/useSurahText";
 import type { MarkedPlace, MemorizeTap } from "../memorize/memorizeTaps";
+import type { AyahPlace } from "../memorize/shownAyat";
 import type { QuranScript, TextVariant, Translation } from "../quranText";
 import AyahRow, { type AyahMarkState } from "./AyahRow";
 import { describeAyahTap } from "../hooks/useAyahSelection";
@@ -23,8 +24,9 @@ interface AyatListProps {
   /** A tap on an ayah, its words or its number alike. */
   onTapAyah: (ayatNumber: number) => void;
   mode: PlayerMode;
-  revealed: Record<string, boolean>;
-  onToggleReveal: (ayatNumber: number) => void;
+  /** Whether an ayah is shown in Memorize mode. */
+  isShown: (place: AyahPlace) => boolean;
+  onToggleShown: (place: AyahPlace) => void;
   memorization: Memorization;
   /** The word open in the mistake panel. */
   marking: MarkedPlace | null;
@@ -54,8 +56,8 @@ export const AyatList: React.FC<AyatListProps> = ({
   isPlaying,
   onTapAyah,
   mode,
-  revealed,
-  onToggleReveal,
+  isShown,
+  onToggleShown,
   memorization,
   marking,
   onMemorizeTap,
@@ -96,13 +98,14 @@ export const AyatList: React.FC<AyatListProps> = ({
     >
       {Array.from({ length: numberOfAyats }, (_, index) => {
         const n = index + 1;
+        const place = { surah: surahNumber, ayah: n };
         const selected = n >= start && n <= end;
         const track = selected ? tracksToPlay[n - start] : undefined;
         const isSelected = selectedAyah === n;
         // The playing ayah stays marked beside a start tapped while listening.
         const isActive = isSelected || Boolean(track && track.trackUrl === activeTrackUrl);
         const isEdge = selected && start !== end && (n === start || n === end);
-        const hidden = memorizing && !revealed[n];
+        const hidden = memorizing && !isShown(place);
         const isFrom = selected && n === start;
         const isTo = selected && n === end;
         const mark: AyahMarkState = isSelected ? "pending" : isActive ? "active" : isFrom || isTo ? "edge" : selected ? "in" : "out";
@@ -131,11 +134,11 @@ export const AyatList: React.FC<AyatListProps> = ({
             openWord={marking?.ayah === n ? marking.word : undefined}
             onTapWord={
               memorizing
-                ? (word, hold) => onMemorizeTap({ surah: surahNumber, ayah: n, revealKey: String(n), word, hold })
+                ? (word, hold) => onMemorizeTap({ ...place, word, hold })
                 : undefined
             }
             onMark={(status) => memorization.mark(surahNumber, n, status)}
-            onToggleReveal={() => onToggleReveal(n)}
+            onToggleReveal={() => onToggleShown(place)}
           />
         );
       })}
