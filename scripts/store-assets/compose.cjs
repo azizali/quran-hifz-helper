@@ -133,21 +133,21 @@ const page = (W, H, inner, bg = {}) => `<!doctype html><meta charset="utf-8"><st
 const SLIDES = [
   { id: '01-memorize-ayah-by-ayah', shot: 'listen', hero: true,
     h: 'Memorize the Quran', em: 'ayah by ayah', p: 'Listen, repeat and recall at your own pace',
-    callout: { crop: { x: 0, y: 810, w: 440, h: 92 }, side: 'bottom' } },
+    callout: { crop: { x: 0, y: 773, w: 440, h: 129 }, side: 'bottom' } },
   { id: '02-repeat-until-it-sticks', shot: 'repeat',
     h: 'Repeat each ayah', em: 'until it sticks', p: 'Set how often each ayah and the whole range play',
-    callout: { crop: { x: 12, y: 640, w: 416, h: 76 }, side: 'left' } },
+    callout: { crop: { x: 10, y: 562, w: 420, h: 74 }, side: 'left' } },
   { id: '03-hide-and-test-yourself', shot: 'memorize',
     h: 'Hide the text.', em: 'Test yourself.', p: 'Recite from memory, then reveal. Mark what you know and what to revise.',
-    callout: { crop: { x: 0, y: 252, w: 440, h: 54 }, side: 'right' } },
+    callout: { crop: { x: 0, y: 179, w: 440, h: 54 }, side: 'right' } },
   { id: '04-real-mushaf-pages', shot: 'mushaf', shot2: 'indopak',
     h: 'Read from real', em: 'mushaf pages', p: 'Madinah and IndoPak layouts, line for line' },
   { id: '05-plan-your-daily-hifz', shot: 'playlists',
     h: 'Plan your', em: 'daily hifz', p: 'Your own playlists, every juz, Manzil and Al-Kahf on Friday',
-    callout: { crop: { x: 16, y: 228, w: 408, h: 68 }, side: 'left' } },
+    callout: { crop: { x: 4, y: 248, w: 432, h: 54 }, side: 'left' } },
   { id: '06-focus-on-the-ayahs', shot: 'focusplay',
     h: 'Focus on', em: 'the ayahs', p: 'Hide the controls and turn on tajweed colours',
-    callout: { crop: { x: 0, y: 486, w: 440, h: 90 }, side: 'right' } },
+    callout: { crop: { x: 0, y: 488, w: 440, h: 86 }, side: 'right' } },
   { id: '07-uthmani-indopak-naskh', shot: 'text',
     h: 'Uthmani, IndoPak', em: 'or Naskh', p: 'Pick your script, text size and translation' },
 ];
@@ -246,7 +246,7 @@ async function render(b, html, file, W, H, opts = {}) {
 
 (async () => {
   const only = process.argv[3];
-  const b = await chromium.launch();
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const sets = [
     { dir: 'ios/iphone-6.9in_1320x2868', W: 1320, H: 2868, kind: 'iphone' },
     { dir: 'ios/ipad-13in_2064x2752', W: 2064, H: 2752, kind: 'ipad' },

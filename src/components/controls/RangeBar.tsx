@@ -50,6 +50,8 @@ export const MemorizationSummary = ({
   onOpenRevise,
   onOpenWhole,
 }: MemorizationSummaryProps) => {
+  // Inside the last count, so that it never wraps onto a line of its own.
+  const arrow = onOpenWhole && <ChevronDownIcon />;
   const list = (
     <>
       {(
@@ -62,10 +64,14 @@ export const MemorizationSummary = ({
         <span key={status} className="inline-flex items-center gap-1.5">
           <span className="status-mark" data-status={status} aria-hidden="true" />
           {count} {label}
+          {status === "new" && counts.mistakes === 0 && arrow}
         </span>
       ))}
       {counts.mistakes > 0 && (
-        <span className="font-medium text-mistake-600">{mistakesLabel(counts.mistakes)}</span>
+        <span className="inline-flex items-center font-medium text-mistake-600">
+          {mistakesLabel(counts.mistakes)}
+          {arrow}
+        </span>
       )}
     </>
   );
@@ -85,7 +91,6 @@ export const MemorizationSummary = ({
           className="-ml-1 flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-lg px-1 text-left text-xs tabular-nums hover:text-primary [&>span]:gap-1"
         >
           {list}
-          <ChevronDownIcon />
         </button>
       ) : (
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] tabular-nums">{list}</span>

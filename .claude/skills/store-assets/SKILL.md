@@ -17,6 +17,8 @@ pnpm store-assets extras       # only the feature graphic and Play icon
 
 The script starts its own dev server on port 5288 and stops it when it finishes. To use a server that is already running, set `APP_URL`, for example `APP_URL=http://localhost:5173/ pnpm store-assets`.
 
+In a cloud session, set `CHROMIUM_PATH=/opt/pw-browsers/chromium` to use the browser already there, and `STUB_AUDIO=1` if everyayah.com is blocked: the playing screens then use silent 6-second recitations.
+
 On a fresh machine, run `pnpm install` and `pnpm exec playwright install chromium` first.
 
 ## Check the result
