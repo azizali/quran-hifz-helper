@@ -1,27 +1,27 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import type { ClearedMistakes } from "../hooks/useMemorization";
-import { mistakesLabel } from "./mistakes";
+import type { UndoableMark } from "../hooks/useMemorization";
 
 /** Long enough to read and reach. */
 const SHOWN_MS = 7000;
 /** A swipe this far sideways sends the toast away. */
 const SWIPE_AWAY_PX = 60;
 
-type ClearedToastProps = { cleared: ClearedMistakes | null; onUndo: () => void; onDone: () => void };
+type UndoToastProps = { undoable: UndoableMark | null; onUndo: () => void; onDone: () => void };
 
 /**
- * Says that marking an ayah memorized cleared its mistakes, and puts them back.
+ * Says what a mark did beyond its own ayah's status (cleared its mistakes, or
+ * marked a whole surah), and undoes it.
  * It goes after a few seconds, with × or with a swipe sideways.
  */
-export const ClearedToast = ({ cleared, onUndo, onDone }: ClearedToastProps) => {
+export const UndoToast = ({ undoable, onUndo, onDone }: UndoToastProps) => {
   const [drag, setDrag] = useState(0);
   const startX = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!cleared) return;
+    if (!undoable) return;
     const timer = window.setTimeout(onDone, SHOWN_MS);
     return () => window.clearTimeout(timer);
-  }, [cleared, onDone]);
+  }, [undoable, onDone]);
 
   const move = (e: PointerEvent) => {
     if (startX.current !== null) setDrag(e.clientX - startX.current);
@@ -35,7 +35,7 @@ export const ClearedToast = ({ cleared, onUndo, onDone }: ClearedToastProps) => 
 
   return (
     <div className="player-toast" role="status">
-      {cleared && (
+      {undoable && (
         <div
           className="flex min-h-12 touch-pan-y items-center gap-1 rounded-xl bg-slate-900 py-0.5 pl-4 pr-1 text-sm text-surface shadow-xl animate-fade-in"
           style={{ transform: `translateX(${drag}px)`, opacity: 1 - Math.min(0.6, Math.abs(drag) / 200) }}
@@ -47,7 +47,7 @@ export const ClearedToast = ({ cleared, onUndo, onDone }: ClearedToastProps) => 
           onPointerCancel={release}
         >
           <span className="min-w-0 flex-1">
-            Ayah {cleared.ayah}: {mistakesLabel(cleared.count)} cleared
+            {undoable.message}
           </span>
           <button type="button" onClick={onUndo} className="min-h-11 rounded-lg px-3 font-bold underline underline-offset-2">
             Undo
@@ -66,4 +66,4 @@ export const ClearedToast = ({ cleared, onUndo, onDone }: ClearedToastProps) => 
   );
 };
 
-export default ClearedToast;
+export default UndoToast;

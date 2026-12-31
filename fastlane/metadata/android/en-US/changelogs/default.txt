@@ -1,5 +1,5 @@
-• Mark ayat as memorized or to revise, and note mistakes on a word, letter or haraka
-• Read on from one surah to the next in the mushaf view
+• Mark ayat or a whole surah memorized or to revise, and note mistakes on a word or letter
+• More mushaf page colours, and English page numbers
 • Build playlists with the main view's surah picker
 • New playback bar above and below the ayat, with previous and next ayah buttons
 • Pin your favourite surahs and reciters to the top of their lists

@@ -3,7 +3,8 @@ import { useChangesSinceBackup } from "../backup/useChangesSinceBackup";
 import { listToRevise } from "../memorize/toRevise";
 import { memorizationSchema, mistakesSchema } from "../savedData";
 import { useStoredValue } from "./useStoredValue";
-import { countMistakes, type AyahMistakes, type Mistake } from "../memorize/mistakes";
+import { surahs } from "../../_main/config";
+import { countMistakes, mistakesLabel, type AyahMistakes, type Mistake } from "../memorize/mistakes";
 
 /** memorized, or marked to revise. An ayat with no entry is "new". */
 export type MemorizationStatus = "memorized" | "revise";
@@ -28,21 +29,22 @@ const unlessEmpty = <T extends object>(entries: T) => (Object.keys(entries).leng
 const withAyah = <T,>(store: AyahStore<T>, surah: number, ayah: number, value: T | undefined): AyahStore<T> =>
   withEntry(store, surah, unlessEmpty(withEntry(store[surah], ayah, value)));
 
-/** The mistakes an ayah lost by being marked memorized, so they can be put back. */
-export type ClearedMistakes = {
+/** A change worth an undo: what it did, and the surah's marks as they were before it. */
+export type UndoableMark = {
+  message: string;
   surah: number;
-  ayah: number;
-  count: number;
-  status: MemorizationStatus | undefined;
-  mistakes: AyahMistakes;
+  statuses: Record<string, MemorizationStatus> | undefined;
+  mistakes: Record<string, AyahMistakes> | undefined;
 };
+
+export type MemorizationCounts = { memorized: number; revise: number; fresh: number; mistakes: number };
 
 /** Memorization marks of every surah, and the mistakes made in them, saved on this device. */
 export function useMemorization() {
   const [statuses, setStatuses] = useStoredValue("memorization", memorizationSchema, {});
   const [mistakes, setMistakes] = useStoredValue("memorizationMistakes", mistakesSchema, {});
   const { countChange } = useChangesSinceBackup();
-  const [cleared, setCleared] = useState<ClearedMistakes | null>(null);
+  const [undoable, setUndoable] = useState<UndoableMark | null>(null);
 
   const statusOf = useCallback(
     (surah: number, ayah: number): MemorizationStatus | undefined => statuses[surah]?.[ayah],
@@ -52,6 +54,13 @@ export function useMemorization() {
     (surah: number, ayah: number): AyahMistakes | undefined => mistakes[surah]?.[ayah],
     [mistakes]
   );
+
+  const undoOf = (surah: number, message: string): UndoableMark => ({
+    message,
+    surah,
+    statuses: statuses[surah],
+    mistakes: mistakes[surah],
+  });
 
   /**
    * Sets an ayah's status, or back to new when it already has it. Marking it memorized clears
@@ -65,7 +74,17 @@ export function useMemorization() {
     countChange();
     const clears = next === "memorized" && Boolean(made);
     if (clears) setMistakes((current) => withAyah(current, surah, ayah, undefined));
-    setCleared(clears && made ? { surah, ayah, count: countMistakes(made), status: before, mistakes: made } : null);
+    setUndoable(clears ? undoOf(surah, `Ayah ${ayah}: ${mistakesLabel(countMistakes(made))} cleared`) : null);
+  };
+
+  /** Gives every ayah of a surah one status, or none. Only to revise keeps their mistakes. */
+  const markSurah = (surah: number, status: MemorizationStatus | undefined) => {
+    const { name, numberOfAyats } = surahs[surah - 1];
+    const all = status && Object.fromEntries(Array.from({ length: numberOfAyats }, (_, i) => [i + 1, status]));
+    setStatuses((current) => withEntry(current, surah, all));
+    if (status !== "revise") setMistakes((current) => withEntry<Record<string, AyahMistakes>>(current, surah, undefined));
+    countChange();
+    setUndoable(undoOf(surah, status ? `${name} marked ${status === "revise" ? "to revise" : "memorized"}` : `${name}: marks cleared`));
   };
 
   /** Marks a word's mistake, which sets its ayah to revise. Null removes the mark and leaves the status. */
@@ -73,20 +92,21 @@ export function useMemorization() {
     setMistakes((current) => withAyah(current, surah, ayah, unlessEmpty(withEntry(current[surah]?.[ayah], word, mistake ?? undefined))));
     countChange();
     if (mistake) setStatuses((current) => withAyah(current, surah, ayah, "revise"));
-    setCleared(null);
+    setUndoable(null);
   };
 
-  const undoCleared = () => {
-    if (!cleared) return;
-    setStatuses((current) => withAyah(current, cleared.surah, cleared.ayah, cleared.status));
-    setMistakes((current) => withAyah(current, cleared.surah, cleared.ayah, cleared.mistakes));
-    setCleared(null);
+  // Any later mark drops the undo, so putting the whole surah back loses nothing made since.
+  const undo = () => {
+    if (!undoable) return;
+    setStatuses((current) => withEntry(current, undoable.surah, undoable.statuses));
+    setMistakes((current) => withEntry(current, undoable.surah, undoable.mistakes));
+    setUndoable(null);
   };
-  const forgetCleared = useCallback(() => setCleared(null), []);
+  const forgetUndo = useCallback(() => setUndoable(null), []);
 
   /** Totals for the ayat on screen: a surah, or a playlist's passages (an ayah in two of them counts once). */
   const countsOf = (passages: { surahNumber: number; ayatRange: [number, number] }[]) => {
-    const counts = { memorized: 0, revise: 0, fresh: 0, mistakes: 0 };
+    const counts: MemorizationCounts = { memorized: 0, revise: 0, fresh: 0, mistakes: 0 };
     const seen = new Set<string>();
     for (const { surahNumber, ayatRange } of passages) {
       for (let ayah = ayatRange[0]; ayah <= ayatRange[1]; ayah++) {
@@ -108,7 +128,7 @@ export function useMemorization() {
     [statuses]
   );
 
-  return { toRevise, markedAyat, statusOf, mistakesOf, mark, setMistake, cleared, undoCleared, forgetCleared, countsOf };
+  return { toRevise, markedAyat, statusOf, mistakesOf, mark, markSurah, setMistake, undoable, undo, forgetUndo, countsOf };
 }
 
 export type Memorization = ReturnType<typeof useMemorization>;

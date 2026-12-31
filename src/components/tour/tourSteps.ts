@@ -35,7 +35,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     title: "Recite from memory",
-    text: "Memorize hides the ayahs. Recite one, then show it to check yourself. Mark it Memorized or Revise, and tap any word you got wrong. Hold the word to pick a letter or a haraka. The ↻ button then lists all you have to revise.",
+    text: "Memorize hides the ayahs. Recite one, then show it to check yourself. Mark it Memorized or Revise, and tap any word you got wrong. Hold the word to pick a letter or a haraka. Know the whole surah? Tap the counts to mark all of it. The ↻ button lists all you have to revise.",
     targets: at("mode"),
   },
   {
