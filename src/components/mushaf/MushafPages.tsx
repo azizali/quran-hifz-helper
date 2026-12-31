@@ -1,9 +1,9 @@
 import { useMemo, useRef } from "react";
-import { surahs } from "../../_main/config";
 import type { TrackObject, TrackUrl } from "../../_main/types";
 import type { PlayerMode } from "../controls/RangeBar";
 import { describeAyahTap } from "../hooks/useAyahSelection";
 import { MEMORIZE_TIP, moveBetweenWords, wordAt, type MemorizeTap } from "../memorize/memorizeTaps";
+import { isWholeSurah } from "../playlists/playlists";
 import type { AyahPlace } from "../memorize/shownAyat";
 import { useHold } from "../memorize/useHold";
 import { getActiveAyatNumber, getTrackSurahNumber } from "../utils";
@@ -91,7 +91,7 @@ export const MushafPages = ({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const [start, end] = ayatRange;
-  const isWholeSurah = start === 1 && end === surahs[surahNumber - 1].numberOfAyats;
+  const isWhole = isWholeSurah({ surahNumber, ayatRange });
   const memorizing = mode === "memorize";
   const script = findMushafLayout(layout)?.script ?? "uthmani";
 
@@ -129,8 +129,8 @@ export const MushafPages = ({
 
   // Null for a whole surah: then reading on to the next one changes no ink, and redraws no page.
   const range = useMemo(
-    () => (isWholeSurah ? null : { surah: surahNumber, start, end }),
-    [isWholeSurah, surahNumber, start, end]
+    () => (isWhole ? null : { surah: surahNumber, start, end }),
+    [isWhole, surahNumber, start, end]
   );
   const loadedPages = useMemo(() => flow.pages.flatMap((p) => (p.data ? [p.data] : [])), [flow.pages]);
 

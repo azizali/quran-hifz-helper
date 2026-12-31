@@ -1,6 +1,5 @@
 import { App } from "@capacitor/app";
 import { useEffect, useEffectEvent, useState } from "react";
-import { surahs } from "../_main/config";
 import { isNativePlatform } from "../_main/platform";
 import type { TrackUrl } from "../_main/types";
 import BackupSheet from "./backup/BackupSheet";
@@ -21,12 +20,11 @@ import SurahSelector from "./controls/SurahSelector";
 import TextSettingsSheet from "./controls/TextSettingsSheet";
 import { describeProgress, describeRepeat } from "./hooks/quranPlayer/repeatSettings";
 import { useAppearance } from "./hooks/useAppearance";
-import { useAyahSelection } from "./hooks/useAyahSelection";
 import { useBookmarks } from "./hooks/useBookmarks";
 import useQuranPlayer from "./hooks/useQuranPlayer";
+import { useReadingPlace } from "./hooks/useReadingPlace";
 import { useReadingSettings } from "./hooks/useReadingSettings";
 import { useStoredValue } from "./hooks/useStoredValue";
-import { useSurahVisit } from "./hooks/useSurahVisit";
 import ClearedToast from "./memorize/ClearedToast";
 import MarkBar from "./memorize/MarkBar";
 import MistakePanel from "./memorize/MistakePanel";
@@ -37,7 +35,7 @@ import MushafPages from "./mushaf/MushafPages";
 import PlaylistMushafPages from "./mushaf/PlaylistMushafPages";
 import PlaylistAyatList from "./playlists/PlaylistAyatList";
 import PlaylistBar from "./playlists/PlaylistBar";
-import { playbackKey, playlistsForToday, type Playlist } from "./playlists/playlists";
+import { playlistsForToday, type Playlist } from "./playlists/playlists";
 import PlaylistsSheet from "./playlists/PlaylistsSheet";
 import { RECOMMENDED_PLAYLISTS } from "./playlists/recommendedPlaylists";
 import { usePlaylists } from "./playlists/usePlaylists";
@@ -66,6 +64,7 @@ const modeSchema = oneOf<PlayerMode[]>(["read", "memorize"]);
  * what is selected, and Clear beside it undoes it.
  */
 const QuranApp = () => {
+  const player = useQuranPlayer();
   const {
     isPlaying,
     activeTrackUrl,
@@ -74,9 +73,7 @@ const QuranApp = () => {
     setQariKey,
     surah,
     surahNumber,
-    setSurahNumber,
     ayatRange,
-    setAyatRange,
     loadSelection,
     playlist,
     playPlaylist,
@@ -101,11 +98,10 @@ const QuranApp = () => {
     handlePlay,
     handlePause,
     handleReset,
-    handleAyatClick,
     cancelLoading,
     subscribeToPosition,
     seekTo,
-  } = useQuranPlayer();
+  } = player;
 
   const reading = useReadingSettings();
   const { mushafLayout } = reading;
@@ -157,16 +153,14 @@ const QuranApp = () => {
     loadSelection({ surahNumber: viewSurahNumber, ayatRange: viewRange });
   };
 
-  // Opening a surah, as opposed to reading on into it on the mushaf pages.
-  const visit = useSurahVisit(surahNumber, ayatRange[0]);
+  const place = useReadingPlace({ player, playlist, view, mode });
 
-  const listKey = `${playlist ? `playlist:${playbackKey(playlist)}` : `surah:${visit.id}`}:${mode}`;
   const memorize = useMemorizeSession({
     active: mode === "memorize",
     surah,
     ayatRange,
     passages: playlist && view.items,
-    listKey,
+    listKey: place.listKey,
     textKey: `${reading.pageLayout}:${reading.script}`,
   });
   const { marks, marking, here } = memorize;
@@ -178,67 +172,15 @@ const QuranApp = () => {
 
   const startingAyatNumber = tracksToPlay[0]?.ayatNumber ?? ayatRange[0];
 
-  // ─── Reading or listening ───
-  // Reading on into a neighbouring surah takes the surah fields along, so Play
-  // plays what is being read. Not while they hold something to keep: a chosen
-  // range, or audio that is playing, loading or paused part-way.
-  const enterSurah = (n: number) => {
-    const audioInUse = isPlaying || isLoading || (hasStarted && !audioPlayerRef.current?.ended);
-    const rangeChosen = ayatRange[0] !== 1 || ayatRange[1] !== surah.numberOfAyats;
-    if (audioInUse || rangeChosen) return;
-    visit.readOnTo(n);
-    setSurahNumber(n);
-    setAyatRange([1, surahs[n - 1].numberOfAyats]);
-  };
-
-  // Nothing about audio happens until Play; taps select (see useAyahSelection).
-  const selection = useAyahSelection({
-    isPlaying,
-    surah,
-    ayatRange,
-    tracksToPlay,
-    setAyatRange,
-    // The ayat were tapped on the pages shown, so they stay where they are.
-    loadSelection: (next) => {
-      visit.readOnTo(next.surahNumber);
-      loadSelection(next);
-    },
-    handleAyatClick,
-    onEnterSurah: enterSurah,
-    playlist: playlist
-      ? { queue: view.queue, playItem: view.playItem, showItem: view.showItem }
-      : null,
-    resetKey: listKey,
-  });
-  // Clearing a selection lets go of the surah it kept: on mushaf pages
-  // the surah fields then take the surah being read (see useMushafFlow).
-  const [cleared, setCleared] = useState(0);
-  const { chip: selectionChip } = selection;
-  const chip = selectionChip && {
-    ...selectionChip,
-    onClear: () => {
-      selectionChip.onClear();
-      setCleared((n) => n + 1);
-    },
-  };
-
-  /** Opens saved ayat as the selection, without playing them. */
-  const openAyat = (n: number, range: [number, number]) => {
-    loadSelection({ surahNumber: n, ayatRange: range, autoPlay: false });
-    visit.open({ surah: n, ayah: range[0] });
-    selection.clear();
-  };
-
   const listening = hasStarted || isPlaying;
   // Before any playback, no ayah is marked as playing: the page is for reading.
-  const shownTrackUrl = (selection.markedTrackUrl ?? (listening ? activeTrackUrl : "")) as TrackUrl;
+  const shownTrackUrl = (place.markedTrackUrl ?? (listening ? activeTrackUrl : "")) as TrackUrl;
 
   // Android back: close the top sheet or drop a selection, otherwise background
   // the app so a relaunch doesn't restart the JS layer and stop playback.
   const onBack = useEffectEvent(() => {
     if (closeTopSheet()) return;
-    // As the chip's Clear, so the surah is let go the same way.
-    if (selection.hasSelection) (chip?.onClear ?? selection.clear)();
+    if (place.hasMark) place.clearMark();
     else App.minimizeApp();
   });
   useEffect(() => {
@@ -283,14 +225,7 @@ const QuranApp = () => {
         <RangeBar
           ayatRange={ayatRange}
           numberOfAyats={surah.numberOfAyats}
-          onRangeChange={(range) => {
-            // A new start is shown; going back to the whole surah leaves the page where it is.
-            const isWhole = range[0] === 1 && range[1] === surah.numberOfAyats;
-            if (range[0] !== ayatRange[0] && !isWhole) visit.goTo(range[0]);
-            selection.changeRange(range);
-            // Back to the whole surah lets go of the surah the range kept, as clearing a selection does.
-            if (isWhole) setCleared((n) => n + 1);
-          }}
+          onRangeChange={place.chooseRange}
           isBookmarked={isBookmarked(surahNumber, ayatRange)}
           onToggleBookmark={() => toggleBookmark(surahNumber, ayatRange)}
           bookmarkCount={bookmarks.length}
@@ -303,10 +238,7 @@ const QuranApp = () => {
               id="surah"
               label="Surah"
               surahNumber={surahNumber}
-              onSurahChange={(n) => {
-                setSurahNumber(n);
-                setAyatRange([1, surahs[n - 1].numberOfAyats]);
-              }}
+              onSurahChange={place.openSurah}
             />
           }
           offlineButton={
@@ -338,7 +270,7 @@ const QuranApp = () => {
           currentItem={view.itemIndex}
           activeTrackUrl={shownTrackUrl}
           onPlay={view.playItem}
-          onTapAyah={selection.tapPlaylistAyah}
+          onTapAyah={place.tapPlaylistAyah}
           mode={mode}
           isShown={memorize.isShown}
           memorize={memorize.pageMarks}
@@ -353,7 +285,7 @@ const QuranApp = () => {
           currentItem={view.itemIndex}
           activeTrackUrl={shownTrackUrl}
           onPlay={view.playItem}
-          onTapAyah={selection.tapPlaylistAyah}
+          onTapAyah={place.tapPlaylistAyah}
           mode={mode}
           isShown={memorize.isShown}
           onToggleShown={memorize.toggleShown}
@@ -371,15 +303,14 @@ const QuranApp = () => {
           layout={mushafLayout.id}
           surahNumber={surahNumber}
           ayatRange={ayatRange}
-          destination={visit.destination}
-          // A marked start is something to keep too.
-          onRead={(n) => !selection.hasSelection && enterSurah(n)}
+          destination={place.destination}
+          onRead={place.readOn}
           lookAt={memorize.lookAt}
-          cleared={cleared}
+          cleared={place.cleared}
           tracksToPlay={tracksToPlay}
           activeTrackUrl={shownTrackUrl}
-          selected={selection.selected}
-          onTapAyah={selection.tapAyah}
+          selected={place.marked}
+          onTapAyah={place.tapAyah}
           mode={mode}
           isShown={memorize.isShown}
           memorize={memorize.pageMarks}
@@ -395,9 +326,9 @@ const QuranApp = () => {
           ayatRange={ayatRange}
           tracksToPlay={tracksToPlay}
           activeTrackUrl={shownTrackUrl}
-          selectedAyah={selection.selectedAyah}
+          selectedAyah={place.markedAyah}
           isPlaying={isPlaying}
-          onTapAyah={selection.tapAyah}
+          onTapAyah={place.tapAyah}
           mode={mode}
           isShown={memorize.isShown}
           onToggleShown={memorize.toggleShown}
@@ -407,7 +338,7 @@ const QuranApp = () => {
           script={reading.script}
           textVariant={reading.textVariant}
           translation={reading.translation}
-          destination={visit.destination}
+          destination={place.destination}
         />
       )}
       {/* Floats up from here, so it covers the foot of the pages and never the mark bar below. */}
@@ -427,10 +358,10 @@ const QuranApp = () => {
         <ControlsRail
           isPlaying={isPlaying}
           isLoading={isLoading}
-          onPlay={selection.playTarget?.play ?? (() => handlePlay({ activeTrackUrl }))}
+          onPlay={place.playTarget?.play ?? (() => handlePlay({ activeTrackUrl }))}
           onCancelLoading={cancelLoading}
-          playTarget={selection.playTarget}
-          selection={chip}
+          playTarget={place.playTarget}
+          selection={place.chip}
           onPause={handlePause}
           onRestart={handleReset}
           onOpenRepeat={() => setShowRepeat(true)}
@@ -446,7 +377,7 @@ const QuranApp = () => {
         onClose={() => setShowBookmarks(false)}
         bookmarks={bookmarks}
         onSelect={(b) => {
-          openAyat(b.surahNumber, b.ayatRange);
+          place.openAyat(b.surahNumber, b.ayatRange);
           setShowBookmarks(false);
         }}
         removeBookmark={removeBookmark}
@@ -513,11 +444,11 @@ const QuranApp = () => {
         repeat={repeat}
         repeatCounters={repeatCounters}
         onOpenRepeat={() => setShowRepeat(true)}
-        playTarget={selection.playTarget}
-        selection={chip}
+        playTarget={place.playTarget}
+        selection={place.chip}
         hint={
-          selection.showTip && mode === "read"
-            ? { text: "Tap an ayah to play from it, or two for a range.", onDismiss: selection.dismissTip }
+          place.showTip && mode === "read"
+            ? { text: "Tap an ayah to play from it, or two for a range.", onDismiss: place.dismissTip }
             : undefined
         }
         reciter={<ReciterButton qariKey={qariKey} onClick={() => setShowReciter(true)} />}
@@ -542,7 +473,7 @@ const QuranApp = () => {
         markedAyat={marks.markedAyat}
         script={reading.shownScript}
         onOpenAyah={(n, ayah) => {
-          openAyat(n, [ayah, ayah]);
+          place.openAyat(n, [ayah, ayah]);
           setShowRevise(false);
         }}
         onOpenBackup={() => setShowBackup(true)}

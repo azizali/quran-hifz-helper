@@ -15,8 +15,6 @@ export type SelectionChip = {
   next?: string;
   clearLabel: string;
   onClear: () => void;
-  /** Shown during playback too: a start tapped while listening, waiting for its end. */
-  whilePlaying?: boolean;
 };
 
 /** What Play will play: shown on the button ("Play 9–30") and spoken by screen readers. */
@@ -54,6 +52,8 @@ type PlaylistStart = { itemIndex: number; offset: number; ayah: number; surahNum
 
 type Params = {
   isPlaying: boolean;
+  /** Audio is downloading after a play request. */
+  isLoading: boolean;
   surah: SURAH;
   ayatRange: Range;
   /** The range's tracks, in order: the track of ayah n is at n - ayatRange[0]. */
@@ -88,6 +88,7 @@ type Params = {
  */
 export const useAyahSelection = ({
   isPlaying,
+  isLoading,
   surah,
   ayatRange,
   tracksToPlay,
@@ -193,7 +194,6 @@ export const useAyahSelection = ({
       next: "Tap where the range ends",
       clearLabel: `Clear the start at ayah ${ayah}`,
       onClear: clear,
-      whilePlaying: true,
     };
     playTarget = {
       ...span,
@@ -223,7 +223,8 @@ export const useAyahSelection = ({
     tapPlaylistAyah,
     changeRange,
     clear,
-    chip,
+    // While audio plays, only a start tapped then has something to say: it waits for its end.
+    chip: (isPlaying ? pendingStart !== null : !isLoading) ? chip : undefined,
     playTarget,
     /** The one-time hint, until the reader has tapped an ayah. */
     showTip: !tipSeen && !playlist && !chip,

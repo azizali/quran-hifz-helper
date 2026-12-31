@@ -88,7 +88,7 @@ const PlayerActionBar = ({
   repeatCounters,
   onOpenRepeat,
   playTarget,
-  selection,
+  selection: chip,
   hint,
   reciter,
 }: PlayerActionBarProps) => {
@@ -96,7 +96,6 @@ const PlayerActionBar = ({
   const barShown = hasStarted || isPlaying || isLoading;
   const idle = !isPlaying && !isLoading;
   // The line above Play: a selection outranks the repeat count, which outranks the hint.
-  const chip = selection && (idle || (isPlaying && selection.whilePlaying)) ? selection : undefined;
   const counting = !chip && hasStarted && !isPlayOnce(repeat) && activeAyatNumber > 0;
   const tip = !chip && !counting && idle ? hint : undefined;
 

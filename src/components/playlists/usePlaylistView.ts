@@ -57,3 +57,5 @@ export const usePlaylistView = ({ playlist, tracksToPlay, activeTrackUrl, playPl
     },
   };
 };
+
+export type PlaylistView = ReturnType<typeof usePlaylistView>;

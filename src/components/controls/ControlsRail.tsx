@@ -92,7 +92,7 @@ export const ControlsRail = ({
           </>
         ) : isPlaying ? <PauseIcon /> : <PlayIcon />}
       </button>
-      {selection && ((!isPlaying && !isLoading) || (isPlaying && selection.whilePlaying)) && (
+      {selection && (
         <button
           type="button"
           onClick={selection.onClear}

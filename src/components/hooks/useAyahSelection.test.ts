@@ -12,6 +12,7 @@ const AL_MULK = surahs[66]; // 30 ayat
 type Options = {
   ayatRange?: [number, number];
   isPlaying?: boolean;
+  isLoading?: boolean;
   resetKey?: string;
   playlist?: PlaylistItem[];
 };
@@ -26,13 +27,14 @@ const setup = (initial: Options = {}) => {
     showItem: vi.fn(),
     enterSurah: vi.fn(),
   };
-  const useSelectionFor = ({ ayatRange = [1, 30], isPlaying = false, resetKey = "surah:67", playlist }: Options) => {
+  const useSelectionFor = ({ ayatRange = [1, 30], isPlaying = false, isLoading = false, resetKey = "surah:67", playlist }: Options) => {
     const items = playlist ?? [];
     const tracks = playlist
       ? items.flatMap((item) => getTracksToPlay(item.ayatRange, item.surahNumber, defaultQariKey))
       : getTracksToPlay(ayatRange, AL_MULK.number, defaultQariKey);
     return useAyahSelection({
       isPlaying,
+      isLoading,
       surah: AL_MULK,
       ayatRange,
       tracksToPlay: tracks,
@@ -85,7 +87,7 @@ describe("useAyahSelection in a surah", () => {
 
     expect(result.current.selectedAyah).toBe(9);
     expect(result.current.hasSelection).toBe(true);
-    expect(result.current.chip).toMatchObject({ label: "From 9", next: "Tap where the range ends", whilePlaying: true });
+    expect(result.current.chip).toMatchObject({ label: "From 9", next: "Tap where the range ends" });
     expect(result.current.playTarget).toMatchObject({ text: "9–30", spoken: "ayahs 9 to 30" });
   });
 
@@ -135,6 +137,11 @@ describe("useAyahSelection in a surah", () => {
 
     act(() => result.current.chip?.onClear());
     expect(spies.setAyatRange).toHaveBeenCalledWith([1, 30]);
+  });
+
+  it("has no range to clear while it plays or loads", () => {
+    expect(setup({ ayatRange: [3, 5], isPlaying: true }).result.current.chip).toBeUndefined();
+    expect(setup({ ayatRange: [3, 5], isLoading: true }).result.current.chip).toBeUndefined();
   });
 
   it("calls a one-ayah range an ayah", () => {
@@ -230,7 +237,7 @@ describe("useAyahSelection across surahs on mushaf pages", () => {
     const { result, spies } = setup({ isPlaying: true });
     act(() => result.current.tapAyah(4, AL_QALAM));
     expect(spies.handleAyatClick).not.toHaveBeenCalled();
-    expect(result.current.chip?.whilePlaying).toBe(true);
+    expect(result.current.chip?.label).toBe("From Al-Qalam 4");
 
     act(() => result.current.tapAyah(6, AL_QALAM));
     expect(spies.loadSelection).toHaveBeenCalledWith({ surahNumber: AL_QALAM, ayatRange: [4, 6], autoPlay: true });
