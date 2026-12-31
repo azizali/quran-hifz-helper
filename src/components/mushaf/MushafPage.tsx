@@ -194,7 +194,8 @@ const isSamePage = (before: PageProps, after: PageProps) =>
 /**
  * One printed page, laid out as the printed mushaf is: the juz and the surah
  * in the top margin, the lines inside an illuminated frame, and the page number
- * below in the mushaf's own digits, set in a small eight-pointed medallion.
+ * below in the mushaf's own digits, set in a small eight-pointed medallion, with
+ * the same number in English digits under it.
  */
 export const MushafPage = memo(({ page, view, active }: PageProps) => {
   const pageSurahs = [...new Set(page.lines.map((l) => l.surah))];
@@ -226,6 +227,9 @@ export const MushafPage = memo(({ page, view, active }: PageProps) => {
           data-digits={String(page.page).length}
         >
           {printedNumber(page.page, view.script)}
+        </span>
+        <span className="mushaf-page-latin" aria-hidden="true">
+          {page.page}
         </span>
       </footer>
     </section>

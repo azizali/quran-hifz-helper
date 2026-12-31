@@ -13,6 +13,11 @@ export const MUSHAF_PALETTES = [
   { id: "green", label: "Green", hint: "As many South Asian mushafs are printed", swatch: ["#FDFDF6", "#2F6B45", "#B0832A"] },
   { id: "blue", label: "Blue", hint: "Blue frame, gold ornament", swatch: ["#FBFCFF", "#24508F", "#B0832A"] },
   { id: "maroon", label: "Maroon", hint: "Deep red frame, as Turkish mushafs", swatch: ["#FFFAFA", "#8A2433", "#B0832A"] },
+  { id: "sky", label: "Sky", hint: "Blue-tinted paper, as some Madinah mushafs", swatch: ["#EAF4FA", "#1F6F9C", "#B0832A"] },
+  { id: "teal", label: "Teal", hint: "Turquoise frame, gold ornament", swatch: ["#F5FCFB", "#0F766E", "#B0832A"] },
+  { id: "rose", label: "Rose", hint: "Rose paper and frame, as pink mushafs", swatch: ["#FFF5F8", "#B03A6B", "#B0832A"] },
+  { id: "violet", label: "Violet", hint: "Violet frame, gold ornament", swatch: ["#FBF8FF", "#6B3FA0", "#B0832A"] },
+  { id: "sepia", label: "Sepia", hint: "Tan paper and brown frame, softer on the eyes", swatch: ["#F6EAD0", "#6F4A22", "#8A2433"] },
   { id: "plain", label: "Plain", hint: "No ornament: the most room for the words", swatch: ["#FFFFFF", "#C8C8DA", "#C8C8DA"] },
 ] as const;
 

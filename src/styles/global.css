@@ -776,6 +776,96 @@ body,
   --title-ink: #EBA3AD;
   --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%232A181C' stroke='%23D36B7B' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23D9BA78'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
 }
+:root[data-mushaf-palette="sky"] .mushaf {
+  --paper: #EAF4FA;
+  --page-ink: #10202B;
+  --frame: #1F6F9C;
+  --frame-soft: #9DC6DC;
+  --band-bg: #D9EBF5;
+  --title-ink: #195678;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23D9EBF5' stroke='%231F6F9C' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23B0832A'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"][data-mushaf-palette="sky"] .mushaf {
+  --paper: #101C24;
+  --page-ink: #E0EDF4;
+  --frame: #5FB0DA;
+  --frame-soft: #28506A;
+  --band-bg: #16303F;
+  --title-ink: #9BD0EC;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%2316303F' stroke='%235FB0DA' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23D9BA78'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-mushaf-palette="teal"] .mushaf {
+  --paper: #F5FCFB;
+  --page-ink: #11211F;
+  --frame: #0F766E;
+  --frame-soft: #93CBC5;
+  --band-bg: #DFF3F0;
+  --title-ink: #0D5F58;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23DFF3F0' stroke='%230F766E' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23B0832A'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"][data-mushaf-palette="teal"] .mushaf {
+  --paper: #111C1B;
+  --page-ink: #E0EFED;
+  --frame: #4DB8AD;
+  --frame-soft: #24534E;
+  --band-bg: #152C2A;
+  --title-ink: #8FD8D0;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23152C2A' stroke='%234DB8AD' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23D9BA78'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-mushaf-palette="rose"] .mushaf {
+  --paper: #FFF5F8;
+  --page-ink: #261419;
+  --frame: #B03A6B;
+  --frame-soft: #E6B0C6;
+  --band-bg: #FBE4EC;
+  --title-ink: #8F2C55;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23FBE4EC' stroke='%23B03A6B' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23B0832A'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"][data-mushaf-palette="rose"] .mushaf {
+  --paper: #1E1419;
+  --page-ink: #F4E4EA;
+  --frame: #E07FA8;
+  --frame-soft: #60304A;
+  --band-bg: #2E1A24;
+  --title-ink: #F0AEC8;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%232E1A24' stroke='%23E07FA8' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23D9BA78'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-mushaf-palette="violet"] .mushaf {
+  --paper: #FBF8FF;
+  --page-ink: #1C1528;
+  --frame: #6B3FA0;
+  --frame-soft: #C6B0E0;
+  --band-bg: #EFE7F9;
+  --title-ink: #563182;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23EFE7F9' stroke='%236B3FA0' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23B0832A'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"][data-mushaf-palette="violet"] .mushaf {
+  --paper: #19141F;
+  --page-ink: #ECE5F5;
+  --frame: #A983DB;
+  --frame-soft: #45325F;
+  --band-bg: #261B34;
+  --title-ink: #CDB4EE;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23261B34' stroke='%23A983DB' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23D9BA78'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-mushaf-palette="sepia"] .mushaf {
+  --paper: #F6EAD0;
+  --page-ink: #2B2013;
+  --frame: #6F4A22;
+  --frame-soft: #CDB083;
+  --band-bg: #EDDDB9;
+  --title-ink: #5C3C1A;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%23EDDDB9' stroke='%236F4A22' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%238A2433'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"][data-mushaf-palette="sepia"] .mushaf {
+  --paper: #1F1910;
+  --page-ink: #EFE3CC;
+  --frame: #C79A5B;
+  --frame-soft: #5A4526;
+  --band-bg: #2D2416;
+  --title-ink: #E0BF8C;
+  --frame-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cdefs%3E%3Cg id='c'%3E%3Crect width='7' height='7' fill='%232D2416' stroke='%23C79A5B' stroke-width='.6'/%3E%3Cpath d='M3.5 1.2 5.8 3.5 3.5 5.8 1.2 3.5z' fill='%23D3808B'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c' x='0' y='0'/%3E%3Cuse href='%23c' x='7' y='0'/%3E%3Cuse href='%23c' x='14' y='0'/%3E%3Cuse href='%23c' x='0' y='7'/%3E%3Cuse href='%23c' x='14' y='7'/%3E%3Cuse href='%23c' x='0' y='14'/%3E%3Cuse href='%23c' x='7' y='14'/%3E%3Cuse href='%23c' x='14' y='14'/%3E%3C/svg%3E");
+}
 :root[data-mushaf-palette="plain"] .mushaf {
   --paper: #FFFFFF;
   --page-ink: #111118;
@@ -1061,8 +1151,10 @@ body,
 /* The page number, in the mushaf's digits, set in an eight-pointed medallion. */
 .mushaf-page-foot {
   display: flex;
-  justify-content: center;
-  padding-top: 0.375rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.375rem 0 0.25rem;
 }
 
 .mushaf-page-number {
@@ -1075,6 +1167,28 @@ body,
   font-size: 0.875rem;
   line-height: 1;
   color: var(--title-ink);
+}
+
+/* The same number in English digits, under the medallion between two fine rules of the frame's colour. */
+.mushaf-page-latin {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--title-ink);
+}
+.mushaf-page-latin::before,
+.mushaf-page-latin::after {
+  content: "";
+  width: 1.5rem;
+  height: 1px;
+  background: linear-gradient(to left, var(--frame), transparent);
+}
+.mushaf-page-latin::after {
+  transform: scaleX(-1);
 }
 
 /* Up to 604 pages: three digits sit a size smaller so they stay inside the ring. */
