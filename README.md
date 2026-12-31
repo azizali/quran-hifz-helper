@@ -11,7 +11,7 @@ A Quran memorization practice player built with React, Vite, TypeScript and Tail
 - Audio playback of Quranic verses with multiple Qaris
 - Repeat, playback speed, bookmarks, playlists, per-ayat selection
 - Reading as a list with translation, or as printed mushaf pages
-- Memorize mode: hide ayat, mark them memorized or to revise, and mark wrong words, letters and harakat
+- Memorize mode: hide ayat, mark them (or a whole surah) memorized or to revise, and mark wrong words, letters and harakat
 - To revise: one list of everything marked to revise and every mistake
 - Backup: marks, bookmarks and playlists saved to a file, and restored on any device, with no account
 - A tour for new users, which can be taken again from Text and appearance

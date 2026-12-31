@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { MemorizationCounts } from "../hooks/useMemorization";
 import BookmarkIcon from "../icons/BookmarkIcon";
 import ChevronDownIcon from "../icons/ChevronDownIcon";
 import { EyeIcon, EyeOffIcon } from "../icons/ControlIcons";
@@ -8,7 +9,9 @@ import { selectFieldChevronClass, selectFieldClass, selectLabelClass } from "./s
 export type PlayerMode = "read" | "memorize";
 
 export type MemorizationSummaryProps = {
-  counts: { memorized: number; revise: number; fresh: number; mistakes: number };
+  counts: MemorizationCounts;
+  /** Opens the marks for the whole surah; the counts are plain text without it (a playlist). */
+  onOpenWhole?: () => void;
   anyRevealed: boolean;
   onToggleRevealAll: () => void;
   /** Ayat to revise in every surah, not only the one shown. */
@@ -45,9 +48,10 @@ export const MemorizationSummary = ({
   onToggleRevealAll,
   toReviseCount,
   onOpenRevise,
-}: MemorizationSummaryProps) => (
-  <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] text-slate-600">
-    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
+  onOpenWhole,
+}: MemorizationSummaryProps) => {
+  const list = (
+    <>
       {(
         [
           ["memorized", counts.memorized, "memorized"],
@@ -63,29 +67,52 @@ export const MemorizationSummary = ({
       {counts.mistakes > 0 && (
         <span className="font-medium text-mistake-600">{mistakesLabel(counts.mistakes)}</span>
       )}
-    </span>
-    <span className="flex shrink-0 items-center gap-1.5">
-      {/* Nothing marked, nothing to open. */}
-      {toReviseCount > 0 && (
+    </>
+  );
+  return (
+    <div className="mt-1.5 flex items-center justify-between gap-2 text-slate-600">
+      {onOpenWhole ? (
         <button
           type="button"
-          onClick={onOpenRevise}
-          aria-label={`To revise in all surahs: ${toReviseCount}`}
-          title="To revise in all surahs"
-          className={`${summaryButton} tabular-nums`}
+          onClick={onOpenWhole}
+          title="Mark the whole surah"
+          aria-label={`Mark the whole surah: ${[
+            `${counts.memorized} memorized`,
+            `${counts.revise} to revise`,
+            `${counts.fresh} new`,
+            ...(counts.mistakes > 0 ? [mistakesLabel(counts.mistakes)] : []),
+          ].join(", ")}`}
+          className="-ml-1 flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-lg px-1 text-left text-xs tabular-nums hover:text-primary [&>span]:gap-1"
         >
-          <span aria-hidden="true">↻</span>
-          {toReviseCount}
+          {list}
           <ChevronDownIcon />
         </button>
+      ) : (
+        <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] tabular-nums">{list}</span>
       )}
-      <button type="button" onClick={onToggleRevealAll} className={summaryButton}>
-        {anyRevealed ? <EyeOffIcon /> : <EyeIcon />}
-        {anyRevealed ? "Hide all" : "Show all"}
-      </button>
-    </span>
-  </div>
-);
+      <span className="flex shrink-0 items-center gap-1.5">
+        {/* Nothing marked, nothing to open. */}
+        {toReviseCount > 0 && (
+          <button
+            type="button"
+            onClick={onOpenRevise}
+            aria-label={`To revise in all surahs: ${toReviseCount}`}
+            title="To revise in all surahs"
+            className={`${summaryButton} tabular-nums`}
+          >
+            <span aria-hidden="true">↻</span>
+            {toReviseCount}
+            <ChevronDownIcon />
+          </button>
+        )}
+        <button type="button" onClick={onToggleRevealAll} className={summaryButton}>
+          {anyRevealed ? <EyeOffIcon /> : <EyeIcon />}
+          {anyRevealed ? "Hide all" : "Show all"}
+        </button>
+      </span>
+    </div>
+  );
+};
 
 type RangeBarProps = {
   ayatRange: [number, number];

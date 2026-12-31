@@ -1,16 +1,16 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ClearedToast from "./ClearedToast";
+import UndoToast from "./UndoToast";
 
 afterEach(cleanup);
-const cleared = { surah: 2, ayah: 8, count: 2, status: undefined, mistakes: { 1: "word" as const } };
+const undoable = { message: "Ayah 8: 2 mistakes cleared", surah: 2, statuses: undefined, mistakes: undefined };
 const setup = () => {
   const spies = { onUndo: vi.fn(), onDone: vi.fn() };
-  render(<ClearedToast cleared={cleared} {...spies} />);
+  render(<UndoToast undoable={undoable} {...spies} />);
   return spies;
 };
 
-describe("ClearedToast", () => {
+describe("UndoToast", () => {
   it("undoes, and goes away with ×", () => {
     const spies = setup();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));

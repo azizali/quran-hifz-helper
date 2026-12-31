@@ -25,9 +25,10 @@ import useQuranPlayer from "./hooks/useQuranPlayer";
 import { useReadingPlace } from "./hooks/useReadingPlace";
 import { useReadingSettings } from "./hooks/useReadingSettings";
 import { useStoredValue } from "./hooks/useStoredValue";
-import ClearedToast from "./memorize/ClearedToast";
 import MarkBar from "./memorize/MarkBar";
 import MistakePanel from "./memorize/MistakePanel";
+import UndoToast from "./memorize/UndoToast";
+import WholeSurahSheet from "./memorize/WholeSurahSheet";
 import ReviseSheet from "./memorize/ReviseSheet";
 import { countToRevise } from "./memorize/toRevise";
 import { useMemorizeSession } from "./memorize/useMemorizeSession";
@@ -122,6 +123,7 @@ const QuranApp = () => {
   const [showReciter, setShowReciter] = useState(false);
   const [showDownloads, setShowDownloads] = useState(false);
   const [showRevise, setShowRevise] = useState(false);
+  const [showWholeSurah, setShowWholeSurah] = useState(false);
   const [showBackup, setShowBackup] = useState(false);
   const [showPlaylists, setShowPlaylists] = useState(false);
   // Opens the panel on the playing playlist's passages rather than the list.
@@ -169,6 +171,7 @@ const QuranApp = () => {
     ...memorize.summary,
     toReviseCount: countToRevise(marks.toRevise),
     onOpenRevise: () => setShowRevise(true),
+    onOpenWhole: playlist ? undefined : () => setShowWholeSurah(true),
   };
 
   const startingAyatNumber = tracksToPlay[0]?.ayatNumber ?? ayatRange[0];
@@ -344,7 +347,7 @@ const QuranApp = () => {
         />
       )}
       {/* Floats up from here, so it covers the foot of the pages and never the mark bar below. */}
-      <ClearedToast cleared={marks.cleared} onUndo={marks.undoCleared} onDone={marks.forgetCleared} />
+      <UndoToast undoable={marks.undoable} onUndo={marks.undo} onDone={marks.forgetUndo} />
       {/* On the pages an ayah has no room for buttons, so one bar sets the status of the ayah being read. */}
       {mode === "memorize" && mushafLayout && here && (
         <MarkBar
@@ -480,6 +483,15 @@ const QuranApp = () => {
         }}
         onOpenBackup={() => setShowBackup(true)}
       />
+      {memorize.summary && !playlist && (
+        <WholeSurahSheet
+          open={showWholeSurah}
+          onClose={() => setShowWholeSurah(false)}
+          surah={surah}
+          counts={memorize.summary.counts}
+          onMark={(status) => marks.markSurah(surahNumber, status)}
+        />
+      )}
       <BackupSheet open={showBackup} onClose={() => setShowBackup(false)} />
       {marking && (
         <MistakePanel

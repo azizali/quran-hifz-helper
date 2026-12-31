@@ -87,6 +87,18 @@ describe("the reader", () => {
     expect(sheet().getByRole<HTMLInputElement>("radio", { name: /^IndoPak mushaf, 16/ }).checked).toBe(true);
   });
 
+  it("marks a whole surah memorized from its counts, and undoes it", async () => {
+    await open();
+    press("Memorize");
+    press(/^Mark the whole surah: 0 memorized/);
+    fireEvent.click(sheet().getByRole("button", { name: "Mark whole surah memorized" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button(/^Mark the whole surah: 7 memorized/)).toBeTruthy();
+    expect(screen.getByText("Al-Fatihah marked memorized")).toBeTruthy();
+    press("Undo");
+    expect(button(/^Mark the whole surah: 0 memorized/)).toBeTruthy();
+  });
+
   it("hides the controls for more room, and brings them back", async () => {
     await open();
     press("Focus: hide the controls");

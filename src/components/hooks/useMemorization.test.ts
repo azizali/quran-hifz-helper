@@ -21,7 +21,7 @@ describe("useMemorization", () => {
     act(() => marks.current.setMistake(2, 8, 4, "word"));
     act(() => marks.current.mark(2, 8, "revise"));
     expect(marks.current.mistakesOf(2, 8)).toEqual({ 4: "word" });
-    expect(marks.current.cleared).toBeNull();
+    expect(marks.current.undoable).toBeNull();
   });
 
   it("sets an ayah to revise when a word in it is marked, even a memorized one", () => {
@@ -68,12 +68,38 @@ describe("useMemorization", () => {
     expect(marks.current.statusOf(2, 8)).toBe("memorized");
     expect(marks.current.mistakesOf(2, 8)).toBeUndefined();
     expect(marks.current.mistakesOf(2, 9)).toEqual({ 0: "word" });
-    expect(marks.current.cleared).toMatchObject({ ayah: 8, count: 2 });
+    expect(marks.current.undoable?.message).toBe("Ayah 8: 2 mistakes cleared");
 
-    act(() => marks.current.undoCleared());
+    act(() => marks.current.undo());
     expect(marks.current.statusOf(2, 8)).toBe("revise");
     expect(marks.current.mistakesOf(2, 8)).toEqual({ 4: "word", 1: { text: "مَن", letters: [0], harakat: [] } });
-    expect(marks.current.cleared).toBeNull();
+    expect(marks.current.undoable).toBeNull();
+  });
+
+  it("marks a whole surah memorized, and puts every mark and mistake back on undo", () => {
+    const marks = open();
+    const counts = () => marks.current.countsOf([{ surahNumber: 112, ayatRange: [1, 4] }]);
+    act(() => marks.current.mark(112, 1, "memorized"));
+    act(() => marks.current.setMistake(112, 2, 1, "word"));
+    act(() => marks.current.mark(113, 1, "revise"));
+    const before = counts();
+    act(() => marks.current.markSurah(112, "memorized"));
+    expect(counts()).toEqual({ memorized: 4, revise: 0, fresh: 0, mistakes: 0 });
+    expect(marks.current.statusOf(113, 1)).toBe("revise");
+    act(() => marks.current.undo());
+    expect(counts()).toEqual(before);
+    expect(marks.current.mistakesOf(112, 2)).toEqual({ 1: "word" });
+  });
+
+  it("keeps a surah's mistakes when all of it is to revise, and clears them with its marks", () => {
+    const marks = open();
+    const counts = () => marks.current.countsOf([{ surahNumber: 112, ayatRange: [1, 4] }]);
+    act(() => marks.current.setMistake(112, 2, 1, "word"));
+    act(() => marks.current.markSurah(112, "revise"));
+    expect(counts()).toEqual({ memorized: 0, revise: 4, fresh: 0, mistakes: 1 });
+    act(() => marks.current.markSurah(112, undefined));
+    expect(counts()).toEqual({ memorized: 0, revise: 0, fresh: 4, mistakes: 0 });
+    expect(JSON.parse(localStorage.getItem("memorization")!)).toEqual({});
   });
 
   it("is kept on the device, beside the marks saved before mistakes existed", () => {
