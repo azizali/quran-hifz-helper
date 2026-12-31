@@ -1,8 +1,8 @@
-• Mark ayat or a whole surah memorized or to revise, and note mistakes on a word or letter
-• More mushaf page colours, and English page numbers
-• Build playlists with the main view's surah picker
-• New playback bar above and below the ayat, with previous and next ayah buttons
-• Pin your favourite surahs and reciters to the top of their lists
-• New reciter: Ayman Suwayd
-• Recitation keeps playing while your phone is locked
-• See the app version and contact the creator from Text and appearance
+• Repeat words: loop just part of an ayah (tap Repeat, then Repeat words)
+• Mark a whole surah memorized in one go
+• See all you have to revise in one list
+• Back up and restore your marks
+• A short tour of the app
+• New mushaf page colours and English page numbers
+• A simpler Text and appearance page, with the app version and a contact link
+• Fixes for marking letters in IndoPak, clearing a selection and today's playlists
