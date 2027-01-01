@@ -1,0 +1,100 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Outfit;src:url(/outfit.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden;background:#1F2A44}
+body{width:var(--w);height:var(--h);font-family:Outfit,sans-serif}
+.scene{position:absolute;inset:0;overflow:hidden;color:var(--ink);background:var(--ground);visibility:hidden}
+.navy{--ground:#1F2A44;--ink:#fff;--accent:#FFD23F;--on:#1F2A44}
+.yellow{--ground:#FFD23F;--ink:#1F2A44;--accent:#1F2A44;--on:#FFD23F}
+.white{--ground:#fff;--ink:#1F2A44;--accent:#1F2A44;--on:#FFD23F}
+.split{--ground:linear-gradient(90deg,#FFD23F 50%,#1F2A44 50%);--ink:#1F2A44}
+.world{position:absolute;inset:0;perspective:2400px}
+/* In the tall film the phone fades out below the title when the camera is close. */
+.tall .scene:not(.split) .world{mask-image:linear-gradient(transparent 530px,#000 600px)}
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;border-radius:40px;background:#fff;box-shadow:0 0 0 7px #11151f,0 26px 60px rgb(10 14 30/.38)}
+.screen{position:absolute;inset:0;border-radius:40px;overflow:hidden}.screen img{width:100%;height:100%;display:block}
+.ring{position:absolute;border:3px solid #FF9F00;border-radius:10px;opacity:0}
+.tip{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgb(31 42 68/.35);border:2px solid #fff;box-shadow:0 2px 10px rgb(0 0 0/.35);opacity:0}
+.ripple{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #FFB800;opacity:0}
+.words{position:absolute;display:flex;flex-direction:column;justify-content:center}
+.wide .words{left:120px;top:0;width:680px;height:1080px}.tall .words{left:80px;right:80px;top:110px;height:400px}
+.big .words{left:120px;right:120px;width:auto;top:0;height:100%;align-items:center;text-align:center}.tall .big .words{left:60px;right:60px}
+.title{font-weight:800;letter-spacing:-.035em;line-height:.98;margin:0;font-size:112px}.hero .title{font-size:150px}
+.tall .title{font-size:128px}.big .title{font-size:190px}.tall .big .title{font-size:146px}
+.line{display:block;overflow:hidden;padding:.06em .04em .16em;margin-bottom:-.14em;white-space:nowrap}.line.free{overflow:visible}.line>span{display:inline-block}
+.sub{font-weight:500;font-size:42px;line-height:1.3;margin:28px 0 0;text-wrap:balance}.tall .sub{font-size:42px;margin-top:18px}
+.logo{margin-bottom:52px}.logo svg{display:block}
+.counter{position:absolute;display:flex;align-items:center;gap:30px;opacity:0;color:var(--ink)}
+.wide .counter{left:120px;top:815px}.tall .counter{right:80px;top:160px}
+.dial{position:relative;width:190px;height:190px}.dial svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.num{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:112px;letter-spacing:-.04em}
+.of{font-weight:600;font-size:44px;line-height:1.15}.tall .of{display:none}.tall .dial{width:240px;height:240px}
+.label{position:absolute;top:74px;width:50%;text-align:center;font-weight:800;font-size:64px;letter-spacing:-.025em}.tall .label{top:210px;font-size:54px}
+</style><body></body><script>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const out=(x)=>1-(1-clamp(x))**4, both=(x)=>{x=clamp(x);return x<.5?8*x**4:1-(-2*x+2)**4/2};
+const spring=(x)=>x<=0?0:1-Math.exp(-7*x)*Math.cos(9*x);
+const mix=(a,b,k)=>a+(b-a)*k;
+const CUT=.5;
+let scenes=[],clips={},S;
+const el=(cls,parent,html='')=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;parent.append(d);return d};
+const along=(pairs,t)=>{for(let i=1;i<pairs.length;i++){const[a,x]=pairs[i-1],[b,y]=pairs[i];if(t<=b||i===pairs.length-1)return mix(x,y,clamp((t-a)/(b-a)))}};
+window.build=(data)=>{
+  ({scenes,clips}=data);S=data.shape;document.body.className=S.name;
+  document.body.style.setProperty('--w',S.width+'px');document.body.style.setProperty('--h',S.height+'px');
+  for(const s of scenes){
+    const root=s.root=el(`scene ${s.split?'split':s.theme} ${s.big?'big':''} ${s.counter?'hero':''}`,document.body);
+    s.views=(s.phones??[]).map((p)=>{const world=el('world',root),phone=el('phone',world),screen=el('screen',phone);const img=new Image();screen.append(img);
+      const ring=p.ring&&el('ring',screen);if(ring){const[x,y,w,h]=p.ring.box;Object.assign(ring.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})}
+      const ripple=el('ripple',screen),tip=el('tip',screen);
+      if(p.label){const l=el('label',root,p.label);l.style.left=p.side?'50%':'0';l.style.color=p.side?'#fff':'#1F2A44';p.labelEl=l}
+      return{...p,world,phone,img,ringEl:ring,ripple,tip}});
+    if(s.title){const box=el('words',root);if(s.logo)s.logoEl=el('logo',box,data.logo);
+      const h=el('title',box,s.title.map((x,i)=>`<span class="line${s.falls===i?' free':''}"><span>${x}</span></span>`).join(''));s.lines=[...h.querySelectorAll('.line>span')];if(s.sub)s.subEl=el('sub',box,s.sub)}
+    if(s.counter){const c=s.counterEl=el('counter',root,`<div class="dial"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--ink)" stroke-opacity=".18" stroke-width="9"/><circle class="arc" cx="50" cy="50" r="44" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/></svg><div class="num"></div></div><div class="of"></div>`);
+      c.querySelector('.of').innerHTML=s.counter.of===3?'of 3<br>times':'loops, until<br>you stop it'}
+  }
+};
+const camera=(keys,t)=>{let i=keys.findIndex((k)=>k.at>t);if(i<0)return keys.at(-1);if(i===0)return keys[0];const a=keys[i-1],b=keys[i],k=both((t-a.at)/(b.at-a.at));
+  return{on:[mix(a.on[0],b.on[0],k),mix(a.on[1],b.on[1],k)],zoom:mix(a.zoom,b.zoom,k),ry:mix(a.ry??0,b.ry??0,k),rx:mix(a.rx??0,b.rx??0,k)}};
+const drawPhone=async(s,p,t)=>{
+  const clip=clips[p.clip],now=along(p.time,t);
+  let n=clip.frames.findIndex((f)=>f.at>now);n=n<0?clip.frames.length-1:Math.max(0,n-1);
+  const src=`/clips/${p.clip}/${clip.frames[n].file}`;
+  if(p.src!==src){p.src=src;p.img.src=src;await p.img.decode()}
+  let c,at;
+  if(s.split){const w=S.width/2;at=[w*(p.side+.5),S.split.y];c={on:[195,422],zoom:S.split.zoom+.03*t,ry:p.side?-9+t:9-t,rx:0};const rise=spring(t/1.1-.06*p.side);at[1]+=(1-rise)*S.height*.7;p.labelEl.style.transform=`translateY(${(1-out((t-.35-p.side*1)/.5))*40}px)`;p.labelEl.style.opacity=out((t-.35-p.side*1)/.5)}
+  else{c=camera(p.camera,t);c={...c,zoom:c.zoom*S.zoom};at=[S.phone[0],S.phone[1]+(1-spring(t/1.1))*S.height*.5]}
+  p.world.style.perspectiveOrigin=`${at[0]}px ${at[1]}px`;
+  p.phone.style.transform=`translate(${at[0]}px,${at[1]}px) rotateX(${c.rx??0}deg) rotateY(${c.ry??0}deg) scale(${c.zoom}) translate(${-c.on[0]}px,${-c.on[1]}px)`;
+  // The fingertip glides to each tap, presses, and lifts.
+  p.tip.style.opacity=p.ripple.style.opacity=0;
+  if(!s.split){
+    const taps=clip.taps,next=taps.find((x)=>x.at+x.hold+.16>now),last=taps.findLast((x)=>x.at<=now);
+    if(next){const i=taps.indexOf(next),prev=taps[i-1],near=prev&&next.at-prev.at<1.4,lead=near?Math.min(.45,next.at-prev.at-.1):.45,k=both((now-(next.at-lead))/lead);
+      const from=near?prev:{x:next.x+60,y:next.y+90};const press=now>=next.at&&now<next.at+next.hold;
+      if(now>next.at-lead){p.tip.style.left=mix(from.x,next.x,k)+'px';p.tip.style.top=mix(from.y,next.y,k)+'px';p.tip.style.opacity=Math.min(out(k*3),1-clamp((now-next.at-next.hold)/.16));p.tip.style.transform=`scale(${press?.75:1})`}}
+    if(last&&now-last.at<.55){const k=(now-last.at)/.55;Object.assign(p.ripple.style,{left:last.x+'px',top:last.y+'px',opacity:1-k,transform:`scale(${.6+2*out(k)})`})}
+  }
+  if(p.ring){const hit=p.ring.at.findLast((x)=>x<=t);const k=hit===undefined?1:clamp((t-hit)/.9);p.ringEl.style.opacity=hit===undefined?0:1-k*.55;p.ringEl.style.transform=`scale(${1+.05*(1-out(k))})`;p.ringEl.style.boxShadow=`0 0 0 ${9*out(k)}px rgb(255 184 0/${.4*(1-k)})`}
+};
+window.draw=async(time)=>{
+  const wait=[];
+  scenes.forEach((s,i)=>{
+    const t=time-s.at,next=scenes[i+1],shown=t>=0&&(!next||time<next.at+CUT);
+    s.root.style.visibility=shown?'visible':'hidden';if(!shown)return;
+    // Each scene sweeps in over the last one: a slanted edge, then a circle, in turn.
+    const k=i?both(t/CUT):1;const w=S.width,h=S.height;
+    s.root.style.clipPath=k>=1?'none':i%2?`circle(${k*Math.hypot(w,h)}px at ${w*.5}px ${h}px)`:`polygon(${w-(w+h*.3)*k}px 0,${w+1}px 0,${w+1}px ${h}px,${w-(w+h*.3)*k+h*.3}px ${h}px)`;
+    for(const p of s.views)wait.push(drawPhone(s,p,t));
+    s.lines?.forEach((l,n)=>{const d=.18+n*(s.name==='hook'?.62:.13)+(s.logo?.15:0);l.style.transform=`translateY(${(1-out((t-d)/.55))*125}%)`;
+      // The one that won't stick: it swings loose from its first letter.
+      if(s.falls===n){const f=clamp((t-2.75)/1.25);l.style.transformOrigin='2% 60%';l.style.opacity=clamp((t-d)/.15);l.style.transform=`translateY(${(1-out((t-d)/.5))*60}%) rotate(${f?13*(1-Math.exp(-4*f)*Math.cos(13*f)):0}deg)`}});
+    if(s.subEl){const k2=out((t-.6)/.6);s.subEl.style.opacity=k2;s.subEl.style.transform=`translateY(${(1-k2)*24}px)`}
+    if(s.logoEl)s.logoEl.style.transform=`scale(${spring(t/.9-.1)}) rotate(${(1-spring(t/.9-.1))*-14}deg)`;
+    if(s.counter){const{at,lasts}=s.counter,n=at.findLastIndex((x)=>x<=t),c=s.counterEl;c.style.opacity=out((t-at[0]+.25)/.3);
+      const m=Math.max(0,n),since=t-at[m];c.querySelector('.num').textContent=m+1;c.querySelector('.num').style.transform=`scale(${n<0?1:1+.28*Math.exp(-6*since)*Math.cos(8*since)})`;
+      c.querySelector('.arc').style.strokeDashoffset=100-100*clamp(n<0?0:since/lasts[m])}
+  });
+  await Promise.all(wait);
+};
+</script>
