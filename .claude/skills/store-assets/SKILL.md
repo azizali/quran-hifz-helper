@@ -25,8 +25,8 @@ On a fresh machine, run `pnpm install` and `pnpm exec playwright install chromiu
 
 Open `store-assets/preview-all.png` with the Read tool and look at every slide. Watch for:
 - a screen that didn't reach the right state, such as a sheet that didn't open or a Play button that wasn't pressed (`capture.cjs` prints the scene name and error when an action fails);
-- a callout pop-out cropping the wrong part of the screen after a layout change;
-- headline text that wraps badly or overlaps the device.
+- an enlarged detail cropping the wrong part of the screen after a layout change, above all through a line of Quran text;
+- the enlarged detail's own source showing twice, above or below it. (Text too long for its line stops the script with an error.)
 
 Tell the user what changed and anything that looks off. Don't commit unless they ask.
 
@@ -36,7 +36,8 @@ Tell the user what changed and anything that looks off. Don't commit unless they
 | :-- | :-- |
 | `run.cjs` | Entry point: starts the server, captures, composes, builds the preview |
 | `capture.cjs` | `scenes`: the app state for each screen, seeded into localStorage (surah, range, mode, playlists, memorization), plus the clicks to make. |
-| `compose.cjs` | `SLIDES`: order, file names, headline (`h` plus the gold `em`), subline (`p`), and the `callout` crop in phone CSS pixels at 440x902. It also holds the background, device frames, feature graphic and Play icon |
+| `compose.cjs` | `SLIDES`: order, file names, colour block (`theme`), headline (the two lines of `h`), subline (`p`), and the `detail` to enlarge, in CSS pixels of the phone (440x902) and tablet (834x1092) captures. `SETS` holds each store size's layout. It also draws the device frames, feature graphic and Play icon |
+| `../mark.cjs` | The app's mark and its colours, shared with the app icons (`pnpm icons`) and the demo video |
 | `overview.cjs` | Builds `preview-all.png` |
 
 **Common edits:**
