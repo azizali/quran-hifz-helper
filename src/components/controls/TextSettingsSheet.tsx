@@ -157,7 +157,7 @@ const AyahByAyahSettings = ({ reading }: { reading: ReadingSettings }) => {
   const sizeIndex = nearestScaleIndex(textScale);
   return (
     <>
-      <fieldset>
+      <fieldset data-tour="scripts">
         <legend className={`${rowTitle} pb-1 pt-3`}>Script</legend>
         {QURAN_SCRIPTS.map((option) => {
           const selected = option.id === script;
@@ -238,7 +238,7 @@ const MushafSettings = ({ reading, look }: { reading: ReadingSettings; look: Loo
   const { pageLayout, pageZoom } = reading;
   return (
     <>
-      <fieldset>
+      <fieldset data-tour="mushafs">
         <legend className={`${rowTitle} pb-1 pt-3`}>Mushaf</legend>
         {MUSHAF_LAYOUTS.map((option) => {
           const selected = option.id === pageLayout;
@@ -272,7 +272,7 @@ const MushafSettings = ({ reading, look }: { reading: ReadingSettings; look: Loo
         onChange={reading.setPageZoom}
       />
 
-      <fieldset className="pb-3">
+      <fieldset data-tour="palettes" className="pb-3">
         <legend className={`${rowTitle} pb-1.5 pt-3`}>Page colour</legend>
         <div className="grid grid-cols-5 gap-1.5">
           {MUSHAF_PALETTES.map(({ id, label, hint, swatch: [paper, frame, gem] }) => {
@@ -345,10 +345,10 @@ export const TextSettingsSheet = ({ open, onOpenChange, reading, look, onTakeTou
   ];
 
   return (
-    <Sheet open={open} onClose={() => onOpenChange(false)}>
+    <Sheet open={open} onClose={() => onOpenChange(false)} name="text">
       <SheetHeader title="Text and appearance" />
       <SheetBody>
-        <fieldset>
+        <fieldset data-tour="layouts">
           <legend className="sr-only">Layout</legend>
           <div className="grid grid-cols-2 gap-2">
             {layouts.map(({ label, hint, pages }) => {
@@ -382,7 +382,7 @@ export const TextSettingsSheet = ({ open, onOpenChange, reading, look, onTakeTou
           {asPages ? <MushafSettings reading={reading} look={look} /> : <AyahByAyahSettings reading={reading} />}
         </div>
 
-        <div className="-mx-5 border-y-8 border-slate-100 px-5 py-1">
+        <div data-tour="appearance" className="-mx-5 border-y-8 border-slate-100 px-5 py-1">
           <SettingRow title="Appearance" hint="Auto follows your device">
             <div className="flex shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Appearance">
               {APPEARANCES.map(({ id, label }) => (
@@ -407,7 +407,7 @@ export const TextSettingsSheet = ({ open, onOpenChange, reading, look, onTakeTou
             <LinkRowContent title="Back up or restore" hint="Your marks, bookmarks and playlists, in a file" />
           </button>
           <button type="button" onClick={onTakeTour} className={linkRow}>
-            <LinkRowContent title="Take the tour" hint="See what each button does" />
+            <LinkRowContent title="Take the tour" hint="Try each feature, step by step" />
           </button>
           {/* Opens in the browser, also from the phone app. */}
           <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer" className={linkRow}>

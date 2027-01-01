@@ -118,7 +118,7 @@ export const RepeatSheet = ({
     }`;
 
   return (
-    <Sheet open={open} onClose={() => onOpenChange(false)}>
+    <Sheet open={open} onClose={() => onOpenChange(false)} name="repeat">
       <SheetHeader title="Repeat" />
       <SheetBody>
         <Stepper

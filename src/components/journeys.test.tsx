@@ -121,6 +121,97 @@ describe("the reader", () => {
   });
 });
 
+describe("the new reader on the tour", () => {
+  const step = () => document.querySelector(".tour-card h2")?.textContent;
+  const reach = (title: string) => waitFor(() => expect(step()).toBe(title));
+  const tap = (selector: string) => fireEvent.click(document.querySelector(selector)!);
+  const takeTour = async () => {
+    await open();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Text and appearance/ })[0]);
+    press("Take the tour");
+    press("Let’s start");
+  };
+  const skipTo = async (title: string) => {
+    while (step() !== title) press("Skip part");
+    await reach(title);
+  };
+
+  it("opens the real lists, and keeps the surah, mushaf and reciter picked on the way", async () => {
+    await takeTour();
+    await reach("Open the surahs");
+    tap("#surah");
+    await reach("Pick a surah");
+    fireEvent.click(screen.getByRole("option", { name: /Al-Ikhlas/ }));
+    await reach("Make the page yours");
+    tap('[data-tour="text"]');
+    await reach("Try a printed mushaf");
+    fireEvent.click(screen.getByRole("radio", { name: /^Mushaf pages/ }));
+    await reach("Pick your mushaf");
+    fireEvent.click(screen.getByRole("radio", { name: /^IndoPak mushaf, 16/ }));
+    press("Next");
+    await reach("Pick its colour");
+    press("Next");
+    await reach("Pages, or ayah by ayah?");
+    press("Next"); // the pages have no script to pick
+    await reach("Light or dark");
+    press("Next");
+    await reach("See the reciters");
+    expect(document.querySelector("[data-sheet]")).toBeNull();
+    tap('[data-tour="reciter"]');
+    await reach("Pick a reciter");
+    const other = screen.getAllByRole<HTMLInputElement>("radio").find((radio) => !radio.checked)!;
+    const name = other.closest("label")!.textContent!;
+    fireEvent.click(other);
+    await reach("Choose where to start");
+
+    expect(surahField()).toBe("112. Al-Ikhlas");
+    expect(saved("pageLayout")).toBe("indopak16");
+    expect(name).toContain(button(/^Reciter:/).getAttribute("title"));
+  });
+
+  it("chooses words of an ayah, then tests the memory and comes back to reading", async () => {
+    vi.mocked(loadAyahSound).mockResolvedValue({ samples: new Float32Array(20_000).fill(0.5), sampleRate: 1000 });
+    await takeTour();
+    await skipTo("Stuck on a few words?");
+    fireEvent.click(row(2));
+    await reach("Go into the ayah");
+    press("Choose words of this ayah to repeat");
+    await reach("Tap the first word");
+    tap('[data-ayat="2"] [data-word="1"]');
+    await reach("Tap the last word");
+    tap('[data-ayat="2"] [data-word="2"]');
+    await reach("Hear them on a loop");
+    press("Next");
+    await reach("Back to whole ayahs");
+    press("Clear: stop choosing words");
+    await reach("Test yourself");
+    press("Memorize");
+    await reach("Recite, then check");
+    tap('[data-ayat="1"] .ayat-arabic');
+    await reach("Mark what went wrong");
+    press("Next");
+    press("Next");
+    await reach("See how far you are");
+    press("Next");
+    await reach("Back to reading");
+    press("Read");
+    await reach("Play several surahs");
+    tap('[data-tour="playlists"]');
+    await reach("Plan your week");
+    press("Next");
+    await reach("Keep your place");
+    expect(document.querySelector("[data-sheet]")).toBeNull();
+  });
+
+  it("pauses what plays before it asks for a tap on an ayah", async () => {
+    await takeTour();
+    audio.isPlaying = true;
+    await skipTo("See the reciters");
+    press("Next");
+    expect(audio.handlePause).toHaveBeenCalled();
+  });
+});
+
 describe("the reader with a question", () => {
   it("finds the version and how to reach the creator in the text sheet", async () => {
     await open();
@@ -167,6 +258,13 @@ describe("the reader who taps an ayah by accident", () => {
 });
 
 describe("the listener", () => {
+  it("keeps the same reciter with a tap on the name, which closes the list as any other does", async () => {
+    await open();
+    press(/^Reciter:/);
+    fireEvent.click(sheet().getAllByRole<HTMLInputElement>("radio").find((radio) => radio.checked)!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("taps two ayat for a range, and keeps it as a bookmark", async () => {
     const app = await open();
     fireEvent.click(row(2));

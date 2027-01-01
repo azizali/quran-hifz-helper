@@ -93,6 +93,7 @@ export const MistakePanel = ({ place, mistake, script, onChange, onClose, onRepe
     <div
       ref={panelRef}
       role="dialog"
+      data-tour="mistake"
       aria-label={`Mistake in ayah ${place.ayah}`}
       tabIndex={-1}
       className="mistake-panel animate-slide-in-up"

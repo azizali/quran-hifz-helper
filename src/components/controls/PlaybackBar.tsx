@@ -93,7 +93,7 @@ const PlaybackBar = ({ tracks, activeTrackUrl, subscribeToPosition, seekTo, name
   const place = `${shownIndex + 1} of ${tracks.length}`;
 
   return (
-    <div className="flex items-center gap-1 border-t border-slate-200 bg-surface px-2 pt-1" role="group" aria-label="Playback">
+    <div className="flex items-center gap-1 border-t border-slate-200 bg-surface px-2 pt-1" role="group" aria-label="Playback" data-tour="playback">
       <button
         type="button"
         className={skipButton}

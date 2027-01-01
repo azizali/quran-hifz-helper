@@ -58,6 +58,7 @@ const Chip = ({ label, next, clearLabel, onClear, onWords }: SelectionChip) => (
     {onWords && (
       <button
         type="button"
+        data-tour="words"
         onClick={onWords}
         aria-label="Choose words of this ayah to repeat"
         className="group -my-1.5 ml-auto inline-flex min-h-11 shrink-0 items-center"
@@ -126,7 +127,7 @@ const PlayerActionBar = ({
   return (
     <div className={`bg-surface px-2 pt-2 pb-2 ${barShown ? "" : "border-t border-slate-200"}`}>
       {(chip || tip) && (
-        <div className="flex min-h-9 items-center gap-2 px-1 pb-1.5 text-[13px] text-slate-500" aria-live="polite">
+        <div className="flex min-h-9 items-center gap-2 px-1 pb-1.5 text-[13px] text-slate-500" aria-live="polite" data-tour={chip && "chip"}>
           {chip ? (
             <Chip {...chip} />
           ) : (
@@ -144,7 +145,7 @@ const PlayerActionBar = ({
           {describeProgress(activeAyatNumber, repeat, repeatCounters)}
         </p>
       )}
-      <div data-tour="play" className="player-actions flex items-center gap-2">
+      <div data-tour="play" data-state={isPlaying ? "playing" : isLoading ? "loading" : "idle"} className="player-actions flex items-center gap-2">
         <SpeedPill playbackRate={playbackRate} onClick={onOpenSpeed} />
         <div className="player-play inline-flex min-w-0 flex-1 gap-1" role="group">
           <button

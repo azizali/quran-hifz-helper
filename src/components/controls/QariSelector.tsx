@@ -25,6 +25,7 @@ export const ReciterButton = ({ qariKey, onClick }: { qariKey: QariKey; onClick:
   return (
     <button
       type="button"
+      data-tour="reciter"
       onClick={onClick}
       aria-label={`Reciter: ${name}. Change reciter.`}
       title={name}
@@ -49,7 +50,7 @@ type ReciterSheetProps = {
 export const ReciterSheet = ({ open, onClose, qariKey, setQariKey }: ReciterSheetProps) => {
   const { pinned, togglePin } = usePins<QariKey>("pinnedQaris");
   return (
-    <Sheet open={open} onClose={onClose} size="tall">
+    <Sheet open={open} onClose={onClose} size="tall" name="reciters">
       <SheetHeader title="Reciter" />
       <SheetBody className="!px-0 !pb-2 !pt-0">
         <fieldset className="min-w-0">
@@ -74,6 +75,7 @@ export const ReciterSheet = ({ open, onClose, qariKey, setQariKey }: ReciterShee
                       setQariKey(qari.id);
                       onClose();
                     }}
+                    onClick={() => selected && onClose()} // the one in use changes nothing, but it is picked too
                     className="sr-only"
                   />
                   <RowText title={qari.name} />

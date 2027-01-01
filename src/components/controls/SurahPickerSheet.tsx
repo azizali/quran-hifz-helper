@@ -24,7 +24,7 @@ const typesFirst = () => typeof window !== "undefined" && window.matchMedia?.("(
  * keep their place in the list too; a search lists its best match first.
  */
 export const SurahPickerSheet = ({ open, onClose, surahNumber, onPick }: SurahPickerSheetProps) => (
-  <Sheet open={open} onClose={onClose} size="tall">
+  <Sheet open={open} onClose={onClose} size="tall" name="surahs">
     {/* Remounts on each open: an empty search, scrolled to the surah in use. */}
     {open && <SurahPicker surahNumber={surahNumber} onPick={onPick} />}
   </Sheet>

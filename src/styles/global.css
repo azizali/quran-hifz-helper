@@ -1713,7 +1713,22 @@ body,
   }
 }
 
-/* The tour (components/tour): the app is dimmed by the shadow of the part that is lit. */
+/* The tour (components/tour): the app is dimmed by the shadow of the part that is lit. It is over
+   the sheets, and lets taps through but for its panes and its card. */
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-touring] .sheet-panel[data-size="tall"] > .overflow-y-auto::after {
+  content: "";
+  display: block;
+  height: 14rem;
+}
+
 .tour-light {
   position: absolute;
   border-radius: 12px;

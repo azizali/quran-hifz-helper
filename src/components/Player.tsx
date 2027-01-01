@@ -120,7 +120,12 @@ const QuranApp = () => {
   // away to an icon rail, in portrait they fold into a one-line bar.
   const [controlsHidden, setControlsHidden] = useStoredValue("controlsHidden", flagSchema, false);
 
-  const tour = useTour();
+  const tour = useTour({
+    onQuiet: () => {
+      if (isPlaying) handlePause();
+      else if (isLoading) cancelLoading();
+    },
+  });
   const [showTextSettings, setShowTextSettings] = useState(false);
   const [showBookmarks, setShowBookmarks] = useState(false);
   const [showRepeat, setShowRepeat] = useState(false);
@@ -526,7 +531,9 @@ const QuranApp = () => {
         onOpenBackup={() => setShowBackup(true)}
         onTakeTour={() => {
           setShowTextSettings(false);
-          setControlsHidden(false); // the tour points at them
+          // The tour points at the controls, and starts from reading.
+          setControlsHidden(false);
+          setMode("read");
           tour.start();
         }}
       />
@@ -601,7 +608,9 @@ const QuranApp = () => {
           else scrollAyahIntoView(at.surah, at.ayah, at.passage);
         }}
       />
-      {tour.step && <TourCard step={tour.step} onNext={tour.next} onBack={tour.back} onSkip={tour.skip} />}
+      {tour.step && (
+        <TourCard step={tour.step} onNext={tour.next} onBack={tour.back} onSkipPart={tour.skipPart} onLeave={tour.leave} />
+      )}
     </div>
   );
 };

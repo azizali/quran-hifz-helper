@@ -29,6 +29,7 @@ export const SpeedPill = ({ playbackRate, onClick }: { playbackRate: number; onC
   return (
     <button
       type="button"
+      data-tour="speed"
       onClick={onClick}
       aria-label={`Playback speed: ${formatRate(playbackRate)} times. Change speed.`}
       title={`Speed ${formatRate(playbackRate)}×`}

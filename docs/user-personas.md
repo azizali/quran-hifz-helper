@@ -102,7 +102,7 @@ Keeps a record: what is memorized, what needs revision, and exactly which words 
 
 ## Everyone, the first time
 
-A new reader does not know what the icons mean. The tour opens the first time the app is used and points at each group of controls in the order above. It can be skipped, and its last card then shows where to find it again: **Text and appearance → Take the tour**. Someone who used the app before the tour existed is not interrupted by it.
+A new reader does not know what the icons mean. The tour opens the first time the app is used. It is hands-on: the reader taps the real buttons, and the surah, mushaf and reciter they pick on the way are kept. It has five parts, Read, Listen, Words, Memorize and Plan, and any part can be skipped. Its last card shows where to find it again: **Text and appearance → Take the tour**. Someone who used the app before the tour existed is not interrupted by it.
 
 When a control is added or moved, update its step in `src/components/tour/tourSteps.ts`.
 

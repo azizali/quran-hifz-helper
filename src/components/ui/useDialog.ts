@@ -4,7 +4,7 @@ import { isTopSheet, pushSheet } from "./openSheets";
 let modalsOpen = 0;
 
 /** Keeps focus, taps and screen readers out of the app while a modal is over it. Returns what lets them back in. */
-const holdApp = () => {
+export const holdApp = () => {
   const app = document.getElementById("root");
   modalsOpen++;
   app?.setAttribute("inert", "");

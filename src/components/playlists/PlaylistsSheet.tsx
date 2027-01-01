@@ -59,7 +59,7 @@ const playlistDetail = (p: Playlist) => `${describePlaylist(p)}${p.days.length >
 
 /** Sheet for playlists: pick one to play, see its passages, or make your own. */
 export const PlaylistsSheet = (props: PlaylistsSheetProps) => (
-  <Sheet open={props.open} onClose={props.onClose} size="tall">
+  <Sheet open={props.open} onClose={props.onClose} size="tall" name="playlists">
     {/* Remounts on each open, so it starts on the list (or the given playlist) again. */}
     {props.open && <PlaylistsViews {...props} />}
   </Sheet>

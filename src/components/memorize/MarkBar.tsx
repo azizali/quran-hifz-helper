@@ -25,6 +25,8 @@ const BUTTONS = [
  */
 export const MarkBar = ({ focus, shown, status, onShow, onHide, onMark }: MarkBarProps) => (
   <div
+    data-tour="markbar"
+    data-shown={shown || undefined}
     className="flex shrink-0 items-center gap-1.5 border-t border-slate-200 bg-surface px-3 py-1.5"
     role="group"
     aria-label={`Ayah ${focus.ayah}: ${statusLabel(status).toLowerCase()}`}

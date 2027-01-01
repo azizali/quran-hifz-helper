@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { around, placeCard } from "./placeTour";
+import { around, onScreen, placeCard } from "./placeTour";
 
 const card = { width: 300, height: 200 };
 const phone = { width: 390, height: 844 };
@@ -34,7 +34,18 @@ describe("placeCard", () => {
     expect(placeCard(lit, card, sideways)).toEqual({ top: 100, left: 340 });
   });
 
-  it("covers the foot of what fills the screen", () => {
-    expect(placeCard({ top: 180, left: 0, width: 390, height: 600 }, card, phone).top).toBe(568);
+  it("comes down from the top over the ayahs, which leaves most of them free", () => {
+    expect(placeCard({ top: 180, left: 0, width: 390, height: 600 }, card, phone).top).toBe(12);
+  });
+
+  it("covers the foot of a sheet that fills the screen", () => {
+    expect(placeCard({ top: 12, left: 0, width: 390, height: 832 }, card, phone).top).toBe(632);
+  });
+});
+
+describe("onScreen", () => {
+  it("lights only what the screen shows", () => {
+    expect(onScreen({ top: 700, left: -4, width: 398, height: 500 }, phone)).toEqual({ top: 700, left: 0, width: 390, height: 144 });
+    expect(onScreen({ top: 900, left: 0, width: 50, height: 50 }, phone)).toBeNull();
   });
 });

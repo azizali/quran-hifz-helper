@@ -32,12 +32,14 @@ type SheetProps = {
   open: boolean;
   onClose: () => void;
   size?: "auto" | "tall";
+  /** What the tour knows it by. */
+  name?: string;
   /** alertdialog for a question that needs an answer (no Done). */
   role?: "dialog" | "alertdialog";
   children: ReactNode;
 };
 
-export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children }: SheetProps) => {
+export const Sheet = ({ open, onClose, size = "auto", name, role = "dialog", children }: SheetProps) => {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const handleDrag = useSheetDrag(panelRef, onClose);
@@ -58,6 +60,7 @@ export const Sheet = ({ open, onClose, size = "auto", role = "dialog", children 
           aria-labelledby={titleId}
           tabIndex={-1}
           data-size={size}
+          data-sheet={name}
           className="sheet-panel relative flex w-full max-w-md flex-col rounded-t-2xl bg-surface shadow-xl outline-hidden animate-slide-in-up"
         >
           {/* The whole strip takes the drag, not only the thin bar. Done closes for keyboards. */}

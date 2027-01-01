@@ -21,7 +21,7 @@ export type MemorizationSummaryProps = {
 
 /** Read / Memorize, shared by the range bar and the playlist bar. */
 export const ModeToggle = ({ mode, onModeChange }: { mode: PlayerMode; onModeChange: (mode: PlayerMode) => void }) => (
-  <div className="flex shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode" data-tour="mode">
+  <div className="flex shrink-0 gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Mode" data-tour="mode" data-mode={mode}>
     {(["read", "memorize"] as const).map((value) => (
       <button
         key={value}
@@ -76,7 +76,7 @@ export const MemorizationSummary = ({
     </>
   );
   return (
-    <div className="mt-1.5 flex items-center justify-between gap-2 text-slate-600">
+    <div data-tour="summary" className="mt-1.5 flex items-center justify-between gap-2 text-slate-600">
       {onOpenWhole ? (
         <button
           type="button"
@@ -110,7 +110,7 @@ export const MemorizationSummary = ({
             <ChevronDownIcon />
           </button>
         )}
-        <button type="button" onClick={onToggleRevealAll} className={summaryButton}>
+        <button type="button" data-tour="show-all" data-shown={anyRevealed || undefined} onClick={onToggleRevealAll} className={summaryButton}>
           {anyRevealed ? <EyeOffIcon /> : <EyeIcon />}
           {anyRevealed ? "Hide all" : "Show all"}
         </button>
