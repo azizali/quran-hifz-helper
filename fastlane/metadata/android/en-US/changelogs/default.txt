@@ -1,8 +1,10 @@
-• Repeat words: loop just part of an ayah (tap it, then Words)
+• A new icon: a masjid in the shape of an h
+• A hands-on tour: try every feature yourself, step by step (Text and appearance, then Take the tour)
+• Tapping the reciter you already have closes the list
+
+Also new since 1.1:
+• Repeat just a few words of an ayah
 • Mark a whole surah memorized in one go
 • See all you have to revise in one list
 • Back up and restore your marks
-• A short tour of the app
-• New mushaf page colours and English page numbers
-• A simpler Text and appearance page, with the app version and a contact link
-• Fixes for marking letters in IndoPak, clearing a selection and today's playlists
+• New mushaf page colours
